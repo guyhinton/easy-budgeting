@@ -39,8 +39,17 @@
     <p class="lead">Easy Budgeting puts your whole household budget on one board. Tap a pill to add your pay, your mortgage or rent, groceries and bills, and see straight away what's left each month.</p>
     <div class="ctas">
       <a class="btn" href="/app/"><i class="ph ph-arrow-right"></i>Build my budget</a>
-      <button class="btn ghost" data-share="poster" type="button"><i class="ph ph-share-network"></i>Share</button>
     </div>
+    <div class="shrow" aria-label="Share">
+      <span>Share:</span>
+      <a class="sh wa" data-sh="wa" href="https://wa.me/" target="_blank" rel="noopener" aria-label="Share on WhatsApp"><i class="ph ph-whatsapp-logo"></i><b>WhatsApp</b></a>
+      <a class="sh fb" data-sh="fb" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Feasybudgeting.com.au%2F" target="_blank" rel="noopener" aria-label="Share on Facebook"><i class="ph ph-facebook-logo"></i><b>Facebook</b></a>
+      <a class="sh" data-sh="sms" href="sms:" aria-label="Share by text message"><i class="ph ph-chat-text"></i><b>Text</b></a>
+      <a class="sh" data-sh="mail" href="mailto:" aria-label="Share by email"><i class="ph ph-envelope-simple"></i><b>Email</b></a>
+      <button class="sh" data-copy type="button" aria-label="Copy the link"><i class="ph ph-link"></i><b>Copy link</b></button>
+      <button class="sh" data-share="poster" type="button" aria-label="Share with another app"><i class="ph ph-dots-three-outline"></i><b>More</b></button>
+    </div>
+    <p class="fine"><a href="/app/?install=1" data-install><i class="ph ph-device-mobile"></i> Add it to your phone's home screen</a></p>
     <p class="fine">Free. No sign-up needed. Your budget stays on your device unless you choose to save it to an account.</p>
   </div>
   <figure class="board" style="margin:0" aria-label="Example budget board">
@@ -144,6 +153,11 @@
   }
   document.querySelectorAll('[data-share]').forEach(b => b.addEventListener('click', () => share(b.dataset.share === 'poster')));
   document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', copy));
+  const msg = encodeURIComponent("I've been using Easy Budgeting to see what's left each month. It's free: " + url), ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  document.querySelectorAll('[data-sh=wa]').forEach(a => a.href = 'https://wa.me/?text=' + msg);
+  document.querySelectorAll('[data-sh=sms]').forEach(a => a.href = 'sms:' + (ios ? '&' : '?') + 'body=' + msg);
+  document.querySelectorAll('[data-sh=mail]').forEach(a => a.href = 'mailto:?subject=' + encodeURIComponent('A free budget planner') + '&body=' + msg);
+  if (matchMedia('(display-mode: standalone)').matches) document.querySelectorAll('[data-install]').forEach(a => a.hidden = true);
 }
 </script>
 </body>

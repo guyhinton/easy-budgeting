@@ -32,7 +32,15 @@
 <main class="article" style="max-width:1000px">
   <h1>Share Easy Budgeting</h1>
   <p class="meta">Know someone who'd like a clearer picture of their money? Send them the link, post a poster, or pin up the flyer.</p>
-  <div class="ctas" style="margin-bottom:30px"><button class="btn" data-share="poster" type="button"><i class="ph ph-share-network"></i>Share with a friend</button><button class="btn ghost" data-copy type="button"><i class="ph ph-link"></i>Copy the link</button></div>
+  <div class="shrow" aria-label="Share">
+      <span>Send the link:</span>
+      <a class="sh wa" data-sh="wa" href="https://wa.me/" target="_blank" rel="noopener" aria-label="Share on WhatsApp"><i class="ph ph-whatsapp-logo"></i><b>WhatsApp</b></a>
+      <a class="sh fb" data-sh="fb" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Feasybudgeting.com.au%2F" target="_blank" rel="noopener" aria-label="Share on Facebook"><i class="ph ph-facebook-logo"></i><b>Facebook</b></a>
+      <a class="sh" data-sh="sms" href="sms:" aria-label="Share by text message"><i class="ph ph-chat-text"></i><b>Text</b></a>
+      <a class="sh" data-sh="mail" href="mailto:" aria-label="Share by email"><i class="ph ph-envelope-simple"></i><b>Email</b></a>
+      <button class="sh" data-copy type="button" aria-label="Copy the link"><i class="ph ph-link"></i><b>Copy link</b></button>
+    </div>
+  <div class="ctas" style="margin:16px 0 30px"><button class="btn" data-share="poster" type="button"><i class="ph ph-share-network"></i>Share the poster</button><a class="btn ghost" href="/app/?install=1" data-install><i class="ph ph-device-mobile"></i>Add to your phone</a></div>
   <div class="posters">
     <figure><img src="/share/easy-budgeting-poster.png" alt="Easy Budgeting poster: Know what's left, every month. An example budget board and a QR code to easybudgeting.com.au" width="1080" height="1350" loading="lazy"><figcaption><b>Social post</b><span>For Facebook, Instagram and LinkedIn (1080 × 1350)</span><a class="btn sm ghost" href="/share/easy-budgeting-poster.png" download><i class="ph ph-download-simple"></i>Download</a></figcaption></figure>
     <figure><img src="/share/easy-budgeting-story.png" alt="Easy Budgeting story-size poster with a QR code" width="1080" height="1920" loading="lazy"><figcaption><b>Story</b><span>For Instagram and Facebook stories (1080 × 1920)</span><a class="btn sm ghost" href="/share/easy-budgeting-story.png" download><i class="ph ph-download-simple"></i>Download</a></figcaption></figure>
@@ -65,6 +73,11 @@
   }
   document.querySelectorAll('[data-share]').forEach(b => b.addEventListener('click', () => share(b.dataset.share === 'poster')));
   document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', copy));
+  const msg = encodeURIComponent("I've been using Easy Budgeting to see what's left each month. It's free: " + url), ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  document.querySelectorAll('[data-sh=wa]').forEach(a => a.href = 'https://wa.me/?text=' + msg);
+  document.querySelectorAll('[data-sh=sms]').forEach(a => a.href = 'sms:' + (ios ? '&' : '?') + 'body=' + msg);
+  document.querySelectorAll('[data-sh=mail]').forEach(a => a.href = 'mailto:?subject=' + encodeURIComponent('A free budget planner') + '&body=' + msg);
+  if (matchMedia('(display-mode: standalone)').matches) document.querySelectorAll('[data-install]').forEach(a => a.hidden = true);
 }
 </script>
 </body>

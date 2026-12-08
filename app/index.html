@@ -140,6 +140,11 @@ td.flag{background:var(--warn)!important}
 .chip{min-height:42px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600}
 .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .menu{display:grid;gap:6px}
+.shgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 12px}
+.shgrid a,.shgrid button{display:grid;justify-items:center;gap:4px;padding:12px 4px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:700;font-size:13px;min-height:76px;align-content:center}
+.shgrid a:hover,.shgrid button:hover{background:var(--soft)}
+.shgrid i{font-size:28px;color:var(--brand)}.shgrid .wa i{color:#25D366}.shgrid .fb i{color:#1877F2}
+.steps{margin:6px 0 12px;padding-left:22px}.steps li{margin:8px 0}.steps i{font-size:18px;vertical-align:-3px;color:var(--brand)}
 .menu button{display:flex;gap:12px;align-items:center;text-align:left;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px;font-weight:600}
 .menu button:hover{background:var(--soft)}.menu i{font-size:20px;color:var(--brand)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;z-index:80;display:flex;gap:12px;align-items:center;font-size:15px;max-width:calc(100% - 28px)}
@@ -184,7 +189,7 @@ body.phone .lab .ic{width:22px;height:22px;font-size:13px}
 body.phone .lab .nm{white-space:normal;line-height:1.15;font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 body.phone .lab .nm small{font-size:11px}
 body.phone:not(.land) #more{display:none}
-body.phone:not(.land) .bbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:none;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+body.phone:not(.land) .bbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));flex:none;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .bbar button{border:0;background:none;min-height:58px;display:grid;justify-items:center;align-content:center;font-size:12px;font-weight:700;padding:4px 0;color:var(--ink)}
 .bbar i{font-size:25px}.bbar .bi{color:var(--inc)}.bbar .be{color:var(--exp)}
 .bbar button:active{background:var(--soft)}
@@ -217,6 +222,7 @@ body.phone .fld input,body.phone .fld select{min-height:48px}
   <button class="tbtn addh" data-nav="exp" aria-label="Add expense"><i class="ph ph-plus-circle" style="color:var(--exp)"></i>Expense</button>
   <button class="tbtn" id="acct" aria-label="Account and saving" title="Account and saving"><i class="ph ph-cloud-slash"></i><span class="hide-s" id="acct-t">Sign in</span></button>
   <button class="tbtn" id="undo" aria-label="Undo" title="Undo"><i class="ph ph-arrow-u-up-left"></i><span class="hide-s">Undo</span></button>
+  <button class="tbtn" data-nav="share" aria-label="Share" title="Share"><i class="ph ph-share-network"></i><span class="hide-s">Share</span></button>
   <button class="tbtn" id="more" aria-label="More"><i class="ph ph-list"></i><span class="hide-s">More</span></button>
 </header>
 <main class="main" id="app">
@@ -226,6 +232,7 @@ body.phone .fld input,body.phone .fld select{min-height:48px}
   <button data-nav="inc" type="button"><i class="ph ph-plus-circle bi"></i>Income</button>
   <button data-nav="exp" type="button"><i class="ph ph-plus-circle be"></i>Expense</button>
   <button data-nav="foot" type="button"><i class="ph ph-rows"></i>Footer rows</button>
+  <button data-nav="share" type="button"><i class="ph ph-share-network"></i>Share</button>
   <button data-nav="more" type="button"><i class="ph ph-dots-three-outline"></i>More</button>
 </nav>
 <div id="dlgs"></div>
@@ -700,6 +707,44 @@ function copyOut(text, what) {
   const fallback = () => dlg(`<h3>${what}</h3><p class="note">Copy this text.</p><textarea readonly>${esc(text)}</textarea><div class="dfoot"><button class="btn" type="button" id="c-x">Done</button></div>`, b => { b.querySelector('#c-x').onclick = close; b.querySelector('textarea').select(); });
   try { navigator.clipboard.writeText(text).then(() => toast(what + ' copied.'), fallback); } catch (e) { fallback(); }
 }
+const SHARE_URL = 'https://easybudgeting.com.au/', SHARE_TEXT = "I've been using Easy Budgeting to see what's left each month. It's free:";
+function shareSheet() {
+  loadPoster();
+  const u = encodeURIComponent(SHARE_URL), m = encodeURIComponent(SHARE_TEXT + ' ' + SHARE_URL);
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  dlg(`<h3>Share Easy Budgeting</h3><p class="note">Know someone who'd like a clearer picture of their money? Send them the link.</p>
+    <div class="shgrid">
+      <a class="wa" href="https://wa.me/?text=${m}" target="_blank" rel="noopener"><i class="ph ph-whatsapp-logo"></i>WhatsApp</a>
+      <a class="fb" href="https://www.facebook.com/sharer/sharer.php?u=${u}" target="_blank" rel="noopener"><i class="ph ph-facebook-logo"></i>Facebook</a>
+      <a href="sms:${ios ? '&' : '?'}body=${m}"><i class="ph ph-chat-text"></i>Text message</a>
+      <a href="mailto:?subject=${encodeURIComponent('A free budget planner')}&body=${m}"><i class="ph ph-envelope-simple"></i>Email</a>
+      <button type="button" id="sh-copy"><i class="ph ph-link"></i>Copy link</button>
+      ${navigator.share ? '<button type="button" id="sh-more"><i class="ph ph-dots-three-outline"></i>More apps</button>' : '<a href="/share" target="_blank" rel="noopener"><i class="ph ph-image"></i>Posters</a>'}
+    </div>
+    <p class="note">Want a poster for social media or a printable flyer? <a href="/share" target="_blank" rel="noopener">Get the posters</a>.</p>
+    <div class="dfoot"><button class="btn ghost" type="button" id="sh-x">Close</button></div>`, box => {
+    box.querySelector('#sh-x').onclick = () => { close(); if (!B) wizard(true); };
+    box.querySelector('#sh-copy').onclick = () => copyOut(SHARE_URL, 'Link');
+    const mo = box.querySelector('#sh-more'); if (mo) mo.onclick = shareApp;
+  });
+}
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+addEventListener('appinstalled', () => { installEvt = null; toast('Easy Budgeting is on your home screen.'); });
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function installSheet() {
+  if (installed()) { toast('Easy Budgeting is already on your home screen.'); return; }
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+  const how = installEvt ? '<p>Tap the button below, then confirm. Easy Budgeting gets its own icon and opens full screen, like an app.</p>'
+    : ios ? '<ol class="steps"><li>Open this page in <b>Safari</b> if you\'re in another app.</li><li>Tap the <b>Share</b> button <i class="ph ph-export"></i> (at the bottom of the screen, or top right on iPad).</li><li>Scroll down and tap <b>Add to Home Screen</b> <i class="ph ph-plus-square"></i>.</li><li>Tap <b>Add</b>. The Easy Budgeting icon appears on your home screen.</li></ol>'
+    : android ? '<ol class="steps"><li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>menu</b> <i class="ph ph-dots-three-vertical"></i> at the top right.</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b>, then <b>Install</b>.</li></ol>'
+    : '<p>On your phone, open <b>easybudgeting.com.au/app</b> and choose <b>Add to Home Screen</b> from the browser\'s share or menu button. On a computer, Chrome and Edge show an install icon in the address bar.</p>';
+  dlg(`<h3>Add Easy Budgeting to your phone</h3>${how}<p class="note">Your budget stays the same. Use the Share button in the app to send it to friends.</p>
+    <div class="dfoot"><button class="btn ghost" type="button" id="in-x">${installEvt ? 'Not now' : 'Done'}</button>${installEvt ? '<button class="btn" type="button" id="in-go">Add to home screen</button>' : ''}</div>`, box => {
+    box.querySelector('#in-x').onclick = () => { close(); if (!B) wizard(true); };
+    const go = box.querySelector('#in-go'); if (go) go.onclick = async () => { const e = installEvt; installEvt = null; close(); e.prompt(); try { await e.userChoice; } catch (x) { } if (!B) wizard(true); };
+  });
+}
 let sharePoster = null;
 function loadPoster() { if (sharePoster || !navigator.canShare) return; fetch('/share/easy-budgeting-poster.png').then(r => r.ok ? r.blob() : null).then(b => { if (b) sharePoster = new File([b], 'easy-budgeting.png', { type: 'image/png' }); }).catch(() => {}); }
 async function shareApp() {
@@ -717,7 +762,8 @@ function more() {
     <button data-m="period" type="button"><i class="ph ph-calendar"></i>Change the period</button>
     <button data-m="print" type="button"><i class="ph ph-printer"></i>Print or save as PDF</button>
     <button data-m="csv" type="button"><i class="ph ph-table"></i>Copy the board as CSV (for a spreadsheet)</button>
-    <button data-m="share" type="button"><i class="ph ph-share-network"></i>Share Easy Budgeting (with a poster)</button>
+    <button data-m="share" type="button"><i class="ph ph-share-network"></i>Share Easy Budgeting</button>
+    ${installed() ? '' : '<button data-m="install" type="button"><i class="ph ph-device-mobile"></i>Add to your phone\'s home screen</button>'}
     <button data-m="signin" type="button"><i class="ph ph-user-circle"></i>${acct.email ? 'Your account (' + esc(acct.email) + ')' : 'Sign in to save your budget'}</button>
     <button data-m="new" type="button"><i class="ph ph-file-plus"></i>Start a new budget</button>
     <button data-m="about" type="button"><i class="ph ph-info"></i>About this version</button></div>
@@ -729,7 +775,8 @@ function more() {
       if (m === 'assume') assume(); if (m === 'period') wizard(false); if (m === 'new') wizard(true);
       if (m === 'csv') copyOut(csv(), 'Board CSV');
       if (m === 'print') doPrint();
-      if (m === 'share') shareApp();
+      if (m === 'share') shareSheet();
+      if (m === 'install') installSheet();
       if (m === 'signin') accountSheet();
       if (m === 'about') dlg(`<h3>Easy Budgeting v0.05</h3><p>Free, with no sign-up needed. Sign in only if you want your budget saved and kept across devices.</p><p class="note">Take-home pay uses Australian resident income tax (2026-27 and 2027-28 rates), the Medicare levy, the low income tax offset and HELP repayments. Medicare levy thresholds are 2025-26 figures until the ATO publishes newer ones. This is general information, not financial advice.</p><p class="note"><a href="/">About Easy Budgeting</a> · <a href="/how-to-build-a-budget">Budget guide</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p><div class="dfoot"><button class="btn" type="button" id="a-x">OK</button></div>`, x => x.querySelector('#a-x').onclick = close);
     });
@@ -807,6 +854,7 @@ document.addEventListener('click', e => {
   else if (d.dup) dupLine(d.dup);
   else if (d.del) { const l = B.lines.find(x => x.id === d.del); commit(() => { B.lines = B.lines.filter(x => x !== l); }); toast('Removed ' + l.name + '.', 1); }
   else if (d.foot) toggleFoot(d.foot);
+  else if (d.nav === 'share') shareSheet();
   else if (d.nav) { if (!B) { wizard(true); return; } if (d.nav === 'inc' || d.nav === 'exp') openTray(d.nav); else if (d.nav === 'foot') openFoot(); else more(); }
   else if (d.tab) { trayTab = d.tab; trayOpen = true; render(); }
   else if (d.act === 'tray') { trayOpen = !trayOpen; render(); }
@@ -823,6 +871,7 @@ mode();
 if ('serviceWorker' in navigator && /(^|\.)easybudgeting\.com\.au$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => { });
 B = load();
 if (B) render(); else { $('#app').innerHTML = '<p class="note">Let\'s set up your budget.</p>'; wizard(true); }
+{ const q = new URLSearchParams(location.search); if (q.has('install') || q.has('share')) { try { history.replaceState(null, '', location.pathname); } catch (e) { } setTimeout(() => q.has('install') ? installSheet() : shareSheet(), 400); } }
 if (API) {
   const sp = new URLSearchParams(location.search).get('signin');
   if (sp) { try { history.replaceState(null, '', location.pathname); } catch (e) { } toast(sp === 'ok' ? 'Signed in.' : sp === 'off' ? 'Google sign-in is not switched on yet.' : 'Sign-in did not work. Please try again.'); }
