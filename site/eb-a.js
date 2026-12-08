@@ -3,7 +3,7 @@
 // - Once a day, tells our server whether this device is new or returning, so we can count unique devices.
 // - Skips everything on the owner's devices: visit any page with ?me=1 to turn counting off on that device, ?me=0 to turn it back on.
 (function () {
-  var CF_TOKEN = 'CF_TOKEN_HERE';
+  var CF_TOKEN = '324a0b0f531246cb9094e431df58110c';
   var ls; try { ls = window.localStorage; ls.getItem('x'); } catch (e) { ls = null; }
   var q = location.search;
   if (ls && /[?&]me=1\b/.test(q)) ls.setItem('eb.me', '1');
