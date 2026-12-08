@@ -319,6 +319,22 @@ pill('loan', 'exp', 'Loan repayments', 'hand-coins', 'month', 'flat', 'Finance')
 pill('card', 'exp', 'Credit card', 'credit-card', 'month', 'flat', 'Finance');
 pill('save', 'exp', 'Savings', 'piggy-bank', 'month', 'flat', 'Finance');
 pill('other', 'exp', 'Other', 'dots-three-circle', 'month', 'flat', 'Other', { other: 1 });
+// Hidden tags for importing a budget into the Easy School Fees Planner (never shown here). Each line keeps its pill key (l.pill),
+// so the planner can look up where it goes. See docs/esp-import.md. Destinations in the planner's saved plan:
+//   parent1.salary / parent2.salary  parents[i].salary (gross a year)         housing.mortgage  repayments (the planner works these out from the loan)
+//   housing.rent     household.housing (a month)                                living            household.living (a month: food, bills, transport, childcare)
+//   other            household.other (a month)                                  income.line       board.lines (named income line, recurring or one-off)
+//   expense.line     board.expenses (named expense line)                        fees              skipped: the planner works out school fees itself
+//   savings          skipped: the planner saves any surplus itself
+const ESP_TAGS = {
+  sal1: 'parent1.salary', sal2: 'parent2.salary', bonus: 'income.line', rentin: 'income.line', div: 'income.line', int: 'income.line', gov: 'income.line', side: 'income.line', giftin: 'income.line', othin: 'income.line',
+  mort: 'housing.mortgage', rent: 'housing.rent',
+  rates: 'living', water: 'living', elec: 'living', gas: 'living', phone: 'living', inhome: 'living', incont: 'living', incar: 'living', inhealth: 'living', inlife: 'living', inpet: 'living',
+  food: 'living', petrol: 'living', tolls: 'living', service: 'living', rego: 'living', child: 'living', health: 'living',
+  school: 'fees', hol: 'other', giftout: 'other', dining: 'other', subs: 'other', cloth: 'other', other: 'other',
+  loan: 'expense.line', card: 'expense.line', save: 'savings'
+};
+PILLS.forEach(p => { p.esp = ESP_TAGS[p.key] || (p.type === 'inc' ? 'income.line' : 'other'); });
 const PILL = Object.fromEntries(PILLS.map(p => [p.key, p]));
 
 const FOOTS = [
