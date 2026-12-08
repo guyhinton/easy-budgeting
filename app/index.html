@@ -353,7 +353,7 @@ const setLS = (k, v) => { try { if (v === null) localStorage.removeItem(k); else
 
 // ── Account and saving: only where the Easy Budgeting Worker runs (the live site, workers.dev, or local testing)
 const API = /(^|\.)easybudgeting\.com\.au$|\.workers\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) ? '/app/api' : null;
-const acct = { email: null, cfg: null, state: 'off' };
+const acct = { email: null, cfg: null, state: 'off', share: null };
 async function call(method, path, body) {
   try {
     const r = await fetch(API + path, { method, credentials: 'same-origin', headers: method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-EB': '1' }, body: body ? JSON.stringify(body) : undefined });
@@ -371,13 +371,14 @@ let pushT = 0;
 function schedulePush() { clearTimeout(pushT); setState('saving'); pushT = setTimeout(push, 2500); }
 async function push(force) {
   if (!acct.email || !B) return;
-  const r = await call('PUT', '/budget', { budget: B, base: force !== undefined ? force : (getLS('eb.base') || null) });
-  if (r.ok) { setLS('eb.base', r.savedAt); setLS('eb.dirty', null); setState('saved'); return; }
+  const r = await call('PUT', '/budget', { budget: B, base: force !== undefined ? force : (getLS('eb.base') || null), bk: getLS('eb.bk') || undefined });
+  if (r.ok) { setLS('eb.base', r.savedAt); setLS('eb.dirty', null); if (r.bk) setLS('eb.bk', r.bk); setState('saved'); return; }
+  if (r.status === 409 && r.moved) { if ('share' in r) acct.share = r.share; if (r.budget) { useServer(r); toast(r.share && r.share.role === 'partner' ? 'You are now using the budget shared by ' + r.share.with + '.' : 'This device has switched back to your own budget.'); } else { setLS('eb.bk', r.bk); setLS('eb.base', null); push(null); } return; }
   if (r.status === 409) { conflict(r); return; }
   if (r.status === 401) { acct.email = null; setState('off'); toast('You have been signed out. Sign in again to keep saving.'); return; }
   setState('error'); clearTimeout(pushT); pushT = setTimeout(push, 30000);
 }
-function useServer(r) { B = r.budget; setLS('eb.base', r.savedAt); setLS('eb.dirty', null); hist = []; try { localStorage.setItem(KEY, JSON.stringify(B)); } catch (e) { } setState('saved'); close(); render(); }
+function useServer(r) { B = r.budget; setLS('eb.base', r.savedAt); if (r.bk) setLS('eb.bk', r.bk); setLS('eb.dirty', null); hist = []; try { localStorage.setItem(KEY, JSON.stringify(B)); } catch (e) { } setState('saved'); close(); render(); }
 function conflict(r) {
   const when = r.savedAt ? new Date(r.savedAt).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' }) : '';
   dlg(`<h3>Which budget should we keep?</h3><p>Your account has a budget saved ${when ? 'on ' + esc(when) : 'earlier'}, and this device has a different one.</p>
@@ -391,6 +392,13 @@ const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && 
 const sameBudget = (a, b) => { try { return canon(a) === canon(b); } catch (e) { return false; } };
 async function syncDown() {
   const r = await call('GET', '/budget'); if (!r.ok) { setState('error'); return; }
+  if ('share' in r) acct.share = r.share;
+  const oldBk = getLS('eb.bk');
+  if (oldBk && r.bk && oldBk !== r.bk) {   // joined or left a shared budget on another device
+    if (r.budget) { useServer(r); toast(r.share && r.share.role === 'partner' ? 'You are now using the budget shared by ' + r.share.with + '.' : 'This device has switched back to your own budget.'); return; }
+    setLS('eb.bk', r.bk); setLS('eb.base', null); if (B) { setState('saving'); push(null); } else setState('saved'); return;
+  }
+  if (r.bk) setLS('eb.bk', r.bk);
   const base = getLS('eb.base'), dirty = getLS('eb.dirty') === '1', hasLocal = B && B.lines.length;
   if (!r.budget) { if (B) { setState('saving'); push(null); } else setState('saved'); return; }
   if (!B) { useServer(r); return; }
@@ -400,25 +408,103 @@ async function syncDown() {
   if (sameBudget(B, r.budget)) { useServer(r); return; }   // identical copies: nothing to choose
   conflict(r);
 }
-async function signedIn(email) { acct.email = email; setState('saving'); await syncDown(); }
+async function signedIn(email) { acct.email = email; setState('saving'); await syncDown(); if (getLS('eb.join')) joinSheet(); }
+// Shared budgets: pick up the other person's changes when the app comes back into view, and every 30 seconds while open.
+const sharing = () => !!(acct.email && acct.share);   // also while an invite is waiting, to notice when the partner joins
+async function refreshShared() {
+  if (!sharing() || document.visibilityState !== 'visible' || getLS('eb.dirty') === '1' || $('#dlgs').innerHTML || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
+  const r = await call('GET', '/budget'); if (!r.ok) return;
+  if ('share' in r) acct.share = r.share;
+  if (getLS('eb.dirty') === '1' || $('#dlgs').innerHTML) return;
+  if (r.bk && getLS('eb.bk') && r.bk !== getLS('eb.bk')) { if (r.budget) { useServer(r); toast(r.share && r.share.role === 'partner' ? 'You are now using the budget shared by ' + r.share.with + '.' : 'Sharing has stopped. This is your own budget again.'); } else { setLS('eb.bk', r.bk); setLS('eb.base', null); toast('Sharing has stopped. This device keeps a copy of the budget as your own.'); } return; }
+  if (r.budget && r.savedAt !== getLS('eb.base')) { const was = B; useServer(r); if (!sameBudget(was, r.budget)) toast('Updated with the latest changes from ' + (acct.share ? acct.share.with : 'your partner') + '.'); }
+}
+setInterval(refreshShared, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshShared(); });
+const shareLine = () => !acct.share ? '' : acct.share.role === 'partner' ? 'You are using the budget shared by <b>' + esc(acct.share.with) + '</b>.' : acct.share.status === 'joined' ? 'Shared with <b>' + esc(acct.share.with) + '</b>.' : 'Invite sent to <b>' + esc(acct.share.with) + '</b>.';
+function partnerSheet() {
+  if (!API) { dlg(`<h3>Share with your partner</h3><p>On the live site, easybudgeting.com.au/app, you can invite your partner by email so you both see and edit the same budget.</p><div class="dfoot"><button class="btn" type="button" id="p-x">OK</button></div>`, x => x.querySelector('#p-x').onclick = close); return; }
+  if (!acct.email) {
+    dlg(`<h3><i class="ph ph-users" style="color:var(--brand)"></i>Share with your partner</h3><p>Invite your partner by email, and you'll both see and edit the same budget on your own phones or computers.</p><p class="note">First, sign in so your budget is saved to your account. It's free.</p><div class="dfoot"><button class="btn ghost" type="button" id="p-x">Not now</button><button class="btn" type="button" id="p-in">Sign in</button></div>`, x => { x.querySelector('#p-x').onclick = close; x.querySelector('#p-in').onclick = () => { close(); accountSheet(); }; });
+    return;
+  }
+  const st = { msg: '', busy: false, confirm: false };
+  const draw = box => {
+    const sh = acct.share, q = id => box.querySelector(id);
+    let body;
+    if (sh && sh.role === 'partner') body = `<p>${shareLine()} You both see and edit the same budget, and changes show up for each other within about 30 seconds.</p>
+      <div class="menu"><button type="button" id="p-stop"><i class="ph ph-sign-out"></i>${st.confirm ? 'Tap again to leave the shared budget' : 'Leave the shared budget'}</button></div>
+      <p class="note">If you leave, you go back to your own budget. ${esc(sh.with)} keeps theirs.</p>`;
+    else if (sh && sh.status === 'joined') body = `<p>${shareLine()} You both see and edit this budget, and changes show up for each other within about 30 seconds.</p>
+      <div class="menu"><button type="button" id="p-stop"><i class="ph ph-user-minus"></i>${st.confirm ? 'Tap again to stop sharing' : 'Stop sharing'}</button></div>
+      <p class="note">If you stop sharing, ${esc(sh.with)} goes back to their own budget. You keep this one.</p>`;
+    else body = `${sh ? `<p>${shareLine()} The link in the email works for 14 days. They need to sign in with that email address to join.</p>` : `<p>Invite your partner by email. Once they sign in, you'll both see and edit this budget on your own phones or computers.</p>`}
+      <label class="fld"><span>${sh ? 'Send a new invite' : "Your partner's email"}</span><input id="p-mail" type="email" inputmode="email" autocomplete="off" enterkeyhint="send" placeholder="partner@example.com" value="${sh ? esc(sh.with) : ''}"></label>
+      <div class="dfoot" style="position:static;border:0;padding:0;margin:0 0 8px">${sh ? '<button class="btn ghost" type="button" id="p-stop">Cancel the invite</button>' : ''}<button class="btn" type="button" id="p-send"${st.busy ? ' disabled' : ''}>${st.busy ? 'Sending…' : sh ? 'Send again' : 'Send invite'}</button></div>
+      <p class="note">One partner per budget. Their own budget, if they have one, stays saved in their account.</p>`;
+    box.innerHTML = `<h3><i class="ph ph-users" style="color:var(--brand)"></i>Share with your partner</h3>${body}${st.msg ? `<p class="est" style="background:var(--warn)">${esc(st.msg)}</p>` : ''}<div class="dfoot"><button class="btn${q('#p-send') ? ' ghost' : ''}" type="button" id="p-x">Done</button></div>`;
+    q('#p-x').onclick = close;
+    const send = async () => { const email = q('#p-mail').value.trim(); st.busy = true; st.msg = ''; draw(box); const r = await call('POST', '/partner/invite', { email }); st.busy = false; if (r.ok) { acct.share = r.share; toast('Invite sent to ' + r.share.with + '.'); } else st.msg = r.error || 'Could not send the invite.'; draw(box); };
+    if (q('#p-send')) { q('#p-send').onclick = send; q('#p-mail').onkeydown = e => { if (e.key === 'Enter') send(); }; }
+    if (q('#p-stop')) q('#p-stop').onclick = async () => {
+      const invited = sh && sh.role === 'owner' && sh.status !== 'joined';
+      if (!invited && !st.confirm) { st.confirm = true; draw(box); return; }
+      const r = await call('POST', '/partner/stop'); if (!r.ok) { st.msg = r.error || 'Could not change sharing. Please try again.'; draw(box); return; }
+      const wasPartner = sh && sh.role === 'partner'; acct.share = null; st.confirm = false;
+      if (wasPartner) { close(); setState('saving'); await syncDown(); toast('You have left the shared budget.'); return; }
+      toast(invited ? 'Invite cancelled.' : 'Sharing stopped.'); draw(box);
+    };
+  };
+  dlg('', draw);
+}
+async function joinSheet() {
+  const t = getLS('eb.join'); if (!t || !API) return;
+  const iv = await call('GET', '/partner/invite?t=' + encodeURIComponent(t));
+  if (!iv.ok) { setLS('eb.join', null); dlg(`<h3>Invite not found</h3><p>${esc(iv.error || 'This invite has expired or been cancelled.')}</p><div class="dfoot"><button class="btn" type="button" id="j-x">OK</button></div>`, x => x.querySelector('#j-x').onclick = close); return; }
+  const st = { msg: '', busy: false };
+  const draw = box => {
+    const q = id => box.querySelector(id);
+    if (!acct.email) {
+      box.innerHTML = `<h3><i class="ph ph-users" style="color:var(--brand)"></i>Join a shared budget</h3><p><b>${esc(iv.from)}</b> has invited you to share their budget.</p><p>Sign in with <b>${esc(iv.to)}</b> to join.</p><div class="dfoot"><button class="btn ghost" type="button" id="j-x">Not now</button><button class="btn" type="button" id="j-in">Sign in</button></div>`;
+      q('#j-x').onclick = () => { setLS('eb.join', null); close(); }; q('#j-in').onclick = () => { close(); accountSheet(); };
+      return;
+    }
+    box.innerHTML = `<h3><i class="ph ph-users" style="color:var(--brand)"></i>Join a shared budget</h3><p><b>${esc(iv.from)}</b> has invited you to share their budget. You'll both see and edit the same budget.</p>
+      <p class="note">${B && B.lines.length ? 'The budget on this device will be replaced by the shared one. ' : ''}Your own budget stays saved in your account, and you can go back to it by leaving the shared budget.</p>
+      ${st.msg ? `<p class="est" style="background:var(--warn)">${esc(st.msg)}</p>` : ''}
+      <div class="dfoot"><button class="btn ghost" type="button" id="j-x">Not now</button><button class="btn" type="button" id="j-go"${st.busy ? ' disabled' : ''}>${st.busy ? 'Joining…' : 'Join the shared budget'}</button></div>`;
+    q('#j-x').onclick = () => { setLS('eb.join', null); close(); };
+    q('#j-go').onclick = async () => {
+      st.busy = true; st.msg = ''; draw(box);
+      if (getLS('eb.dirty') === '1') await push();   // save this device's own budget first
+      const r = await call('POST', '/partner/accept', { token: t }); st.busy = false;
+      if (!r.ok) { st.msg = r.error || 'Could not join. Please try again.'; if (r.status === 404) setLS('eb.join', null); draw(box); return; }
+      setLS('eb.join', null); acct.share = r.share;
+      const b = await call('GET', '/budget'); close();
+      if (b.ok && b.budget) useServer(b); else if (b.ok) { setLS('eb.bk', b.bk); setLS('eb.base', b.savedAt || null); }
+      toast('You have joined the budget shared by ' + iv.from + '.');
+    };
+  };
+  dlg('', draw);
+}
 function accountSheet() {
   if (!API) { dlg(`<h3>Sign in to save</h3><p>Signing in keeps your budget safe and brings it back on any device. It works on the live site, easybudgeting.com.au/app.</p><p class="note">In this preview your budget is kept in this browser only.</p><div class="dfoot"><button class="btn" type="button" id="s-x">OK</button></div>`, x => x.querySelector('#s-x').onclick = close); return; }
   const st = { step: 'email', email: '', msg: '', busy: false, confirmDel: false };
   const draw = async box => {
     if (acct.email) {
       const at = getLS('eb.base');
-      box.innerHTML = `<h3><i class="ph ph-user-circle" style="color:var(--brand)"></i>Your account</h3><p>Signed in as <b>${esc(acct.email)}</b>. Your budget saves automatically.</p>
+      box.innerHTML = `<h3><i class="ph ph-user-circle" style="color:var(--brand)"></i>Your account</h3><p>Signed in as <b>${esc(acct.email)}</b>. Your budget saves automatically.${acct.share ? ' ' + shareLine() : ''}</p>
         <p class="note">${acct.state === 'error' ? 'The last save did not go through. It will try again.' : at ? 'Last saved ' + esc(new Date(at).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' })) + '.' : ''}</p>
-        <div class="menu"><button type="button" id="a-out"><i class="ph ph-sign-out"></i>Sign out</button><button type="button" id="a-del"><i class="ph ph-trash"></i>${st.confirmDel ? 'Tap again to delete your account and saved budget' : 'Delete my account and saved budget'}</button></div>
+        <div class="menu"><button type="button" id="a-sh"><i class="ph ph-users"></i>${acct.share ? 'Manage sharing' : 'Share with your partner'}</button><button type="button" id="a-out"><i class="ph ph-sign-out"></i>Sign out</button><button type="button" id="a-del"><i class="ph ph-trash"></i>${st.confirmDel ? 'Tap again to delete your account and saved budget' : 'Delete my account and saved budget'}</button></div>
         <p class="note">Signing out keeps this budget on this device. Deleting removes your account and the saved copy; this device keeps its own copy.</p>
         <div class="dfoot"><button class="btn" type="button" id="a-x">Done</button></div>`;
-      box.querySelector('#a-x').onclick = close;
+      box.querySelector('#a-x').onclick = close; box.querySelector('#a-sh').onclick = () => { close(); partnerSheet(); };
       box.querySelector('#a-out').onclick = async () => {
         // Save any last changes first, so nothing is lost when this device's copy is cleared.
         if (getLS('eb.dirty') === '1') { await push(); if (getLS('eb.dirty') === '1') { toast('Your latest changes have not saved yet. Check your connection, then sign out again.'); return; } }
         await call('POST', '/signout'); acct.email = null;
         // Signed-out devices keep no copy of the budget (it is safe in the account), so a shared computer shows nothing.
-        setLS(KEY, null); setLS('eb.base', null); setLS('eb.dirty', null);
+        setLS(KEY, null); setLS('eb.base', null); setLS('eb.dirty', null); setLS('eb.bk', null);
         location.href = '/?signedout=1';
       };
       box.querySelector('#a-del').onclick = async () => { if (!st.confirmDel) { st.confirmDel = true; draw(box); return; } const r = await call('POST', '/account/delete'); if (r.ok) { acct.email = null; setLS('eb.base', null); setLS('eb.dirty', null); setState('off'); close(); toast('Your account and saved budget have been deleted.'); } else { st.msg = r.error || 'Could not delete. Please try again.'; draw(box); } };
@@ -848,6 +934,7 @@ function more() {
     <button data-m="period" type="button"><i class="ph ph-calendar"></i>Change the period</button>
     <button data-m="print" type="button"><i class="ph ph-printer"></i>Print or save as PDF</button>
     <button data-m="csv" type="button"><i class="ph ph-table"></i>Copy the board as CSV (for a spreadsheet)</button>
+    <button data-m="partner" type="button"><i class="ph ph-users"></i>${acct.share ? 'Shared budget' : 'Share this budget with your partner'}</button>
     <button data-m="share" type="button"><i class="ph ph-share-network"></i>Share Easy Budgeting</button>
     ${installed() ? '' : '<button data-m="install" type="button"><i class="ph ph-device-mobile"></i>Add to your phone\'s home screen</button>'}
     <button data-m="signin" type="button"><i class="ph ph-user-circle"></i>${acct.email ? 'Your account (' + esc(acct.email) + ')' : 'Sign in to save your budget'}</button>
@@ -867,6 +954,7 @@ function more() {
       if (m === 'install') installSheet();
       if (m === 'admin') location.href = '/app/admin';
       if (m === 'signin') accountSheet();
+      if (m === 'partner') partnerSheet();
       if (m === 'about') dlg(`<h3>Easy Budgeting v0.05</h3><p>Free, with no sign-up needed. Sign in only if you want your budget saved and kept across devices.</p><p class="note">Take-home pay uses Australian resident income tax (2026-27 and 2027-28 rates), the Medicare levy, the low income tax offset and HELP repayments. Medicare levy thresholds are 2025-26 figures until the ATO publishes newer ones. This is general information, not financial advice.</p><p class="note"><a href="/">About Easy Budgeting</a> · <a href="/how-to-build-a-budget">Budget guide</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p><div class="dfoot"><button class="btn" type="button" id="a-x">OK</button></div>`, x => x.querySelector('#a-x').onclick = close);
     });
   });
@@ -965,9 +1053,11 @@ B = load();
 if (B) render(); else { emptyState(); wizard(true); }
 { const q = new URLSearchParams(location.search); if (q.has('install') || q.has('share')) { try { history.replaceState(null, '', location.pathname); } catch (e) { } setTimeout(() => q.has('install') ? installSheet() : shareSheet(), 400); } }
 if (API) {
+  const jn = new URLSearchParams(location.search).get('join');
+  if (jn) { setLS('eb.join', jn.replace(/[^A-Za-z0-9_-]/g, '')); try { history.replaceState(null, '', location.pathname); } catch (e) { } }
   const sp = new URLSearchParams(location.search).get('signin');
   if (sp) { try { history.replaceState(null, '', location.pathname); } catch (e) { } toast(sp === 'ok' ? 'Signed in.' : sp === 'off' ? 'Google sign-in is not switched on yet.' : 'Sign-in did not work. Please try again.'); }
-  call('GET', '/me').then(r => { if (r.ok) { acct.admin = !!r.admin; if (acct.admin) try { localStorage.setItem('eb.me', '1'); } catch (e) { } signedIn(r.email); } });
+  call('GET', '/me').then(r => { if (r.ok) { acct.admin = !!r.admin; if (acct.admin) try { localStorage.setItem('eb.me', '1'); } catch (e) { } signedIn(r.email); } else if (getLS('eb.join')) joinSheet(); });
 } else $('#acct').hidden = true;
 }
 </script>

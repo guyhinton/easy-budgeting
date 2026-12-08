@@ -12,7 +12,11 @@ import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so 
 //   POST /app/api/signout
 //   GET  /app/api/budget          { budget, savedAt } (budget is null when none is saved yet)
 //   PUT  /app/api/budget          { budget, base }   saves; 409 with the saved copy if another device saved since `base`
-//   POST /app/api/account/delete  deletes the account and its saved budget
+//   POST /app/api/account/delete  deletes the account and its saved budget (and unlinks any partner)
+//   GET  /app/api/partner/invite?t=  who sent an invite and to whom (public: the token is the secret)
+//   POST /app/api/partner/invite  { email }  emails a partner a join link (14 days); one partner per budget
+//   POST /app/api/partner/accept  { token }  joins the inviter's budget (must be signed in with the invited email)
+//   POST /app/api/partner/stop    owner: cancel invite / stop sharing; partner: leave. Everyone keeps their own budget.
 //   POST /app/api/hit             one-a-day new/returning device count (no IDs)
 //   GET  /app/api/admin/stats     daily device counts, owner only
 //   GET  /app/api/admin/users     sign-up list, only for emails in ADMIN_EMAILS (page: /app/admin, served only to them)
@@ -24,7 +28,7 @@ import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so 
 //   Variables             MAIL_FROM (a sender on a domain verified in Resend), GOOGLE_CLIENT_ID (optional),
 //                         ADMIN_EMAILS (who may see the sign-up list), NOTIFY_TO (gets an email per new sign-up; default hello@)
 //
-// KV records: user:<email> { uid, email, created, via }, budget:<uid> { budget, savedAt }, code:<email> (10 minutes), rl:<kind>:<key> (guess limits)
+// KV records: user:<email> { uid, email, created, via }, budget:<uid> { budget, savedAt }, code:<email> (10 minutes), invite:<token> (14 days), rl:<kind>:<key> (guess limits)
 
 const COOKIE = 'eb_s', SESSION_DAYS = 30, CODE_MINUTES = 10, CODE_TRIES = 5, BUDGET_MAX = 300000;
 const json = (o, status = 200, headers = {}) => new Response(JSON.stringify(o), { status, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, headers) });
@@ -80,6 +84,32 @@ async function listAll(env, prefix) {
   do { const r = await env.EB_KV.list({ prefix, cursor }); out.push(...r.keys); cursor = r.list_complete ? null : r.cursor; } while (cursor && out.length < 20000);
   return out;
 }
+
+// ── Partner sharing: one partner per budget. The owner's user record holds partner { email, uid?, status, token? };
+// the partner's user record holds shared = owner uid and sharedWith = owner email. Budgets stay at budget:<owner uid>.
+async function getUser(env, email) { const raw = await env.EB_KV.get('user:' + email); return raw ? JSON.parse(raw) : null; }
+async function putUser(env, u) { await env.EB_KV.put('user:' + u.email, JSON.stringify(u), { metadata: userMeta(u) }); }
+// Which budget this session reads and writes: the owner's when the user has joined a partner's budget, otherwise their own.
+async function budgetOwner(env, s) {
+  const u = await getUser(env, s.email); if (!u || !u.shared) return { uid: s.uid, u };
+  const o = await getUser(env, u.sharedWith || '');
+  if (o && o.uid === u.shared && o.partner && o.partner.uid === s.uid && o.partner.status === 'joined') return { uid: o.uid, u, owner: o };
+  delete u.shared; delete u.sharedWith; await putUser(env, u); return { uid: s.uid, u };
+}
+function shareInfo(u) {
+  if (!u) return null;
+  if (u.shared) return { role: 'partner', with: u.sharedWith };
+  if (u.partner) return { role: 'owner', with: u.partner.email, status: u.partner.status };
+  return null;
+}
+async function sendInvite(env, ownerEmail, to, token) {
+  const from = env.MAIL_FROM || 'Easy Budgeting <hello@easybudgeting.com.au>', link = 'https://easybudgeting.com.au/app/?join=' + token;
+  const text = `${ownerEmail} has invited you to share their household budget on Easy Budgeting.\n\nOpen this link and sign in with this email address (${to}) to join:\n${link}\n\nYou'll both see and edit the same budget. The link works for 14 days. If you weren't expecting this, you can ignore this email.`;
+  const html = `<div style="font-family:system-ui,sans-serif;font-size:16px;color:#2A1A1B;line-height:1.5"><p><b>${ownerEmail.replace(/[<>&"]/g, '')}</b> has invited you to share their household budget on Easy Budgeting.</p><p><a href="${link}" style="display:inline-block;background:#E0605A;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px">Join the shared budget</a></p><p>Sign in with this email address (${to}) to join. You'll both see and edit the same budget. The link works for 14 days.</p><p style="color:#7A6264;font-size:14px">If you weren't expecting this, you can ignore this email.</p></div>`;
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [to], reply_to: ownerEmail, subject: `${ownerEmail} has shared a budget with you`, text, html }) });
+  return r.ok;
+}
+const INVITE_DAYS = 14;
 
 async function sendCode(env, email, code) {
   const from = env.MAIL_FROM || 'Easy Budgeting <hello@easybudgeting.com.au>';
@@ -145,6 +175,12 @@ async function api(req, env, path) {
     return new Response(null, { status: 302, headers: h });
   }
 
+  if (path === '/partner/invite' && m === 'GET') {
+    const t = String(new URL(req.url).searchParams.get('t') || '').replace(/[^A-Za-z0-9_-]/g, '');
+    const raw = t && await env.EB_KV.get('invite:' + t); if (!raw) return json({ ok: false, error: 'This invite has expired or been cancelled. Ask for a new one.' }, 404);
+    const iv = JSON.parse(raw); return json({ ok: true, from: iv.ownerEmail, to: iv.email });
+  }
+
   // Unique-device counter: each browser posts at most once a day (see site/eb-a.js). No IDs are stored.
   if (path === '/hit' && m === 'POST') {
     let b = {}; try { b = await req.json(); } catch (e) { }
@@ -156,7 +192,7 @@ async function api(req, env, path) {
     return json({ ok: true });
   }
   const s = await readSession(env, req);
-  if (path === '/me' && m === 'GET') return s ? json({ ok: true, email: s.email, admin: isAdmin(env, s) }) : json({ ok: false }, 401);
+  if (path === '/me' && m === 'GET') { if (!s) return json({ ok: false }, 401); const bo = await budgetOwner(env, s); return json({ ok: true, email: s.email, admin: isAdmin(env, s), share: shareInfo(bo.u) }); }
   if (path === '/signout' && m === 'POST') return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
   if (!s) return json({ ok: false, error: 'Please sign in again.' }, 401, { 'Set-Cookie': clearCookie });
 
@@ -182,19 +218,68 @@ async function api(req, env, path) {
     return json({ ok: true, days: days.reverse() });
   }
 
-  if (path === '/budget' && m === 'GET') { const raw = await env.EB_KV.get('budget:' + s.uid); return json(Object.assign({ ok: true, budget: null, savedAt: null }, raw ? JSON.parse(raw) : {})); }
+  if (path === '/partner/invite' && m === 'POST') {
+    const to = normEmail((await body()).email); if (!to) return json({ ok: false, error: 'Please check the email address.' }, 400);
+    if (to === s.email) return json({ ok: false, error: "That's your own email. Enter your partner's email." }, 400);
+    const u = await getUser(env, s.email); if (!u) return json({ ok: false, error: 'Please sign in again.' }, 401);
+    if (u.shared) return json({ ok: false, error: "You're using a shared budget. Leave it first to share your own." }, 409);
+    if (u.partner && u.partner.status === 'joined') return json({ ok: false, error: 'This budget is already shared. Stop sharing first to invite someone else.' }, 409);
+    if (!env.RESEND_API_KEY) return json({ ok: false, error: 'Email is not switched on yet.' }, 503);
+    if (await limited(env, 'inv', s.uid, 8, 86400)) return json({ ok: false, error: 'Too many invites today. Please try again tomorrow.' }, 429);
+    const p = await getUser(env, to); if (p && p.partner && p.partner.status === 'joined') return json({ ok: false, error: 'That person already shares their own budget with someone else.' }, 409);
+    if (u.partner && u.partner.token) await env.EB_KV.delete('invite:' + u.partner.token);
+    const token = b64u(crypto.getRandomValues(new Uint8Array(18)));
+    await env.EB_KV.put('invite:' + token, JSON.stringify({ ownerUid: u.uid, ownerEmail: u.email, email: to }), { expirationTtl: INVITE_DAYS * 86400 });
+    u.partner = { email: to, status: 'invited', token, at: new Date().toISOString() }; await putUser(env, u);
+    if (!await sendInvite(env, u.email, to, token)) return json({ ok: false, error: 'The invite email could not be sent. Please try again shortly.' }, 502);
+    return json({ ok: true, share: shareInfo(u) });
+  }
+  if (path === '/partner/accept' && m === 'POST') {
+    const t = String((await body()).token || '').replace(/[^A-Za-z0-9_-]/g, ''), raw = t && await env.EB_KV.get('invite:' + t);
+    if (!raw) return json({ ok: false, error: 'This invite has expired or been cancelled. Ask for a new one.' }, 404);
+    const iv = JSON.parse(raw);
+    if (iv.email !== s.email) return json({ ok: false, wrongEmail: true, to: iv.email, error: `This invite was sent to ${iv.email}. Sign out, then sign in with that email to join.` }, 403);
+    const o = await getUser(env, iv.ownerEmail), u = await getUser(env, s.email);
+    if (!o || o.uid !== iv.ownerUid || !o.partner || o.partner.token !== t) return json({ ok: false, error: 'This invite has been cancelled. Ask for a new one.' }, 404);
+    if (u.partner && u.partner.status === 'joined') return json({ ok: false, error: 'You already share your own budget with someone. Stop sharing it first, then open the invite again.' }, 409);
+    if (u.partner && u.partner.token) await env.EB_KV.delete('invite:' + u.partner.token);
+    delete u.partner; u.shared = o.uid; u.sharedWith = o.email; await putUser(env, u);
+    o.partner = { email: s.email, uid: s.uid, status: 'joined', at: new Date().toISOString() }; await putUser(env, o);
+    await env.EB_KV.delete('invite:' + t);
+    return json({ ok: true, share: shareInfo(u) });
+  }
+  if (path === '/partner/stop' && m === 'POST') {
+    // Owner: cancel the invite or stop sharing. Partner: leave the shared budget. Each keeps their own budget.
+    const u = await getUser(env, s.email); if (!u) return json({ ok: false, error: 'Please sign in again.' }, 401);
+    if (u.shared) {
+      const o = await getUser(env, u.sharedWith || ''); if (o && o.partner && o.partner.uid === s.uid) { delete o.partner; await putUser(env, o); }
+      delete u.shared; delete u.sharedWith; await putUser(env, u);
+    } else if (u.partner) {
+      if (u.partner.token) await env.EB_KV.delete('invite:' + u.partner.token);
+      if (u.partner.status === 'joined') { const p = await getUser(env, u.partner.email); if (p && p.shared === u.uid) { delete p.shared; delete p.sharedWith; await putUser(env, p); } }
+      delete u.partner; await putUser(env, u);
+    }
+    return json({ ok: true, share: null });
+  }
+
+  if (path === '/budget' && m === 'GET') { const bo = await budgetOwner(env, s), raw = await env.EB_KV.get('budget:' + bo.uid); return json(Object.assign({ ok: true, budget: null, savedAt: null }, raw ? JSON.parse(raw) : {}, { bk: bo.uid, share: shareInfo(bo.u) })); }
   if (path === '/budget' && m === 'PUT') {
     const text = await req.text(); if (text.length > BUDGET_MAX) return json({ ok: false, error: 'That budget is too large to save.' }, 413);
     let b; try { b = JSON.parse(text); } catch (e) { return json({ ok: false, error: 'Bad budget.' }, 400); }
     if (!b || !b.budget || b.budget.v !== 1 || !Array.isArray(b.budget.lines)) return json({ ok: false, error: 'Bad budget.' }, 400);
     if (await limited(env, 'sv', s.uid, 300, 3600)) return json({ ok: false, error: 'Saving too often. It will save again shortly.' }, 429);
-    const raw = await env.EB_KV.get('budget:' + s.uid), cur = raw ? JSON.parse(raw) : null;
-    if (cur && b.base !== undefined && b.base !== cur.savedAt) return json({ ok: false, conflict: true, budget: cur.budget, savedAt: cur.savedAt }, 409);
+    const bo = await budgetOwner(env, s), raw = await env.EB_KV.get('budget:' + bo.uid), cur = raw ? JSON.parse(raw) : null;
+    // The device was working on a different budget (it joined or left a shared budget elsewhere): send back the right one.
+    if (b.bk && b.bk !== bo.uid) return json({ ok: false, moved: true, budget: cur ? cur.budget : null, savedAt: cur ? cur.savedAt : null, bk: bo.uid, share: shareInfo(bo.u) }, 409);
+    if (cur && b.base !== undefined && b.base !== cur.savedAt) return json({ ok: false, conflict: true, budget: cur.budget, savedAt: cur.savedAt, bk: bo.uid, share: shareInfo(bo.u) }, 409);
     const savedAt = new Date().toISOString();
-    await env.EB_KV.put('budget:' + s.uid, JSON.stringify({ budget: b.budget, savedAt }), { metadata: { s: savedAt, n: b.budget.lines.length } });
-    return json({ ok: true, savedAt });
+    await env.EB_KV.put('budget:' + bo.uid, JSON.stringify({ budget: b.budget, savedAt, by: s.email }), { metadata: { s: savedAt, n: b.budget.lines.length } });
+    return json({ ok: true, savedAt, bk: bo.uid });
   }
   if (path === '/account/delete' && m === 'POST') {
+    const du = await getUser(env, s.email);
+    if (du && du.shared) { const o = await getUser(env, du.sharedWith || ''); if (o && o.partner && o.partner.uid === s.uid) { delete o.partner; await putUser(env, o); } }
+    if (du && du.partner) { if (du.partner.token) await env.EB_KV.delete('invite:' + du.partner.token); const p = du.partner.status === 'joined' && await getUser(env, du.partner.email); if (p && p.shared === du.uid) { delete p.shared; delete p.sharedWith; await putUser(env, p); } }
     await env.EB_KV.delete('budget:' + s.uid); await env.EB_KV.delete('user:' + s.email);
     return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
   }
