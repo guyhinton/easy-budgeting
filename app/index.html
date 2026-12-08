@@ -140,6 +140,11 @@ td.flag{background:var(--warn)!important}
 .chip{min-height:42px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600}
 .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .menu{display:grid;gap:6px}
+.empty{max-width:520px;margin:8vh auto 0;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:30px 24px}
+.empty h2{margin:10px 0 6px;font-size:26px}.empty p{color:var(--muted);margin:0 0 18px}
+.eico{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:18px;background:var(--soft);color:var(--brand-d);font-size:34px}
+.ebtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+.lnk{border:0;background:none;padding:0;color:var(--brand-d);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .shgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 12px}
 .shgrid a,.shgrid button{display:grid;justify-items:center;gap:4px;padding:12px 4px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:700;font-size:13px;min-height:76px;align-content:center}
 .shgrid a:hover,.shgrid button:hover{background:var(--soft)}
@@ -484,7 +489,7 @@ const pct = (a, b) => b > 0 ? Math.round(a / b * 100) + '%' : '–';
 function render() {
   if (!B) return;
   const C = calc(), K = cols(), cmp = compact();
-  const vs = $('#view'), auto = { m: 'Months', q: 'Quarters', y: 'Years' }[autoView()];
+  const vs = $('#view'); vs.style.display = ''; const auto = { m: 'Months', q: 'Quarters', y: 'Years' }[autoView()];
   vs.innerHTML = [['auto', isPhone() ? 'Auto' : 'Auto (' + auto + ')'], ['m', 'Months'], ['q', 'Quarters'], ['y', 'Years']].map(([k, t]) => `<option value="${k}"${viewMode === k ? ' selected' : ''}>${t}</option>`).join('');
   $('#undo').disabled = !hist.length;
   const ti = sumR(C.inc, 0, B.months), te = sumR(C.exp, 0, B.months), tn = ti - te, per = B.months;
@@ -668,6 +673,16 @@ function example() {
   const at = (n) => Math.min(n, B.months - 1);
   set('service', 600, { first: at(5) }); set('rego', 900, { first: at(9) }); set('hol', 6000, { first: at(1) }); set('giftout', 1500); set('subs', 60); set('dining', 120); set('save', 500);
   B.foots = ['run', 'mstress']; B.opening = 5000;
+}
+function emptyState() {
+  $('#view').style.display = 'none';
+  $('#app').innerHTML = `<div class="empty"><div class="eico"><i class="ph ph-calendar-plus"></i></div><h2>Let's build your budget</h2>
+    <p>It takes about five minutes. Choose how far ahead to plan, tap what's in your budget, then add the amounts.</p>
+    <div class="ebtns"><button class="btn" type="button" id="e-start">Start my budget</button><button class="btn ghost" type="button" id="e-ex">Try an example household</button></div>
+    ${API && !acct.email ? '<p class="note">Saved a budget before? <button class="lnk" type="button" id="e-in">Sign in</button> to bring it back.</p>' : ''}</div>`;
+  $('#e-start').onclick = () => wizard(true);
+  $('#e-ex').onclick = () => { B = fresh(12, now.getFullYear(), now.getMonth() + 1); example(); trayTab = 'inc'; save(); render(); };
+  const si = $('#e-in'); if (si) si.onclick = accountSheet;
 }
 function wizard(isNew) {
   const st = { months: B ? B.months : 12, start: 0, picks: new Set(), step: 1 };
@@ -872,7 +887,7 @@ mode();
 
 if ('serviceWorker' in navigator && /(^|\.)easybudgeting\.com\.au$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => { });
 B = load();
-if (B) render(); else { $('#app').innerHTML = '<p class="note">Let\'s set up your budget.</p>'; wizard(true); }
+if (B) render(); else { emptyState(); wizard(true); }
 { const q = new URLSearchParams(location.search); if (q.has('install') || q.has('share')) { try { history.replaceState(null, '', location.pathname); } catch (e) { } setTimeout(() => q.has('install') ? installSheet() : shareSheet(), 400); } }
 if (API) {
   const sp = new URLSearchParams(location.search).get('signin');
