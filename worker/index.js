@@ -148,7 +148,7 @@ async function api(req, env, path) {
   if (!s) return json({ ok: false, error: 'Please sign in again.' }, 401, { 'Set-Cookie': clearCookie });
 
   if (path === '/admin/users' && m === 'GET') {
-    if (!isAdmin(env, s)) return json({ ok: false, error: 'This page is only for the site owner.' }, 403);
+    if (!isAdmin(env, s)) return json({ ok: false, error: 'This page is only for the site owner.', email: s.email }, 403);
     const [users, budgets] = await Promise.all([listAll(env, 'user:'), listAll(env, 'budget:')]);
     const saved = new Map(budgets.map(k => [k.name.slice(7), k.metadata || {}]));
     const rows = [];
