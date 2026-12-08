@@ -17,6 +17,7 @@ import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so 
 //   POST /app/api/partner/invite  { email }  emails a partner a join link (14 days); one partner per budget
 //   POST /app/api/partner/accept  { token }  joins the inviter's budget (must be signed in with the invited email)
 //   POST /app/api/partner/stop    owner: cancel invite / stop sharing; partner: leave. Everyone keeps their own budget.
+//   POST /app/api/congrats        once per person: well-done email when their first budget is complete
 //   POST /app/api/hit             one-a-day new/returning device count (no IDs)
 //   GET  /app/api/admin/stats     daily device counts, owner only
 //   GET  /app/api/admin/users     sign-up list, only for emails in ADMIN_EMAILS (page: /app/admin, served only to them)
@@ -110,6 +111,12 @@ async function sendInvite(env, ownerEmail, to, token) {
   return r.ok;
 }
 const INVITE_DAYS = 14;
+async function sendCongrats(env, to, name) {
+  const from = env.MAIL_FROM || 'Easy Budgeting <hello@easybudgeting.com.au>', app = 'https://easybudgeting.com.au/app/', nm = String(name).replace(/[<>&"]/g, '');
+  const text = `Well done!\n\nYou've created your first budget${nm ? ', ' + nm : ''}. That's the hardest part done.\n\nThree tips to keep it working:\n- Check in once a month and update anything that's changed.\n- Share it with your partner (More, then Share this budget with your partner) so you're both on the same page.\n- When the year's nearly over, roll it over to next year in one tap.\n\nOpen your budget: ${app}\n\nEasy Budgeting`;
+  const html = `<div style="font-family:system-ui,sans-serif;font-size:16px;color:#2A1A1B;line-height:1.5;max-width:520px"><p style="font-size:28px;margin:0">🎉</p><h2 style="margin:6px 0 10px">Well done!</h2><p>You've created your first budget${nm ? ', <b>' + nm + '</b>' : ''}. That's the hardest part done.</p><p><b>Three tips to keep it working</b></p><ul style="padding-left:20px"><li>Check in once a month and update anything that's changed.</li><li>Share it with your partner (More, then <i>Share this budget with your partner</i>) so you're both on the same page.</li><li>When the year's nearly over, roll it over to next year in one tap.</li></ul><p><a href="${app}" style="display:inline-block;background:#E0605A;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px">Open your budget</a></p><p style="color:#7A6264;font-size:14px">Easy Budgeting</p></div>`;
+  await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [to], subject: 'Well done on your first budget 🎉', text, html }) });
+}
 
 async function sendCode(env, email, code) {
   const from = env.MAIL_FROM || 'Easy Budgeting <hello@easybudgeting.com.au>';
@@ -260,6 +267,19 @@ async function api(req, env, path) {
       delete u.partner; await putUser(env, u);
     }
     return json({ ok: true, share: null });
+  }
+
+  if (path === '/congrats' && m === 'POST') {
+    // Once per person: a well-done email when their first budget is complete (income, at least 4 costs, named, saved).
+    const u = await getUser(env, s.email); if (!u) return json({ ok: false }, 401);
+    if (u.congrats) return json({ ok: true, sent: false });
+    const bo = await budgetOwner(env, s), raw = await env.EB_KV.get('budget:' + bo.uid), b = raw ? JSON.parse(raw).budget : null;
+    const n = t => b ? b.lines.filter(l => l.type === t && (+l.amount > 0 || l.over)).length : 0;
+    if (!b || n('inc') < 1 || n('exp') < 4) return json({ ok: false, error: 'Not finished yet.' }, 409);
+    if (!env.RESEND_API_KEY) return json({ ok: false }, 503);
+    u.congrats = new Date().toISOString(); await putUser(env, u);
+    await sendCongrats(env, u.email, b.name || '').catch(() => {});
+    return json({ ok: true, sent: true });
   }
 
   if (path === '/budget' && m === 'GET') { const bo = await budgetOwner(env, s), raw = await env.EB_KV.get('budget:' + bo.uid); return json(Object.assign({ ok: true, budget: null, savedAt: null }, raw ? JSON.parse(raw) : {}, { bk: bo.uid, share: shareInfo(bo.u) })); }

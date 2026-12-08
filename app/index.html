@@ -93,6 +93,14 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;font-variant-numer
 .fillbar .chip{min-height:36px;font-size:14px}
 .ptitle{display:none}
 .rl-carry{display:flex;gap:10px;align-items:center;margin:6px 0 4px;font-weight:600}.rl-carry input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--brand)}
+.guide{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 14px}.guide.done{border-color:var(--inc)}
+.gtop{display:flex;align-items:center;gap:10px}.gring{width:44px;height:44px;flex:none}.gtx{flex:1;min-width:0}.gtx b{display:block;font-size:15px}.gtx span{display:block;color:var(--muted);font-size:14px;line-height:1.35}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14px;white-space:nowrap}
+.gsteps{list-style:none;margin:10px 0 2px;padding:0;display:grid;gap:6px}.gsteps li{display:flex;align-items:center;gap:10px;padding:6px 4px;border-radius:10px}.gsteps li.now{background:var(--soft)}
+.gdot{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:800;border:2px solid var(--line);color:var(--muted)}.gsteps li.ok .gdot{background:var(--inc);border-color:var(--inc);color:#fff}.gsteps li.now .gdot{border-color:var(--brand);color:var(--brand)}
+.gst{flex:1;min-width:0}.gst b{display:block;font-size:14px}.gst em{display:block;font-style:normal;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gsteps li.ok .gst b{color:var(--muted)}
+body.phone .guide{margin:0 0 6px;padding:6px 8px}body.phone .guide [data-act=gexp]{display:none}body.phone .gtop .btn.sm{min-height:34px;padding:0 10px;font-size:13px}body.phone .gtop{gap:8px}body.phone .gring{width:38px;height:38px}body.phone .gtx b{font-size:14px}body.phone .gtx span{font-size:13px}
+@media print{.guide{display:none}}
 .rl-list{margin:0 0 10px;padding-left:20px;display:grid;gap:6px}
 .bnm{display:flex;align-items:center;gap:8px;margin:0 0 12px}.bnm i{color:var(--muted);font-size:18px}
 .bnm input{flex:1;min-width:0;font:inherit;font-size:clamp(20px,2.4vw,26px);font-weight:800;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:10px;padding:4px 8px;margin-left:-8px}
@@ -431,7 +439,7 @@ async function syncDown() {
   if (sameBudget(B, r.budget)) { useServer(r); return; }   // identical copies: nothing to choose
   conflict(r);
 }
-async function signedIn(email) { acct.email = email; setState('saving'); await syncDown(); if (getLS('eb.join')) joinSheet(); }
+async function signedIn(email) { acct.email = email; setState('saving'); await syncDown(); if (B) render(); if (getLS('eb.join')) joinSheet(); }
 // Shared budgets: pick up the other person's changes when the app comes back into view, and every 30 seconds while open.
 const sharing = () => !!(acct.email && acct.share);   // also while an invite is waiting, to notice when the partner joins
 async function refreshShared() {
@@ -729,8 +737,8 @@ function render() {
   const old = $('#bscroll'), pos = old ? [old.scrollLeft, old.scrollTop] : null;
   const vsw = `<div class="vsw" role="group" aria-label="Show the budget as"><button type="button" data-act="board" class="${showChart ? '' : 'on'}" aria-pressed="${!showChart}"><i class="ph ph-table"></i>Board</button><button type="button" data-act="chart" class="${showChart ? 'on' : ''}" aria-pressed="${showChart}"><i class="ph ph-chart-bar"></i>Chart</button></div>`;
   const body = showChart ? `<div class="bchart" id="bchart"><div class="bcsum" id="bcsum"></div><div class="bcleg">${CHART_SERIES.map(s => `<span><i style="background:${s.c}"></i>${s.n}</span>`).join('')}<span><i class="ln"></i>Income</span></div><div class="bcbox" id="bcbox"></div></div>` : table;
-  if (PH) $('#app').innerHTML = `${ptitle}${LAND ? '' : nameHtml + sumHtml}${hint}<div class="phsw">${vsw}</div><section class="bwrap ph-board" aria-label="Budget board">${body}</section>`;
-  else $('#app').innerHTML = `${ptitle}${nameHtml}${sumHtml}
+  if (PH) $('#app').innerHTML = `${ptitle}${LAND ? '' : nameHtml + sumHtml + guideHtml()}${hint}<div class="phsw">${vsw}</div><section class="bwrap ph-board" aria-label="Budget board">${body}</section>`;
+  else $('#app').innerHTML = `${ptitle}${nameHtml}${sumHtml}${guideHtml()}
   <section class="panel" aria-label="Add rows">
     <div class="ph2"><h2>Add rows</h2><div class="tabs" role="tablist"><button class="inc${trayTab === 'inc' ? ' on' : ''}" data-tab="inc" role="tab" aria-selected="${trayTab === 'inc'}">Income</button><button class="exp${trayTab === 'exp' ? ' on' : ''}" data-tab="exp" role="tab" aria-selected="${trayTab === 'exp'}">Expenses</button></div><button class="tbtn" data-act="tray" aria-expanded="${trayOpen}">${trayOpen ? 'Hide' : 'Show'}</button></div>
     ${trayOpen ? `<div class="pills">${tray}</div>` : ''}
@@ -1008,6 +1016,57 @@ function assume() {
 }
 
 function dupLine(id) { const src = B.lines.find(x => x.id === id); if (!src) return; let l; commit(() => { l = addLine(src.pill); if (src.pill === 'other') l.type = src.type; const i = B.lines.indexOf(src); B.lines.splice(B.lines.indexOf(l), 1); B.lines.splice(i + 1, 0, l); }); editLine(l.id); }
+// ── First budget in 6 steps: a small progress ring with the steps, shown until they're done (or closed).
+let guideOpen = !isPhone(), congratsBusy = false;
+function steps() {
+  const has = t => B.lines.filter(l => l.type === t && (+l.amount > 0 || l.over)).length, nInc = has('inc'), nExp = has('exp');
+  const C = calc(), ti = sumR(C.inc, 0, B.months), te = sumR(C.exp, 0, B.months), gap = ti - te, ok = nInc >= 1 && nExp >= 4 && ti > 0 && Math.abs(gap) <= ti * 0.1;
+  const per = B.months === 12 ? 'a year' : 'over the budget';
+  return [
+    { k: 'time', t: 'Choose how long it runs', sub: (B.months % 12 === 0 ? B.months / 12 + (B.months === 12 ? ' year' : ' years') : B.months + ' months') + ' from ' + monLabel(0, true), done: true, go: 'Change' },
+    { k: 'inc', t: 'Add your income', sub: nInc ? nInc + ' added' : 'Add at least 1, like your pay', done: nInc >= 1, go: 'Add income' },
+    { k: 'exp', t: 'Add your spending', sub: nExp >= 4 ? nExp + ' added' : nExp + ' of at least 4 added', done: nExp >= 4, go: 'Add spending' },
+    { k: 'bal', t: 'Check it adds up', sub: !nInc || nExp < 4 ? 'After your income and spending' : ok ? 'Income and spending are close' : gap > 0 ? dollars(gap) + ' ' + per + ' isn\'t planned yet' : 'Spending is ' + dollars(-gap) + ' more than income', done: ok, go: 'Check' },
+    { k: 'name', t: 'Give it a name', sub: B.name ? B.name : 'Like "Fred & Julia\'s 2027 budget"', done: !!(B.name || '').trim(), go: 'Name it' },
+    { k: 'save', t: 'Save it', sub: acct.email ? 'Saved to your free account' : 'Sign in free, so it\'s safe on any device', done: !!acct.email, go: 'Save' }
+  ];
+}
+const allDone = () => B && steps().every(x => x.done);
+function ring(n, of) {
+  const r = 17, c = 2 * Math.PI * r, f = n / of;
+  return `<svg class="gring" viewBox="0 0 44 44" role="img" aria-label="${n} of ${of} steps done"><circle cx="22" cy="22" r="${r}" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="22" cy="22" r="${r}" fill="none" stroke="${n === of ? 'var(--inc)' : 'var(--brand)'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c * f} ${c}" transform="rotate(-90 22 22)"/><text x="22" y="26.5" text-anchor="middle" font-size="12" font-weight="800" fill="var(--ink)">${n}/${of}</text></svg>`;
+}
+function guideHtml() {
+  const g = getLS('eb.guide'); if (!B || g === 'off' || g === 'done') return '';
+  const S = steps(), n = S.filter(x => x.done).length, next = S.find(x => !x.done);
+  if (!next) { maybeCongrats(); return `<section class="guide done" aria-label="Your first budget"><div class="gtop">${ring(6, 6)}<div class="gtx"><b>Well done! Your first budget is finished.</b><span>${acct.email ? 'We\'ve sent you an email with a few tips.' : ''} Check in each month to keep it on track.</span></div><button class="ib" data-act="gx" aria-label="Close" type="button">×</button></div></section>`; }
+  return `<section class="guide" aria-label="Your first budget"><div class="gtop">${ring(n, 6)}<div class="gtx"><b>Step ${S.indexOf(next) + 1} of 6: ${esc(next.t)}</b><span>${esc(next.sub)}</span></div>
+    <button class="btn sm" data-gstep="${next.k}" type="button">${next.go}</button><button class="ib" data-act="gexp" aria-label="${guideOpen ? 'Hide the steps' : 'Show all steps'}" aria-expanded="${guideOpen}" type="button"><i class="ph ph-caret-${guideOpen ? 'up' : 'down'}"></i></button><button class="ib" data-act="gx" aria-label="Hide this guide" type="button">×</button></div>
+    ${guideOpen ? `<ol class="gsteps">${S.map((x, i) => `<li class="${x.done ? 'ok' : x === next ? 'now' : ''}"><span class="gdot">${x.done ? '<i class="ph ph-check"></i>' : i + 1}</span><span class="gst"><b>${esc(x.t)}</b><em>${esc(x.sub)}</em></span>${!x.done || x.k === 'time' ? `<button class="chip" data-gstep="${x.k}" type="button">${x.go}</button>` : ''}</li>`).join('')}</ol>` : ''}</section>`;
+}
+function guideDo(k) {
+  if (k === 'time') wizard(false);
+  else if (k === 'inc' || k === 'exp') openTray(k);
+  else if (k === 'name') { const i = $('#bname'); if (i) { i.scrollIntoView({ block: 'center', behavior: 'smooth' }); i.focus(); } }
+  else if (k === 'save') accountSheet();
+  else if (k === 'bal') {
+    const st = steps()[3];
+    dlg(`<h3>Check it adds up</h3><p>A good budget gives every dollar a job, so what comes in and what goes out end up close, within about 10%.</p>
+      <p class="est">${esc(st.sub)}.</p>
+      <ul class="rl-list"><li>Money left over? Add any costs you've missed, or a <b>Savings</b> row for what you put aside.</li><li>Spending more than you earn? Check for missing income, or look for costs to trim.</li></ul>
+      <div class="menu"><button type="button" data-k="save"><i class="ph ph-piggy-bank"></i>Add a Savings row</button><button type="button" data-k="exp"><i class="ph ph-plus-circle"></i>Add more spending</button><button type="button" data-k="inc"><i class="ph ph-plus-circle"></i>Add more income</button></div>
+      <div class="dfoot"><button class="btn" type="button" id="b-x">OK</button></div>`, box => {
+      box.querySelector('#b-x').onclick = close;
+      box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { close(); if (b.dataset.k === 'save') { let l; commit(() => { l = addLine('save'); }); editLine(l.id); } else openTray(b.dataset.k); });
+    });
+  }
+}
+async function maybeCongrats() {
+  if (!API || !acct.email || congratsBusy || getLS('eb.congrats') === acct.email) return;
+  congratsBusy = true; const r = await call('POST', '/congrats'); congratsBusy = false;
+  if (r.ok) setLS('eb.congrats', acct.email);
+}
+
 // ── Roll over: a 12-month budget moves forward a year. Rows keep going, amounts grow by their own setting,
 // figures typed over on the board and anything that has finished (one-offs, rows with an end month) are dropped.
 const monthsIn = () => (now.getFullYear() - B.y) * 12 + now.getMonth() + 1 - B.m;   // 0 = the budget's first month
@@ -1110,6 +1169,9 @@ document.addEventListener('click', e => {
   else if (d.edit) editLine(d.edit);
   else if (d.cell) cellInput(t);
   else if (d.fill) { const l = lastCell && B.lines.find(x => x.id === lastCell.id), c = l && cols().list[lastCell.ci]; if (d.fill === 'x' || !l || !c) { lastCell = null; render(); return; } commit(() => { if (d.fill === 'clear') clearCell(l, c.s, c.e); else fillAcross(l, lastCell.ci, d.fill === 'cpi'); }); toast(d.fill === 'clear' ? 'Back to the worked-out figure.' : 'Filled across.', 1); }
+  else if (d.gstep) guideDo(d.gstep);
+  else if (d.act === 'gexp') { guideOpen = !guideOpen; render(); }
+  else if (d.act === 'gx') { setLS('eb.guide', allDone() ? 'done' : 'off'); render(); }
   else if (d.act === 'roll') rollSheet();
   else if (d.act === 'rollx') { setLS('eb.rollhint', B.y + '-' + B.m); render(); }
   else if (d.act === 'hint') { try { localStorage.setItem('eb.hint', 'off'); } catch (e2) { } render(); }
