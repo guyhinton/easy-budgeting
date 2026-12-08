@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#E0605A">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website"><meta property="og:locale" content="en_AU"><meta property="og:site_name" content="Easy Budgeting">
+<meta property="og:image" content="https://easybudgeting.com.au/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Easy Budgeting: your household budget on one board, month by month. Free.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://easybudgeting.com.au/og-image.png">
+<link rel="icon" type="image/png" href="/app/icon-192.png"><link rel="apple-touch-icon" href="/app/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="/site.css">
+<title>Mortgage stress calculator Australia: are you over 30%? | Easy Budgeting</title>
+<meta name="description" content="See what share of your take-home pay goes on your mortgage. Work out repayments from your loan, interest rate and term, and check it against the 30% rule. Free.">
+<link rel="canonical" href="https://easybudgeting.com.au/mortgage-stress-calculator">
+<meta property="og:url" content="https://easybudgeting.com.au/mortgage-stress-calculator">
+<meta property="og:title" content="Mortgage stress calculator">
+<meta property="og:description" content="See what share of your take-home pay goes on your mortgage. Work out repayments from your loan, interest rate and term, and check it against the 30% rule. Free.">
+<meta name="twitter:title" content="Mortgage stress calculator">
+<meta name="twitter:description" content="See what share of your take-home pay goes on your mortgage. Work out repayments from your loan, interest rate and term, and check it against the 30% rule. Free.">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://easybudgeting.com.au/"},{"@type":"ListItem","position":2,"name":"Mortgage stress calculator","item":"https://easybudgeting.com.au/mortgage-stress-calculator"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is mortgage stress?","acceptedAnswer":{"@type":"Answer","text":"A household is usually said to be in mortgage stress when its home loan repayments take more than 30% of its income. It is a rule of thumb, not a hard line, but it is widely used by researchers and lenders as a warning sign."}},{"@type":"Question","name":"Should I use income before or after tax?","acceptedAnswer":{"@type":"Answer","text":"Researchers use both, which is why figures in the news differ. Using take-home pay, as this calculator does, gives the stricter and more practical picture because it is the money you actually have to pay the loan from."}},{"@type":"Question","name":"What can I do if I am over 30%?","acceptedAnswer":{"@type":"Answer","text":"Options include asking your lender for a better rate, refinancing, making sure your offset account is working for you, cutting other spending, or speaking to a free financial counsellor on the National Debt Helpline (1800 007 007)."}},{"@type":"Question","name":"Does this include rates and insurance?","acceptedAnswer":{"@type":"Answer","text":"No, just the loan repayment. Council rates, insurance and maintenance come on top, which is one reason staying well under 30% helps."}}]}]</script>
+</head>
+<body>
+<header class="wrap nav">
+  <a class="brand" href="/" aria-label="Easy Budgeting home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="8" y="9" width="24" height="22" rx="4" fill="#fff"/><rect x="11.5" y="21" width="4" height="7" rx="1.2" fill="#18845A"/><rect x="18" y="17" width="4" height="11" rx="1.2" fill="#18845A"/><rect x="24.5" y="13" width="4" height="15" rx="1.2" fill="#E0605A"/><path d="M8 13.5h24" stroke="#F6C9C4" stroke-width="1.6"/></svg>Easy Budgeting</a>
+  <a class="l" href="/#how">How it works</a>
+  <a class="l" href="/how-to-build-a-budget">Budget guide</a>
+  <a class="l" href="/take-home-pay-calculator">Pay calculator</a>
+  <a class="btn sm" href="/app/">Build my budget</a>
+</header>
+<main class="article calc">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › Mortgage stress calculator</nav>
+  <h1>Mortgage stress calculator</h1>
+  <p class="meta">Find out what share of your household's take-home pay goes on your home loan.</p>
+  <div class="calcbox">
+    <h3 style="margin-top:0">Your home loan</h3>
+    <div class="row3">
+      <label class="fl"><span>Loan amount</span><input id="loan" type="number" inputmode="decimal" min="0" step="any" value="600000"></label>
+      <label class="fl"><span>Interest rate (% a year)</span><input id="rate" type="number" inputmode="decimal" min="0" step="0.01" value="6.0"></label>
+      <label class="fl"><span>Years left</span><input id="yrs" type="number" inputmode="numeric" min="1" max="40" value="30"></label>
+    </div>
+    <label class="fl"><span>Or type your monthly repayment instead</span><input id="rep" type="number" inputmode="decimal" min="0" step="any" placeholder="Worked out from the loan"></label>
+    <h3>Your household's income</h3>
+    <div class="row2">
+      <label class="fl"><span>Salary 1 before tax (a year)</span><input id="s1" type="number" inputmode="decimal" min="0" step="any" value="110000"></label>
+      <label class="fl"><span>Salary 2 before tax (a year)</span><input id="s2" type="number" inputmode="decimal" min="0" step="any" value="60000"></label>
+    </div>
+    <div class="result"><span>Your mortgage takes</span><b id="r-pct">0%</b><small id="r-sub"></small></div>
+    <div class="meter" aria-hidden="true"><i id="r-bar"></i><em style="left:30%"></em></div>
+    <p id="r-note" class="verdict"></p>
+  </div>
+
+  <h2>What counts as mortgage stress?</h2>
+  <p>The most common rule of thumb in Australia is that a household is in mortgage stress when repayments take more than <b>30% of its income</b>. Above 40%, many people find it very hard to keep up with other bills or cope with a rate rise.</p>
+  <ul>
+    <li><b>Under 25%:</b> comfortable for most households, with room for rate rises.</li>
+    <li><b>25% to 30%:</b> manageable, but keep an eye on rates and other spending.</li>
+    <li><b>30% to 40%:</b> mortgage stress. A budget helps you find the tight months early.</li>
+    <li><b>Over 40%:</b> severe stress. Consider talking to your lender or a free financial counsellor.</li>
+  </ul>
+  <h2>How the repayment is worked out</h2>
+  <p>The calculator uses a standard principal and interest loan with monthly repayments. Take-home pay for each salary uses 2026-27 Australian tax rates, including the Medicare levy. See the <a href="/take-home-pay-calculator">take-home pay calculator</a> for the detail.</p>
+<h2>Questions</h2><div class="faq"><details><summary>What is mortgage stress?</summary><p>A household is usually said to be in mortgage stress when its home loan repayments take more than 30% of its income. It is a rule of thumb, not a hard line, but it is widely used by researchers and lenders as a warning sign.</p></details><details><summary>Should I use income before or after tax?</summary><p>Researchers use both, which is why figures in the news differ. Using take-home pay, as this calculator does, gives the stricter and more practical picture because it is the money you actually have to pay the loan from.</p></details><details><summary>What can I do if I am over 30%?</summary><p>Options include asking your lender for a better rate, refinancing, making sure your offset account is working for you, cutting other spending, or speaking to a free financial counsellor on the National Debt Helpline (1800 007 007).</p></details><details><summary>Does this include rates and insurance?</summary><p>No, just the loan repayment. Council rates, insurance and maintenance come on top, which is one reason staying well under 30% helps.</p></details></div>
+  <div class="cta-box"><b>Turn this into a budget</b><p>Easy Budgeting lays out your income and every bill month by month, so you can see the tight months coming. It's free.</p><a class="btn" href="/app/">Build my budget</a></div>
+  <p class="meta" style="margin-top:28px">General information only, not financial advice. Figures are estimates.</p>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="fcols">
+      <div><b>Easy Budgeting</b>A free household budget board for Australians. Add your income and expenses, and see what's left every month, quarter or year.</div>
+      <div><b>Explore</b><ul><li><a href="/app/">Open the app</a></li><li><a href="/#how">How it works</a></li><li><a href="/how-to-build-a-budget">How to build a budget</a></li><li><a href="/take-home-pay-calculator">Take-home pay calculator</a></li><li><a href="/mortgage-stress-calculator">Mortgage stress calculator</a></li><li><a href="/50-30-20-budget">50/30/20 budget</a></li><li><a href="/#faq">FAQ</a></li><li><a href="/share">Share posters</a></li></ul></div>
+      <div><b>More from us</b><ul><li><a href="https://www.easyschoolfeesplanner.com.au/" rel="noopener">Easy School Fees Planner</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="mailto:hello@easybudgeting.com.au">hello@easybudgeting.com.au</a></li></ul></div>
+    </div>
+    <div class="legal">Easy Budgeting gives estimates only. It is general information, not financial, tax, credit or legal advice, and it doesn't consider your personal circumstances. Tax figures use current Australian Taxation Office rates and may not match your payslip exactly. &copy; 2026 Easy Budgeting.</div>
+  </div>
+</footer>
+<script src="/calc.js"></script>
+<script>
+{
+  const $m = n => '$' + Math.round(n).toLocaleString('en-AU');
+  const g = id => document.getElementById(id), num = id => Math.max(0, +g(id).value || 0);
+  function run() {
+    const P = num('loan'), r = num('rate') / 100 / 12, n = Math.max(1, num('yrs')) * 12;
+    const calc = P ? (r ? P * r / (1 - Math.pow(1 + r, -n)) : P / n) : 0, rep = num('rep') || calc;
+    const inc = (EB_takeHome(num('s1'), 2027, false) + EB_takeHome(num('s2'), 2027, false)) / 12;
+    const pct = inc ? rep / inc * 100 : 0;
+    g('r-pct').textContent = inc ? Math.round(pct) + '%' : '-';
+    g('r-sub').textContent = `${$m(rep)} a month of ${$m(inc)} take-home pay`;
+    g('r-bar').style.width = Math.min(100, pct) + '%';
+    g('r-bar').className = pct > 40 ? 'sev' : pct > 30 ? 'bad' : pct > 25 ? 'mid' : 'ok';
+    g('r-note').textContent = !inc ? 'Add your household income to see the result.' : pct > 40 ? 'Severe mortgage stress. It may be worth talking to your lender or a free financial counsellor (1800 007 007).' : pct > 30 ? 'Mortgage stress: above the 30% rule of thumb. A month-by-month budget helps you see the tight months coming.' : pct > 25 ? 'Manageable, but close to the 30% line. Check how a rate rise would affect you.' : 'Comfortable: well under the 30% rule of thumb.';
+    g('rep').placeholder = calc ? 'Worked out: ' + $m(calc) + ' a month' : 'Worked out from the loan';
+  }
+  document.querySelectorAll('.calcbox input').forEach(e => e.addEventListener('input', run)); run();
+}
+</script>
+</body>
+</html>

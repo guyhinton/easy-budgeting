@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#E0605A">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website"><meta property="og:locale" content="en_AU"><meta property="og:site_name" content="Easy Budgeting">
+<meta property="og:image" content="https://easybudgeting.com.au/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Easy Budgeting: your household budget on one board, month by month. Free.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://easybudgeting.com.au/og-image.png">
+<link rel="icon" type="image/png" href="/app/icon-192.png"><link rel="apple-touch-icon" href="/app/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="/site.css">
+<title>Take-home pay calculator Australia 2026-27 | Easy Budgeting</title>
+<meta name="description" content="Work out your take-home pay after tax, the Medicare levy and HELP for 2026-27. Weekly, fortnightly, monthly and yearly, using current ATO rates. Free.">
+<link rel="canonical" href="https://easybudgeting.com.au/take-home-pay-calculator">
+<meta property="og:url" content="https://easybudgeting.com.au/take-home-pay-calculator">
+<meta property="og:title" content="Take-home pay calculator (2026-27)">
+<meta property="og:description" content="Work out your take-home pay after tax, the Medicare levy and HELP for 2026-27. Weekly, fortnightly, monthly and yearly, using current ATO rates. Free.">
+<meta name="twitter:title" content="Take-home pay calculator (2026-27)">
+<meta name="twitter:description" content="Work out your take-home pay after tax, the Medicare levy and HELP for 2026-27. Weekly, fortnightly, monthly and yearly, using current ATO rates. Free.">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://easybudgeting.com.au/"},{"@type":"ListItem","position":2,"name":"Take-home pay calculator","item":"https://easybudgeting.com.au/take-home-pay-calculator"}]},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does the salary include super?","acceptedAnswer":{"@type":"Answer","text":"No. Enter your salary before tax and not counting the super your employer pays on top. If your package includes super, take the super out first."}},{"@type":"Question","name":"Why is my payslip slightly different?","acceptedAnswer":{"@type":"Answer","text":"Employers withhold tax using ATO tax tables that round each pay, and things like salary sacrifice, allowances, other tax offsets or a tax-free threshold claimed elsewhere all change the figure. Over a full year, your tax return evens it out."}},{"@type":"Question","name":"Which tax year does this use?","acceptedAnswer":{"@type":"Answer","text":"The 2026-27 financial year, from 1 July 2026 to 30 June 2027. The second tax rate is 15% this year and is legislated to fall to 14% from 1 July 2027."}},{"@type":"Question","name":"Does it include the Medicare levy surcharge?","acceptedAnswer":{"@type":"Answer","text":"No. The surcharge only applies to higher earners without private hospital cover. This calculator includes the standard 2% Medicare levy."}},{"@type":"Question","name":"Is this for residents only?","acceptedAnswer":{"@type":"Answer","text":"Yes. It uses Australian resident tax rates and assumes you claim the tax-free threshold with one employer."}}]}]</script>
+</head>
+<body>
+<header class="wrap nav">
+  <a class="brand" href="/" aria-label="Easy Budgeting home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="8" y="9" width="24" height="22" rx="4" fill="#fff"/><rect x="11.5" y="21" width="4" height="7" rx="1.2" fill="#18845A"/><rect x="18" y="17" width="4" height="11" rx="1.2" fill="#18845A"/><rect x="24.5" y="13" width="4" height="15" rx="1.2" fill="#E0605A"/><path d="M8 13.5h24" stroke="#F6C9C4" stroke-width="1.6"/></svg>Easy Budgeting</a>
+  <a class="l" href="/#how">How it works</a>
+  <a class="l" href="/how-to-build-a-budget">Budget guide</a>
+  <a class="l" href="/take-home-pay-calculator">Pay calculator</a>
+  <a class="btn sm" href="/app/">Build my budget</a>
+</header>
+<main class="article calc">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> › Take-home pay calculator</nav>
+  <h1>Take-home pay calculator</h1>
+  <p class="meta">For Australian residents, 2026-27 tax year (from 1 July 2026). Includes income tax, the Medicare levy, the low income tax offset and HELP repayments.</p>
+  <div class="calcbox">
+    <div class="row2">
+      <label class="fl"><span>Your salary before tax</span><input id="amt" type="number" inputmode="decimal" min="0" step="any" value="85000"></label>
+      <label class="fl"><span>Paid</span><select id="per"><option value="1">a year</option><option value="12">a month</option><option value="26">a fortnight</option><option value="52">a week</option></select></label>
+    </div>
+    <label class="tick"><input id="help" type="checkbox"> I have a HELP (student) debt</label>
+    <div class="result"><span>Your take-home pay</span><b id="r-main">$0</b><small id="r-sub"></small></div>
+    <div class="scroll"><table class="rt"><thead><tr><th></th><th>Week</th><th>Fortnight</th><th>Month</th><th>Year</th></tr></thead><tbody id="r-tbl"></tbody></table></div>
+  </div>
+
+  <h2>How your take-home pay is worked out</h2>
+  <p>Take-home pay is your salary less income tax, the Medicare levy and, if you have a student loan, your HELP repayment. Lower earners also get the low income tax offset, which reduces the tax they pay.</p>
+  <h3>Income tax rates for 2026-27</h3>
+  <table><thead><tr><th>Taxable income</th><th>Tax on this income</th></tr></thead><tbody>
+    <tr><td>$0 to $18,200</td><td>Nil</td></tr>
+    <tr><td>$18,201 to $45,000</td><td>15c for each $1 over $18,200</td></tr>
+    <tr><td>$45,001 to $135,000</td><td>$4,020 plus 30c for each $1 over $45,000</td></tr>
+    <tr><td>$135,001 to $190,000</td><td>$31,020 plus 37c for each $1 over $135,000</td></tr>
+    <tr><td>$190,001 and over</td><td>$51,370 plus 45c for each $1 over $190,000</td></tr>
+  </tbody></table>
+  <p>On top of this, most people pay the Medicare levy of 2% of taxable income. People on low incomes pay less or none.</p>
+
+  <h2>Take-home pay for common salaries</h2>
+  <p>After income tax and the Medicare levy, without a HELP debt, for 2026-27.</p>
+  <div class="scroll"><table class="num"><thead><tr><th>Salary</th><th>Per year</th><th>Per month</th><th>Per fortnight</th><th>Per week</th></tr></thead><tbody>
+<tr><td>$30,000</td><td>$28,731</td><td>$2,394</td><td>$1,105</td><td>$553</td></tr>
+<tr><td>$40,000</td><td>$36,505</td><td>$3,042</td><td>$1,404</td><td>$702</td></tr>
+<tr><td>$45,000</td><td>$40,405</td><td>$3,367</td><td>$1,554</td><td>$777</td></tr>
+<tr><td>$50,000</td><td>$43,730</td><td>$3,644</td><td>$1,682</td><td>$841</td></tr>
+<tr><td>$55,000</td><td>$47,055</td><td>$3,921</td><td>$1,810</td><td>$905</td></tr>
+<tr><td>$60,000</td><td>$50,380</td><td>$4,198</td><td>$1,938</td><td>$969</td></tr>
+<tr><td>$65,000</td><td>$53,705</td><td>$4,475</td><td>$2,066</td><td>$1,033</td></tr>
+<tr><td>$70,000</td><td>$57,080</td><td>$4,757</td><td>$2,195</td><td>$1,098</td></tr>
+<tr><td>$75,000</td><td>$60,480</td><td>$5,040</td><td>$2,326</td><td>$1,163</td></tr>
+<tr><td>$80,000</td><td>$63,880</td><td>$5,323</td><td>$2,457</td><td>$1,228</td></tr>
+<tr><td>$90,000</td><td>$70,680</td><td>$5,890</td><td>$2,718</td><td>$1,359</td></tr>
+<tr><td>$100,000</td><td>$77,480</td><td>$6,457</td><td>$2,980</td><td>$1,490</td></tr>
+<tr><td>$110,000</td><td>$84,280</td><td>$7,023</td><td>$3,242</td><td>$1,621</td></tr>
+<tr><td>$120,000</td><td>$91,080</td><td>$7,590</td><td>$3,503</td><td>$1,752</td></tr>
+<tr><td>$130,000</td><td>$97,880</td><td>$8,157</td><td>$3,765</td><td>$1,882</td></tr>
+<tr><td>$140,000</td><td>$104,330</td><td>$8,694</td><td>$4,013</td><td>$2,006</td></tr>
+<tr><td>$150,000</td><td>$110,430</td><td>$9,203</td><td>$4,247</td><td>$2,124</td></tr>
+<tr><td>$175,000</td><td>$125,680</td><td>$10,473</td><td>$4,834</td><td>$2,417</td></tr>
+<tr><td>$200,000</td><td>$140,130</td><td>$11,678</td><td>$5,390</td><td>$2,695</td></tr>
+<tr><td>$250,000</td><td>$166,630</td><td>$13,886</td><td>$6,409</td><td>$3,204</td></tr>
+  </tbody></table></div>
+<h2>Questions</h2><div class="faq"><details><summary>Does the salary include super?</summary><p>No. Enter your salary before tax and not counting the super your employer pays on top. If your package includes super, take the super out first.</p></details><details><summary>Why is my payslip slightly different?</summary><p>Employers withhold tax using ATO tax tables that round each pay, and things like salary sacrifice, allowances, other tax offsets or a tax-free threshold claimed elsewhere all change the figure. Over a full year, your tax return evens it out.</p></details><details><summary>Which tax year does this use?</summary><p>The 2026-27 financial year, from 1 July 2026 to 30 June 2027. The second tax rate is 15% this year and is legislated to fall to 14% from 1 July 2027.</p></details><details><summary>Does it include the Medicare levy surcharge?</summary><p>No. The surcharge only applies to higher earners without private hospital cover. This calculator includes the standard 2% Medicare levy.</p></details><details><summary>Is this for residents only?</summary><p>Yes. It uses Australian resident tax rates and assumes you claim the tax-free threshold with one employer.</p></details></div>
+  <div class="cta-box"><b>Turn this into a budget</b><p>Easy Budgeting lays out your income and every bill month by month, so you can see the tight months coming. It's free.</p><a class="btn" href="/app/">Build my budget</a></div>
+  <p class="meta" style="margin-top:28px">General information only, not financial advice. Figures are estimates.</p>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="fcols">
+      <div><b>Easy Budgeting</b>A free household budget board for Australians. Add your income and expenses, and see what's left every month, quarter or year.</div>
+      <div><b>Explore</b><ul><li><a href="/app/">Open the app</a></li><li><a href="/#how">How it works</a></li><li><a href="/how-to-build-a-budget">How to build a budget</a></li><li><a href="/take-home-pay-calculator">Take-home pay calculator</a></li><li><a href="/mortgage-stress-calculator">Mortgage stress calculator</a></li><li><a href="/50-30-20-budget">50/30/20 budget</a></li><li><a href="/#faq">FAQ</a></li><li><a href="/share">Share posters</a></li></ul></div>
+      <div><b>More from us</b><ul><li><a href="https://www.easyschoolfeesplanner.com.au/" rel="noopener">Easy School Fees Planner</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="mailto:hello@easybudgeting.com.au">hello@easybudgeting.com.au</a></li></ul></div>
+    </div>
+    <div class="legal">Easy Budgeting gives estimates only. It is general information, not financial, tax, credit or legal advice, and it doesn't consider your personal circumstances. Tax figures use current Australian Taxation Office rates and may not match your payslip exactly. &copy; 2026 Easy Budgeting.</div>
+  </div>
+</footer>
+<script src="/calc.js"></script>
+<script>
+{
+  const $m = n => '$' + Math.round(n).toLocaleString('en-AU');
+  const amt = document.getElementById('amt'), per = document.getElementById('per'), help = document.getElementById('help');
+  function run() {
+    const g = Math.max(0, (+amt.value || 0) * +per.value), th = EB_takeHome(g, 2027, help.checked);
+    const tax = Math.max(0, EB_ausTax(g, 2027) - EB_lito(g)), med = EB_medicare(g), hp = help.checked ? EB_helpRepay(g, 2027) : 0;
+    const p = +per.value, name = { 1: 'a year', 12: 'a month', 26: 'a fortnight', 52: 'a week' }[p];
+    document.getElementById('r-main').textContent = $m(th / p) + ' ' + name;
+    document.getElementById('r-sub').textContent = g ? 'You keep ' + Math.round(th / g * 100) + '% of your pay.' : '';
+    const row = (l, v, c) => `<tr${c ? ' class="' + c + '"' : ''}><th>${l}</th>${[52, 26, 12, 1].map(d => `<td>${$m(v / d)}</td>`).join('')}</tr>`;
+    document.getElementById('r-tbl').innerHTML = row('Salary', g) + row('Income tax', tax) + row('Medicare levy', med) + (help.checked ? row('HELP repayment', hp) : '') + row('Take-home pay', th, 'tot');
+  }
+  [amt, per, help].forEach(e => e.addEventListener('input', run)); run();
+}
+</script>
+</body>
+</html>
