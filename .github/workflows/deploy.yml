@@ -22,7 +22,7 @@ jobs:
 
       - name: Build the assets folder and fill in settings
         run: |
-          rm -rf dist && mkdir -p dist && cp -r app dist/app
+          rm -rf dist && mkdir -p dist && cp -r site/. dist/ && cp -r app dist/app
           sed -i "s/__EB_KV_ID__/${{ vars.EB_KV_ID }}/" wrangler.toml
           sed -i "s/^GOOGLE_CLIENT_ID = \"\"/GOOGLE_CLIENT_ID = \"${{ vars.GOOGLE_CLIENT_ID }}\"/" wrangler.toml
           cat wrangler.toml

@@ -1,4 +1,4 @@
-// Easy Budgeting Worker: serves the app at /app/ and its API at /app/api/.
+// Easy Budgeting Worker: serves the landing pages at /, the app at /app/ and its API at /app/api/.
 // Modelled on the Easy School Fees Planner Worker (sign-in codes, guess limits, signed tokens), without Stripe, trials or AI.
 //
 // API (all JSON, same origin; changes need the header X-EB: 1):
@@ -149,7 +149,7 @@ async function api(req, env, path) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (url.pathname === '/') return Response.redirect(new URL('/app/', req.url).href, 302);   // until the landing page is built
+    if (url.hostname.startsWith('www.')) { url.hostname = url.hostname.slice(4); return Response.redirect(url.href, 301); }   // one address for search engines
     if (url.pathname === '/app') return Response.redirect(new URL('/app/', req.url).href, 301);
     if (url.pathname.startsWith('/app/api/')) {
       try { return await api(req, env, url.pathname.slice('/app/api'.length)); }

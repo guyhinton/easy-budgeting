@@ -6,7 +6,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Budgeting"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png">
 <title>Easy Budgeting</title>
-<meta name="claude:search" content="Easy Budgeting version 0.04, a free household budget board built for phones first. Pick a period, tap coloured income and expense pills to add rows, and see income less expenses by month, quarter or year, with optional footer rows such as running balance and mortgage stress. Works like a planning spreadsheet in a pale red theme.">
+<meta name="description" content="A free household budget board. Tap income and expense pills and see what's left every month, quarter or year.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Easy Budgeting"><meta property="og:locale" content="en_AU">
+<meta property="og:url" content="https://easybudgeting.com.au/app/"><meta property="og:title" content="Easy Budgeting | Build your household budget">
+<meta property="og:description" content="A free household budget board. See what's left every month. Made for your phone.">
+<meta property="og:image" content="https://easybudgeting.com.au/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://easybudgeting.com.au/og-image.png">
+<link rel="canonical" href="https://easybudgeting.com.au/app/">
+<meta name="claude:search" content="Easy Budgeting version 0.05, a free household budget board built for phones first. Pick a period, tap coloured income and expense pills to add rows, and see income less expenses by month, quarter or year, with optional footer rows such as running balance and mortgage stress. Works like a planning spreadsheet in a pale red theme.">
 <meta name="theme-color" content="#E0605A">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -203,7 +210,7 @@ body.phone .fld input,body.phone .fld select{min-height:48px}
 <header class="top">
   <div class="brand">
     <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="8" y="9" width="24" height="22" rx="4" fill="#fff"/><rect x="11.5" y="21" width="4" height="7" rx="1.2" fill="#18845A"/><rect x="18" y="17" width="4" height="11" rx="1.2" fill="#18845A"/><rect x="24.5" y="13" width="4" height="15" rx="1.2" fill="#E0605A"/><path d="M8 13.5h24" stroke="#F6C9C4" stroke-width="1.6"/></svg>
-    <div>Easy Budgeting<small>Free household budget board · v0.04</small></div>
+    <div>Easy Budgeting<small>Free household budget board · v0.05</small></div>
   </div>
   <select class="tbtn" id="view" aria-label="Columns"></select>
   <button class="tbtn addh" data-nav="inc" aria-label="Add income"><i class="ph ph-plus-circle" style="color:var(--inc)"></i>Income</button>
@@ -544,7 +551,7 @@ function render() {
     <div class="ph2"><h2>Footer rows</h2><span class="note">Pick extra rows to show under the board.</span></div>
     ${footBody(footPills)}
   </section>
-  <p class="note">Version 0.04. Your budget is kept in this browser, and in your account when you sign in. Take-home pay is an estimate for Australian residents (2026-27 rates) and is general information, not advice.</p>`;
+  <p class="note">Version 0.05. Your budget is kept in this browser, and in your account when you sign in. Take-home pay is an estimate for Australian residents (2026-27 rates) and is general information, not advice.</p>`;
   const nb = $('#bscroll'); if (nb && pos) { nb.scrollLeft = pos[0]; nb.scrollTop = pos[1]; }
   bindOpening(document);
 }
@@ -712,9 +719,9 @@ function more() {
       if (m === 'assume') assume(); if (m === 'period') wizard(false); if (m === 'new') wizard(true);
       if (m === 'csv') copyOut(csv(), 'Board CSV');
       if (m === 'print') doPrint();
-      if (m === 'share') copyOut('Easy Budgeting: build a household budget in minutes, free. https://www.easybudgeting.com.au', 'Share link');
+      if (m === 'share') copyOut('Easy Budgeting: build a household budget in minutes, free. https://easybudgeting.com.au/', 'Share link');
       if (m === 'signin') accountSheet();
-      if (m === 'about') dlg(`<h3>Easy Budgeting v0.04</h3><p>Free, with no sign-up needed. Sign in only if you want your budget saved and kept across devices.</p><p class="note">Take-home pay uses Australian resident income tax (2026-27 and 2027-28 rates), the Medicare levy, the low income tax offset and HELP repayments. Medicare levy thresholds are 2025-26 figures until the ATO publishes newer ones. This is general information, not financial advice.</p><div class="dfoot"><button class="btn" type="button" id="a-x">OK</button></div>`, x => x.querySelector('#a-x').onclick = close);
+      if (m === 'about') dlg(`<h3>Easy Budgeting v0.05</h3><p>Free, with no sign-up needed. Sign in only if you want your budget saved and kept across devices.</p><p class="note">Take-home pay uses Australian resident income tax (2026-27 and 2027-28 rates), the Medicare levy, the low income tax offset and HELP repayments. Medicare levy thresholds are 2025-26 figures until the ATO publishes newer ones. This is general information, not financial advice.</p><p class="note"><a href="/">About Easy Budgeting</a> · <a href="/how-to-build-a-budget">Budget guide</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p><div class="dfoot"><button class="btn" type="button" id="a-x">OK</button></div>`, x => x.querySelector('#a-x').onclick = close);
     });
   });
 }

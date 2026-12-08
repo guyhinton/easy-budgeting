@@ -4,17 +4,19 @@ main = "worker/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
-# The whole domain runs through this Worker: /app/ is the app, / redirects to it until the landing page is built.
+# The whole domain runs through this Worker: / is the landing page (site/), /app/ is the app. www redirects to the bare domain.
 routes = [
   { pattern = "easybudgeting.com.au/*", zone_name = "easybudgeting.com.au" },
   { pattern = "www.easybudgeting.com.au/*", zone_name = "easybudgeting.com.au" }
 ]
 
-# The deploy copies the app/ folder to dist/app/, so the app is served at /app/.
+# The deploy copies site/ to dist/ and app/ to dist/app/.
+# The Worker runs first on every request so it can send www to the bare domain; it hands everything else to the assets.
 [assets]
 directory = "./dist"
 binding = "ASSETS"
-run_worker_first = ["/", "/app/api/*"]
+run_worker_first = true
+not_found_handling = "404-page"
 
 [[kv_namespaces]]
 binding = "EB_KV"
