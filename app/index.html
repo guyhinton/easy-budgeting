@@ -700,14 +700,24 @@ function copyOut(text, what) {
   const fallback = () => dlg(`<h3>${what}</h3><p class="note">Copy this text.</p><textarea readonly>${esc(text)}</textarea><div class="dfoot"><button class="btn" type="button" id="c-x">Done</button></div>`, b => { b.querySelector('#c-x').onclick = close; b.querySelector('textarea').select(); });
   try { navigator.clipboard.writeText(text).then(() => toast(what + ' copied.'), fallback); } catch (e) { fallback(); }
 }
+let sharePoster = null;
+function loadPoster() { if (sharePoster || !navigator.canShare) return; fetch('/share/easy-budgeting-poster.png').then(r => r.ok ? r.blob() : null).then(b => { if (b) sharePoster = new File([b], 'easy-budgeting.png', { type: 'image/png' }); }).catch(() => {}); }
+async function shareApp() {
+  const url = 'https://easybudgeting.com.au/', title = 'Easy Budgeting', text = 'Easy Budgeting: build a household budget in minutes, free.';
+  if (!navigator.share) return copyOut(text + ' ' + url, 'Share link');
+  const files = sharePoster && navigator.canShare({ files: [sharePoster] }) ? [sharePoster] : null;
+  try { await navigator.share(files ? { files, title, text: text + ' ' + url } : { title, text, url }); }
+  catch (e) { if (e.name === 'AbortError') return; try { await navigator.share({ title, text, url }); } catch (e2) { if (e2.name !== 'AbortError') copyOut(text + ' ' + url, 'Share link'); } }
+}
 function more() {
+  loadPoster();
   dlg(`<h3>More</h3><div class="menu">
     <button data-m="assume" type="button"><i class="ph ph-sliders-horizontal"></i>Assumptions</button>
     <button data-m="foot" type="button"><i class="ph ph-rows"></i>Footer rows</button>
     <button data-m="period" type="button"><i class="ph ph-calendar"></i>Change the period</button>
     <button data-m="print" type="button"><i class="ph ph-printer"></i>Print or save as PDF</button>
     <button data-m="csv" type="button"><i class="ph ph-table"></i>Copy the board as CSV (for a spreadsheet)</button>
-    <button data-m="share" type="button"><i class="ph ph-share-network"></i>Share Easy Budgeting</button>
+    <button data-m="share" type="button"><i class="ph ph-share-network"></i>Share Easy Budgeting (with a poster)</button>
     <button data-m="signin" type="button"><i class="ph ph-user-circle"></i>${acct.email ? 'Your account (' + esc(acct.email) + ')' : 'Sign in to save your budget'}</button>
     <button data-m="new" type="button"><i class="ph ph-file-plus"></i>Start a new budget</button>
     <button data-m="about" type="button"><i class="ph ph-info"></i>About this version</button></div>
@@ -719,7 +729,7 @@ function more() {
       if (m === 'assume') assume(); if (m === 'period') wizard(false); if (m === 'new') wizard(true);
       if (m === 'csv') copyOut(csv(), 'Board CSV');
       if (m === 'print') doPrint();
-      if (m === 'share') copyOut('Easy Budgeting: build a household budget in minutes, free. https://easybudgeting.com.au/', 'Share link');
+      if (m === 'share') shareApp();
       if (m === 'signin') accountSheet();
       if (m === 'about') dlg(`<h3>Easy Budgeting v0.05</h3><p>Free, with no sign-up needed. Sign in only if you want your budget saved and kept across devices.</p><p class="note">Take-home pay uses Australian resident income tax (2026-27 and 2027-28 rates), the Medicare levy, the low income tax offset and HELP repayments. Medicare levy thresholds are 2025-26 figures until the ATO publishes newer ones. This is general information, not financial advice.</p><p class="note"><a href="/">About Easy Budgeting</a> · <a href="/how-to-build-a-budget">Budget guide</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p><div class="dfoot"><button class="btn" type="button" id="a-x">OK</button></div>`, x => x.querySelector('#a-x').onclick = close);
     });

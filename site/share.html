@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#E0605A">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website"><meta property="og:locale" content="en_AU"><meta property="og:site_name" content="Easy Budgeting">
+<meta property="og:image" content="https://easybudgeting.com.au/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Easy Budgeting: your household budget on one board, month by month. Free.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://easybudgeting.com.au/og-image.png">
+<link rel="icon" type="image/png" href="/app/icon-192.png"><link rel="apple-touch-icon" href="/app/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="/site.css">
+<title>Share Easy Budgeting | Posters and a printable flyer</title>
+<meta name="description" content="Share Easy Budgeting, the free household budget board: send the link, post a ready-made poster or print an A4 flyer with a QR code.">
+<link rel="canonical" href="https://easybudgeting.com.au/share">
+<meta property="og:url" content="https://easybudgeting.com.au/share">
+<meta property="og:title" content="Share Easy Budgeting">
+<meta property="og:description" content="A free household budget board. See what's left every month.">
+</head>
+<body>
+<header class="wrap nav">
+  <a class="brand" href="/" aria-label="Easy Budgeting home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="8" y="9" width="24" height="22" rx="4" fill="#fff"/><rect x="11.5" y="21" width="4" height="7" rx="1.2" fill="#18845A"/><rect x="18" y="17" width="4" height="11" rx="1.2" fill="#18845A"/><rect x="24.5" y="13" width="4" height="15" rx="1.2" fill="#E0605A"/><path d="M8 13.5h24" stroke="#F6C9C4" stroke-width="1.6"/></svg>Easy Budgeting</a>
+  <a class="l" href="/#how">How it works</a>
+  <a class="l" href="/how-to-build-a-budget">Budget guide</a>
+  <a class="l" href="/#faq">FAQ</a>
+  <a class="btn sm" href="/app/">Build my budget</a>
+</header>
+<main class="article" style="max-width:1000px">
+  <h1>Share Easy Budgeting</h1>
+  <p class="meta">Know someone who'd like a clearer picture of their money? Send them the link, post a poster, or pin up the flyer.</p>
+  <div class="ctas" style="margin-bottom:30px"><button class="btn" data-share="poster" type="button"><i class="ph ph-share-network"></i>Share with a friend</button><button class="btn ghost" data-copy type="button"><i class="ph ph-link"></i>Copy the link</button></div>
+  <div class="posters">
+    <figure><img src="/share/easy-budgeting-poster.png" alt="Easy Budgeting poster: Know what's left, every month. An example budget board and a QR code to easybudgeting.com.au" width="1080" height="1350" loading="lazy"><figcaption><b>Social post</b><span>For Facebook, Instagram and LinkedIn (1080 × 1350)</span><a class="btn sm ghost" href="/share/easy-budgeting-poster.png" download><i class="ph ph-download-simple"></i>Download</a></figcaption></figure>
+    <figure><img src="/share/easy-budgeting-story.png" alt="Easy Budgeting story-size poster with a QR code" width="1080" height="1920" loading="lazy"><figcaption><b>Story</b><span>For Instagram and Facebook stories (1080 × 1920)</span><a class="btn sm ghost" href="/share/easy-budgeting-story.png" download><i class="ph ph-download-simple"></i>Download</a></figcaption></figure>
+    <figure><img src="/share/easy-budgeting-poster.png" alt="Printable A4 flyer, same design as the poster" width="1080" height="1350" loading="lazy"><figcaption><b>Printable flyer</b><span>A4 PDF for a noticeboard, staff room or school newsletter</span><a class="btn sm ghost" href="/share/easy-budgeting-poster-a4.pdf" download><i class="ph ph-download-simple"></i>Download PDF</a></figcaption></figure>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<footer>
+  <div class="wrap">
+    <div class="fcols">
+      <div><b>Easy Budgeting</b>A free household budget board for Australians. Add your income and expenses, and see what's left every month, quarter or year.</div>
+      <div><b>Explore</b><ul><li><a href="/app/">Open the app</a></li><li><a href="/#how">How it works</a></li><li><a href="/how-to-build-a-budget">How to build a budget</a></li><li><a href="/#faq">FAQ</a></li><li><a href="/share">Share posters</a></li></ul></div>
+      <div><b>More from us</b><ul><li><a href="https://www.easyschoolfeesplanner.com.au/" rel="noopener">Easy School Fees Planner</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="mailto:hello@easybudgeting.com.au">hello@easybudgeting.com.au</a></li></ul></div>
+    </div>
+    <div class="legal">Easy Budgeting gives estimates only. It is general information, not financial, tax, credit or legal advice, and it doesn't consider your personal circumstances. Tax figures use current Australian Taxation Office rates and may not match your payslip exactly. &copy; 2026 Easy Budgeting.</div>
+  </div>
+</footer>
+<script>
+{
+  const url = 'https://easybudgeting.com.au/', title = 'Easy Budgeting', text = 'A free household budget board. See what is left every month.';
+  let poster = null;
+  addEventListener('load', () => fetch('/share/easy-budgeting-poster.png').then(r => r.ok ? r.blob() : null).then(b => { if (b) poster = new File([b], 'easy-budgeting.png', { type: 'image/png' }); }).catch(() => {}));
+  const toast = m => { const t = document.getElementById('toast'); if (!t) return; t.textContent = m; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 1800); };
+  const copy = () => navigator.clipboard.writeText(url).then(() => toast('Link copied'), () => toast(url));
+  async function share(withPoster) {
+    if (!navigator.share) return copy();
+    const files = withPoster && poster && navigator.canShare && navigator.canShare({ files: [poster] }) ? [poster] : null;
+    try { await navigator.share(files ? { files, title, text: text + ' ' + url } : { title, text, url }); }
+    catch (e) { if (e.name === 'AbortError') return; try { await navigator.share({ title, text, url }); } catch (e2) { if (e2.name !== 'AbortError') copy(); } }
+  }
+  document.querySelectorAll('[data-share]').forEach(b => b.addEventListener('click', () => share(b.dataset.share === 'poster')));
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', copy));
+}
+</script>
+</body>
+</html>

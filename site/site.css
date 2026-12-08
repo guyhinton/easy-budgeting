@@ -74,6 +74,12 @@ footer b{color:var(--ink);display:block;margin-bottom:6px}
 footer ul{list-style:none;margin:0;padding:0}footer li{margin:4px 0}
 footer a{color:var(--muted);overflow-wrap:anywhere}footer a:hover{color:var(--brand-d)}
 .legal{margin-top:26px;border-top:1px solid var(--line);padding-top:18px;font-size:13px}
+/* share page */
+.posters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:start}
+.posters figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.posters img{display:block;width:100%;height:auto;border-bottom:1px solid var(--line)}
+.posters figcaption{padding:14px 16px 16px;display:grid;gap:6px;justify-items:start}
+.posters figcaption span{color:var(--muted);font-size:15px}
 /* article pages */
 .article{max-width:720px;margin:0 auto;padding:20px 20px 40px}
 .article h1{font-size:clamp(30px,4.4vw,44px)}
@@ -88,7 +94,7 @@ footer a{color:var(--muted);overflow-wrap:anywhere}footer a:hover{color:var(--br
 .toast.on{opacity:1}
 @media (max-width:860px){
   .hero{grid-template-columns:1fr;gap:30px;padding-top:16px}
-  .steps,.feats{grid-template-columns:1fr}
+  .steps,.feats,.posters{grid-template-columns:1fr}
   .fcols{grid-template-columns:1fr 1fr}.fcols>div:first-child{grid-column:1/-1}
   .nav a.l{display:none}
   section{padding:42px 0}
