@@ -967,9 +967,10 @@ if (B) render(); else { emptyState(); wizard(true); }
 if (API) {
   const sp = new URLSearchParams(location.search).get('signin');
   if (sp) { try { history.replaceState(null, '', location.pathname); } catch (e) { } toast(sp === 'ok' ? 'Signed in.' : sp === 'off' ? 'Google sign-in is not switched on yet.' : 'Sign-in did not work. Please try again.'); }
-  call('GET', '/me').then(r => { if (r.ok) { acct.admin = !!r.admin; signedIn(r.email); } });
+  call('GET', '/me').then(r => { if (r.ok) { acct.admin = !!r.admin; if (acct.admin) try { localStorage.setItem('eb.me', '1'); } catch (e) { } signedIn(r.email); } });
 } else $('#acct').hidden = true;
 }
 </script>
+<script src="/eb-a.js" defer></script>
 </body>
 </html>

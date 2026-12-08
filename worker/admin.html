@@ -61,7 +61,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const today = dayKey(now), days = [];
     for (let i = 29; i >= 0; i--) { const k = dayKey(now - i * 864e5); days.push({ k, n: rows.filter(r => dayKey(r.created) === k).length }); }
     const max = Math.max(1, ...days.map(d => d.n));
-    out.innerHTML = `<div class="tiles">
+    out.innerHTML = visHtml() + `<h2 style="margin:18px 0 8px">Sign-ups</h2><div class="tiles">
       <div class="tile"><b>${rows.length}</b><span>Accounts in total</span></div>
       <div class="tile"><b>${rows.filter(r => dayKey(r.created) === today).length}</b><span>New today</span></div>
       <div class="tile"><b>${within(7)}</b><span>Last 7 days</span></div>
@@ -81,6 +81,23 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
     a.download = 'easy-budgeting-signups-' + dayKey(Date.now()) + '.csv'; document.body.appendChild(a); a.click(); a.remove();
   };
+  let stats = null;
+  function visHtml() {
+    if (!stats) return '';
+    const by = new Map(stats.map(d => [d.day, d])), now = Date.now(), today = dayKey(now), sum = (n, f) => { let t = 0; for (let i = 0; i < n; i++) { const d = by.get(dayKey(now - i * 864e5)); if (d) t += f(d); } return t; };
+    const tot = d => (d.n || 0) + (d.r || 0), t = by.get(today) || {}, days = [];
+    for (let i = 29; i >= 0; i--) { const k = dayKey(now - i * 864e5), d = by.get(k) || {}; days.push({ k, n: tot(d), nw: d.n || 0 }); }
+    const max = Math.max(1, ...days.map(d => d.n));
+    return `<h2 style="margin:0 0 8px">Visitors (unique devices, your own devices left out)</h2><div class="tiles">
+      <div class="tile"><b>${tot(t)}</b><span>Devices today</span></div>
+      <div class="tile"><b>${t.n || 0}</b><span>First-time today</span></div>
+      <div class="tile"><b>${sum(7, d => d.n || 0)}</b><span>New devices, last 7 days</span></div>
+      <div class="tile"><b>${sum(30, d => d.n || 0)}</b><span>New devices, last 30 days</span></div>
+      <div class="tile"><b>${sum(30, d => d.app || 0)}</b><span>Daily app opens, last 30 days</span></div></div>
+      <div class="chart"><h2>Devices per day, last 30 days</h2><div class="bars">${days.map(d => `<div class="${d.n ? '' : 'z'}" style="height:${d.n / max * 100}%" title="${d.k}: ${d.n} devices, ${d.nw} new"></div>`).join('')}</div>
+      <div class="axis"><span>${days[0].k}</span><span>Today</span></div></div>`;
+  }
+  fetch('/app/api/admin/stats', { credentials: 'same-origin' }).then(r => r.json()).then(j => { if (j.ok) { stats = j.days; if (!csvBtn.hidden) draw(document.getElementById('q') ? document.getElementById('q').value : ''); } }).catch(() => { });
   fetch('/app/api/admin/users', { credentials: 'same-origin' }).then(r => r.json().then(j => ({ s: r.status, j }))).then(({ s, j }) => {
     if (s === 401) { location.href = '/app/'; return; }
     if (!j.ok) { out.innerHTML = `<div class="msg">${esc(j.error || 'Could not load the list.')}</div>`; return; }

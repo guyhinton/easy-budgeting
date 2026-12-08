@@ -13,6 +13,8 @@ import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so 
 //   GET  /app/api/budget          { budget, savedAt } (budget is null when none is saved yet)
 //   PUT  /app/api/budget          { budget, base }   saves; 409 with the saved copy if another device saved since `base`
 //   POST /app/api/account/delete  deletes the account and its saved budget
+//   POST /app/api/hit             one-a-day new/returning device count (no IDs)
+//   GET  /app/api/admin/stats     daily device counts, owner only
 //   GET  /app/api/admin/users     sign-up list, only for emails in ADMIN_EMAILS (page: /app/admin, served only to them)
 //
 // Bindings and settings
@@ -143,6 +145,16 @@ async function api(req, env, path) {
     return new Response(null, { status: 302, headers: h });
   }
 
+  // Unique-device counter: each browser posts at most once a day (see site/eb-a.js). No IDs are stored.
+  if (path === '/hit' && m === 'POST') {
+    let b = {}; try { b = await req.json(); } catch (e) { }
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }), key = 'stat:' + day;
+    const cur = JSON.parse(await env.EB_KV.get(key) || '{"n":0,"r":0,"app":0}');
+    if (b.n === 1) cur.n++; else cur.r++;
+    if (b.p === 'app') cur.app = (cur.app || 0) + 1;
+    await env.EB_KV.put(key, JSON.stringify(cur), { expirationTtl: 60 * 60 * 24 * 800 });
+    return json({ ok: true });
+  }
   const s = await readSession(env, req);
   if (path === '/me' && m === 'GET') return s ? json({ ok: true, email: s.email, admin: isAdmin(env, s) }) : json({ ok: false }, 401);
   if (path === '/signout' && m === 'POST') return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
@@ -161,6 +173,13 @@ async function api(req, env, path) {
     }
     rows.sort((a, b) => String(b.created).localeCompare(String(a.created)));
     return json({ ok: true, users: rows });
+  }
+
+  if (path === '/admin/stats' && m === 'GET') {
+    if (!isAdmin(env, s)) return json({ ok: false, error: 'Not found.' }, 404);
+    const keys = await listAll(env, 'stat:'), days = [];
+    for (const k of keys.slice(-60)) { const v = await env.EB_KV.get(k.name); if (v) days.push(Object.assign({ day: k.name.slice(5) }, JSON.parse(v))); }
+    return json({ ok: true, days: days.reverse() });
   }
 
   if (path === '/budget' && m === 'GET') { const raw = await env.EB_KV.get('budget:' + s.uid); return json(Object.assign({ ok: true, budget: null, savedAt: null }, raw ? JSON.parse(raw) : {})); }
