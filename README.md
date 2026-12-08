@@ -22,7 +22,7 @@ A free household budget board. The app lives in `app/` and is served at **easybu
 
 ## Putting it on easybudgeting.com.au
 
-The domain must be added to Cloudflare (its nameservers pointed at Cloudflare). Then add the repository variable `EB_USE_DOMAIN` = `yes` and deploy again. The Worker takes `easybudgeting.com.au/app*` and `www.easybudgeting.com.au/app*`; the rest of the domain is left alone for the landing page.
+The domain is on Cloudflare, with proxied AAAA `100::` records for `@` and `www`. The Worker takes the whole of `easybudgeting.com.au` and `www.easybudgeting.com.au` (see `routes` in `wrangler.toml`): `/app/` is the app and `/` redirects to it until the landing page is built.
 
 ## Email sign-in codes
 

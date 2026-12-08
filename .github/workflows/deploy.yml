@@ -25,11 +25,6 @@ jobs:
           rm -rf dist && mkdir -p dist && cp -r app dist/app
           sed -i "s/__EB_KV_ID__/${{ vars.EB_KV_ID }}/" wrangler.toml
           sed -i "s/^GOOGLE_CLIENT_ID = \"\"/GOOGLE_CLIENT_ID = \"${{ vars.GOOGLE_CLIENT_ID }}\"/" wrangler.toml
-          if [ "${{ vars.EB_USE_DOMAIN }}" = "yes" ]; then
-            printf '\nroutes = [\n  { pattern = "easybudgeting.com.au/app*", zone_name = "easybudgeting.com.au" },\n  { pattern = "www.easybudgeting.com.au/app*", zone_name = "easybudgeting.com.au" }\n]\n' > routes.part
-            # routes must sit above the first [table] in wrangler.toml
-            awk 'NR==FNR{r=r $0 "\n"; next} /^\[assets\]/ && !d {printf "%s\n", r; d=1} {print}' routes.part wrangler.toml > w.tmp && mv w.tmp wrangler.toml
-          fi
           cat wrangler.toml
 
       - name: Deploy

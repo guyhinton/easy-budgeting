@@ -4,6 +4,12 @@ main = "worker/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
+# The whole domain runs through this Worker: /app/ is the app, / redirects to it until the landing page is built.
+routes = [
+  { pattern = "easybudgeting.com.au/*", zone_name = "easybudgeting.com.au" },
+  { pattern = "www.easybudgeting.com.au/*", zone_name = "easybudgeting.com.au" }
+]
+
 # The deploy copies the app/ folder to dist/app/, so the app is served at /app/.
 [assets]
 directory = "./dist"
