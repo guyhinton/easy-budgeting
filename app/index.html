@@ -118,6 +118,20 @@ td.flag{background:var(--warn)!important}
 .fx input{width:130px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);font-size:16px}
 .full{position:fixed;inset:0;z-index:40;margin:0;border-radius:0;display:flex;flex-direction:column}
 .full .scroll{flex:1}
+.vsw{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.vsw button{border:0;background:none;min-height:38px;padding:0 12px;font-weight:700;font-size:14px;display:flex;gap:6px;align-items:center;color:var(--ink)}
+.vsw button.on{background:var(--brand);color:#fff}
+.phsw{display:flex;justify-content:flex-end;padding:6px 10px 0}
+.bchart{display:flex;flex-direction:column;height:min(62vh,480px);padding:6px 12px 10px}
+.full .bchart{flex:1;height:auto}
+.ph-board .bchart{flex:1;height:auto;min-height:0}.ph-board .bcbox{min-height:120px}
+body.phone .ph-board{min-height:0}
+body.phone .phsw{padding:4px 2px 6px}
+.bcsum{font-size:15px;margin:4px 0 6px}
+.bcleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-bottom:6px}
+.bcleg i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.bcleg i.ln{height:4px;border-radius:2px;background:var(--inc);vertical-align:3px}
+.bcbox{flex:1;min-height:200px;position:relative}.bcbox svg{position:absolute;inset:0;display:block}
 .note{color:var(--muted);font-size:13px}
 .dlgb{position:fixed;inset:0;background:rgba(30,10,10,.45);z-index:60;display:grid;place-items:center;padding:14px}
 .dlg{background:var(--card);border-radius:18px;width:min(560px,100%);max-height:calc(100vh - 28px);overflow:auto;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
@@ -327,7 +341,7 @@ const takeHome = (gross, fy, help) => Math.max(0, gross - Math.max(0, ausTax(gro
 
 // ── State
 const now = new Date();
-let B = null, hist = [], viewMode = 'auto', full = false, trayTab = 'inc', trayOpen = true;
+let B = null, hist = [], viewMode = 'auto', full = false, showChart = false, trayTab = 'inc', trayOpen = true;
 function load() { try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x && x.v === 1 && Array.isArray(x.lines)) return x; } catch (e) { } return null; }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(B)); } catch (e) { } if (acct.email) { setLS('eb.dirty', '1'); schedulePush(); } }
 const getLS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -496,6 +510,44 @@ function money(v, cmp) {
 const dollars = v => (v < 0 ? '−$' : '$') + Math.abs(Math.round(v)).toLocaleString('en-AU');
 const pct = (a, b) => b > 0 ? Math.round(a / b * 100) + '%' : '–';
 
+// ── Chart: one bar of spending per column (stacked in three groups) against an income line; short columns are outlined in red
+const CHART_SERIES = [
+  { n: 'Housing', c: '#8E2B2B', g: ['Housing'] },
+  { n: 'Bills and essentials', c: '#D9534F', g: ['Utilities', 'Insurance', 'Food', 'Transport', 'Family and health'] },
+  { n: 'Lifestyle, debt and other', c: '#F2A59F', g: ['Lifestyle', 'Finance', 'Other'] }];
+function drawChart(C, K, again) {
+  const box = $('#bcbox'); if (!box) return;
+  const W = box.clientWidth, H = box.clientHeight, n = K.list.length; if (!W || !H || !n) return;
+  const grp = CHART_SERIES.map(s => { const a = new Array(B.months).fill(0); B.lines.forEach(l => { if (l.type === 'exp' && s.g.includes(PILL[l.pill].group)) C.S[l.id].forEach((v, i) => a[i] += v); }); return K.list.map(c => sumR(a, c.s, c.e)); });
+  const inc = K.list.map(c => sumR(C.inc, c.s, c.e)), out = K.list.map((c, i) => grp.reduce((x, g) => x + g[i], 0));
+  const fs = Math.max(11, Math.min(14, W / 60)), L = fs * 4.2, R = 10, T = 12, Bt = fs * 2.6, pw = Math.max(10, W - L - R), ph = Math.max(10, H - T - Bt);
+  const top = Math.max(1, ...out, ...inc), raw = top * 1.1 / 4, p10 = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p10, step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p10, ymax = step * Math.ceil(top * 1.06 / step);
+  const Y = v => T + ph - v / ymax * ph, slot = pw / n, X = i => L + (i + 0.5) * slot, bw = Math.min(56, slot * 0.64);
+  const k = v => v >= 1e6 ? '$' + (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'm' : v >= 1e3 ? '$' + (Math.round(v / 100) / 10).toString().replace(/\.0$/, '') + 'k' : '$' + Math.round(v);
+  const every = Math.ceil(fs * 3.6 / slot);
+  let s = '';
+  for (let v = 0; v <= ymax + 1e-6; v += step) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + fs * 0.35}" text-anchor="end" font-size="${fs}" fill="var(--muted)">${k(v)}</text>`;
+  K.list.forEach((c, i) => {
+    let y0 = Y(0), segs = ''; const x = X(i) - bw / 2;
+    grp.forEach((g, gi) => { const h = g[i] / ymax * ph; if (h > 0.3) { segs += `<rect x="${x}" y="${y0 - h}" width="${bw}" height="${h}" fill="${CHART_SERIES[gi].c}"/>`; y0 -= h; } });
+    const short = out[i] - inc[i] > 0.5;
+    const tip = `${c.top} ${c.sub}: income ${dollars(inc[i])}, spending ${dollars(out[i])}, ${short ? 'short ' + dollars(out[i] - inc[i]) : 'left ' + dollars(inc[i] - out[i])}`;
+    s += `<g><title>${esc(tip)}</title><rect x="${X(i) - slot / 2}" y="${T}" width="${slot}" height="${ph}" fill="transparent"/>${segs}${short ? `<rect x="${x - 2}" y="${Y(out[i]) - 2}" width="${bw + 4}" height="${out[i] / ymax * ph + 2}" fill="none" stroke="var(--exp)" stroke-width="2.5" rx="2"/>` : ''}</g>`;
+    if (i % every === 0) s += `<text x="${X(i)}" y="${H - Bt + fs * 1.3}" text-anchor="middle" font-size="${fs}" fill="var(--ink)">${esc(c.top)}</text><text x="${X(i)}" y="${H - Bt + fs * 2.45}" text-anchor="middle" font-size="${fs * 0.85}" fill="var(--muted)">${esc(c.sub)}</text>`;
+  });
+  const pts = inc.map((v, i) => `${X(i)},${Y(v)}`).join(' ');
+  s += `<polyline points="${pts}" fill="none" stroke="var(--inc)" stroke-width="3" stroke-linejoin="round"/>` + inc.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="${n > 40 ? 2 : 4}" fill="var(--card)" stroke="var(--inc)" stroke-width="2.5"/>`).join('');
+  const shortI = K.list.map((c, i) => i).filter(i => out[i] - inc[i] > 0.5), unit = { m: 'month', q: 'quarter', y: 'year' }[K.v];
+  const sum = $('#bcsum');
+  if (sum) {
+    if (!B.lines.length) sum.textContent = 'Add income and expenses to see the chart.';
+    else if (!shortI.length) { const lo = inc.map((v, i) => v - out[i]), mi = lo.indexOf(Math.min(...lo)); sum.innerHTML = `<b class="pos">Income covers spending in every ${unit}.</b> Tightest: ${esc(K.list[mi].top + ' ' + K.list[mi].sub)}, with ${dollars(lo[mi])} left.`; }
+    else { const tot = shortI.reduce((x, i) => x + out[i] - inc[i], 0); sum.innerHTML = `<b class="neg">Short in ${shortI.length} ${unit}${shortI.length > 1 ? 's' : ''}</b>: ${esc(shortI.slice(0, 4).map(i => K.list[i].top + ' ' + K.list[i].sub).join(', '))}${shortI.length > 4 ? ' and more' : ''}. Spending is ${dollars(tot)} more than income in ${shortI.length > 1 ? 'those ' + unit + 's' : 'that ' + unit}.`; }
+  }
+  box.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Chart of spending against income for each column">${s}</svg>`;
+  if (!again && (box.clientWidth !== W || box.clientHeight !== H)) drawChart(C, K, true);
+}
+
 // ── Render
 function render() {
   if (!B) return;
@@ -558,7 +610,9 @@ function render() {
   if (lastCell && !PH) { const fl = B.lines.find(x => x.id === lastCell.id), fc = K.list[lastCell.ci]; if (fl && fc) fillbar = `<div class="fillbar"><span>${esc(fl.name)}, ${esc(fc.top)} ${esc(fc.sub)}:</span>${lastCell.ci < K.list.length - 1 ? '<button class="chip" data-fill="flat" type="button">Fill across, flat</button><button class="chip" data-fill="cpi" type="button">Fill across, rising with CPI</button>' : ''}${hasOver(fl, fc.s, fc.e) ? '<button class="chip" data-fill="clear" type="button">Back to calculated</button>' : ''}<button class="ib" data-fill="x" aria-label="Close" type="button">×</button></div>`; }
   const table = `<div class="scroll" id="bscroll"><table class="bd"><thead>${head}</thead><tbody>${section('inc', 'Income', C.inc)}${section('exp', 'Expenses', C.exp)}</tbody><tfoot>${foot}</tfoot></table></div>`;
   const old = $('#bscroll'), pos = old ? [old.scrollLeft, old.scrollTop] : null;
-  if (PH) $('#app').innerHTML = `${ptitle}${LAND ? '' : sumHtml}${hint}<section class="bwrap ph-board" aria-label="Budget board">${table}</section>`;
+  const vsw = `<div class="vsw" role="group" aria-label="Show the budget as"><button type="button" data-act="board" class="${showChart ? '' : 'on'}" aria-pressed="${!showChart}"><i class="ph ph-table"></i>Board</button><button type="button" data-act="chart" class="${showChart ? 'on' : ''}" aria-pressed="${showChart}"><i class="ph ph-chart-bar"></i>Chart</button></div>`;
+  const body = showChart ? `<div class="bchart" id="bchart"><div class="bcsum" id="bcsum"></div><div class="bcleg">${CHART_SERIES.map(s => `<span><i style="background:${s.c}"></i>${s.n}</span>`).join('')}<span><i class="ln"></i>Income</span></div><div class="bcbox" id="bcbox"></div></div>` : table;
+  if (PH) $('#app').innerHTML = `${ptitle}${LAND ? '' : sumHtml}${hint}<div class="phsw">${vsw}</div><section class="bwrap ph-board" aria-label="Budget board">${body}</section>`;
   else $('#app').innerHTML = `${ptitle}${sumHtml}
   <section class="panel" aria-label="Add rows">
     <div class="ph2"><h2>Add rows</h2><div class="tabs" role="tablist"><button class="inc${trayTab === 'inc' ? ' on' : ''}" data-tab="inc" role="tab" aria-selected="${trayTab === 'inc'}">Income</button><button class="exp${trayTab === 'exp' ? ' on' : ''}" data-tab="exp" role="tab" aria-selected="${trayTab === 'exp'}">Expenses</button></div><button class="tbtn" data-act="tray" aria-expanded="${trayOpen}">${trayOpen ? 'Hide' : 'Show'}</button></div>
@@ -567,8 +621,8 @@ function render() {
   ${hint}
   <section class="bwrap${full ? ' full' : ''}" id="board" aria-label="Budget board">
     <div class="bhead"><h2>Your budget board</h2><span class="muted hide-s">Dollars, rounded. Click a figure to type over it, or a row name to change the row.</span>
-      <button class="tbtn" data-act="print"><i class="ph ph-printer"></i>Print</button><button class="tbtn" data-act="full"><i class="ph ph-${full ? 'arrows-in' : 'arrows-out'}"></i>${full ? 'Close' : 'Expand'}</button></div>
-    ${table}${fillbar}
+      ${vsw}<button class="tbtn" data-act="print"><i class="ph ph-printer"></i>Print</button><button class="tbtn" data-act="full"><i class="ph ph-${full ? 'arrows-in' : 'arrows-out'}"></i>${full ? 'Close' : 'Expand'}</button></div>
+    ${body}${showChart ? '' : fillbar}
   </section>
   <section class="panel" aria-label="Footer rows">
     <div class="ph2"><h2>Footer rows</h2><span class="note">Pick extra rows to show under the board.</span></div>
@@ -576,6 +630,7 @@ function render() {
   </section>
   <p class="note">Version 0.05. Your budget is kept in this browser, and in your account when you sign in. Take-home pay is an estimate for Australian residents (2026-27 rates) and is general information, not advice.</p>`;
   const nb = $('#bscroll'); if (nb && pos) { nb.scrollLeft = pos[0]; nb.scrollTop = pos[1]; }
+  if (showChart) drawChart(C, K);
   bindOpening(document);
 }
 const footBody = fp => `<div class="pills">${fp}</div>
@@ -879,6 +934,7 @@ document.addEventListener('click', e => {
   else if (d.fill) { const l = lastCell && B.lines.find(x => x.id === lastCell.id), c = l && cols().list[lastCell.ci]; if (d.fill === 'x' || !l || !c) { lastCell = null; render(); return; } commit(() => { if (d.fill === 'clear') clearCell(l, c.s, c.e); else fillAcross(l, lastCell.ci, d.fill === 'cpi'); }); toast(d.fill === 'clear' ? 'Back to the worked-out figure.' : 'Filled across.', 1); }
   else if (d.act === 'hint') { try { localStorage.setItem('eb.hint', 'off'); } catch (e2) { } render(); }
   else if (d.act === 'print') doPrint();
+  else if (d.act === 'chart' || d.act === 'board') { showChart = d.act === 'chart'; render(); }
   else if (d.dup) dupLine(d.dup);
   else if (d.del) { const l = B.lines.find(x => x.id === d.del); commit(() => { B.lines = B.lines.filter(x => x !== l); }); toast('Removed ' + l.name + '.', 1); }
   else if (d.foot) toggleFoot(d.foot);
