@@ -146,7 +146,7 @@ td.flag{background:var(--warn)!important}
 .toast button{background:none;border:0;color:var(--brand);font-weight:800}
 textarea{width:100%;min-height:160px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card)}
 .sso{display:grid;gap:8px;margin:12px 0}
-.ssob{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;display:flex;gap:10px;align-items:center;justify-content:center;color:var(--ink);text-decoration:none}.ssob:hover{background:var(--soft)}
+.ssob .gg{width:20px;height:20px;flex:none}.ssob{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;display:flex;gap:10px;align-items:center;justify-content:center;color:var(--ink);text-decoration:none}.ssob:hover{background:var(--soft)}
 .tbtn.warn{border-color:var(--exp);color:var(--exp)}
 .sso button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;display:flex;gap:10px;align-items:center;justify-content:center;opacity:.55;cursor:not-allowed}
 @media(max-width:700px){
@@ -386,7 +386,7 @@ function accountSheet() {
     if (!acct.cfg) { box.innerHTML = '<p class="note">Loading…</p>'; const c = await call('GET', '/config'); acct.cfg = c.ok ? c : { email: false, google: false }; }
     const c = acct.cfg;
     box.innerHTML = `<h3>Sign in to save</h3><p class="note">Free. Signing in keeps your budget safe and brings it back on any device. Until then it stays in this browser.</p>
-      <div class="sso">${c.google ? '<a class="ssob on" href="/app/api/google/start"><i class="ph ph-google-logo"></i>Continue with Google</a>' : ''}<button disabled><i class="ph ph-apple-logo"></i>Apple sign-in is coming soon</button></div>
+      <div class="sso">${c.google ? '<a class="ssob on" href="/app/api/google/start"><svg class="gg" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Continue with Google</a>' : ''}<button disabled><i class="ph ph-apple-logo"></i>Apple sign-in is coming soon</button></div>
       ${c.email ? (st.step === 'email' ? `<label class="fld"><span>Or sign in with your email</span><input id="e-mail" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" value="${esc(st.email)}" placeholder="you@example.com"></label>
         <div class="dfoot"><button class="btn ghost" type="button" id="e-x">Not now</button><button class="btn" type="button" id="e-send"${st.busy ? ' disabled' : ''}>${st.busy ? 'Sending…' : 'Email me a code'}</button></div>`
       : `<p>We've emailed a 6-digit code to <b>${esc(st.email)}</b>. It works for 10 minutes.</p><label class="fld"><span>Code</span><input id="e-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" enterkeyhint="done" placeholder="123456"></label>
