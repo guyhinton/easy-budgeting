@@ -368,6 +368,9 @@ function conflict(r) {
     box.querySelector('#k-loc').onclick = () => { close(); setState('saving'); push(r.savedAt); };
   });
 }
+// Compares two budgets by content, ignoring key order.
+const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
+const sameBudget = (a, b) => { try { return canon(a) === canon(b); } catch (e) { return false; } };
 async function syncDown() {
   const r = await call('GET', '/budget'); if (!r.ok) { setState('error'); return; }
   const base = getLS('eb.base'), dirty = getLS('eb.dirty') === '1', hasLocal = B && B.lines.length;
@@ -376,6 +379,7 @@ async function syncDown() {
   if (r.savedAt === base) { if (dirty) { setState('saving'); push(); } else setState('saved'); return; }
   if (base && !dirty) { useServer(r); return; }
   if (!hasLocal) { useServer(r); return; }
+  if (sameBudget(B, r.budget)) { useServer(r); return; }   // identical copies: nothing to choose
   conflict(r);
 }
 async function signedIn(email) { acct.email = email; setState('saving'); await syncDown(); }
