@@ -92,6 +92,11 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;font-variant-numer
 .fillbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font-size:14px;font-weight:600}
 .fillbar .chip{min-height:36px;font-size:14px}
 .ptitle{display:none}
+.bnm{display:flex;align-items:center;gap:8px;margin:0 0 12px}.bnm i{color:var(--muted);font-size:18px}
+.bnm input{flex:1;min-width:0;font:inherit;font-size:clamp(20px,2.4vw,26px);font-weight:800;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:10px;padding:4px 8px;margin-left:-8px}
+.bnm input::placeholder{color:var(--muted);font-weight:600;opacity:.75}.bnm input:hover{border-color:var(--line)}.bnm input:focus{outline:none;border-color:var(--brand);background:var(--card)}
+body.phone .bnm{margin:0 2px 6px}body.phone .bnm input{font-size:17px;padding:2px 6px}
+@media print{.bnm{display:none}}
 @media print{@page{size:A4 landscape;margin:10mm}
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  body,body.phone{height:auto;overflow:visible;display:block;background:#fff}
@@ -695,15 +700,18 @@ function render() {
   </section>`;
   let hintOff = false; try { hintOff = localStorage.getItem('eb.hint') === 'off'; } catch (e) { }
   const hint = showHint && !hintOff ? '<div class="hint"><i class="ph ph-device-rotate"></i><span style="flex:1">Showing quarters. Turn your phone sideways to see each month.</span><button class="ib" data-act="hint" aria-label="Hide this tip" type="button">×</button></div>' : '';
-  const ptitle = `<div class="ptitle"><b>Easy Budgeting</b> · ${esc(period)} · printed ${now.getDate()} ${MON[now.getMonth()]} ${now.getFullYear()}</div>`;
+  const nm = (B.name || '').trim();
+  document.title = nm ? nm + ' · Easy Budgeting' : 'Easy Budgeting';
+  const nameHtml = `<div class="bnm"><i class="ph ph-pencil-simple" aria-hidden="true"></i><input id="bname" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Budget name" placeholder="${PH ? 'Name this budget' : "Name this budget, e.g. Fred &amp; Julia's 2027 budget"}" value="${esc(nm)}"></div>`;
+  const ptitle = `<div class="ptitle"><b>${nm ? esc(nm) : 'Easy Budgeting'}</b> · ${esc(period)} · printed ${now.getDate()} ${MON[now.getMonth()]} ${now.getFullYear()}</div>`;
   let fillbar = '';
   if (lastCell && !PH) { const fl = B.lines.find(x => x.id === lastCell.id), fc = K.list[lastCell.ci]; if (fl && fc) fillbar = `<div class="fillbar"><span>${esc(fl.name)}, ${esc(fc.top)} ${esc(fc.sub)}:</span>${lastCell.ci < K.list.length - 1 ? '<button class="chip" data-fill="flat" type="button">Fill across, flat</button><button class="chip" data-fill="cpi" type="button">Fill across, rising with CPI</button>' : ''}${hasOver(fl, fc.s, fc.e) ? '<button class="chip" data-fill="clear" type="button">Back to calculated</button>' : ''}<button class="ib" data-fill="x" aria-label="Close" type="button">×</button></div>`; }
   const table = `<div class="scroll" id="bscroll"><table class="bd"><thead>${head}</thead><tbody>${section('inc', 'Income', C.inc)}${section('exp', 'Expenses', C.exp)}</tbody><tfoot>${foot}</tfoot></table></div>`;
   const old = $('#bscroll'), pos = old ? [old.scrollLeft, old.scrollTop] : null;
   const vsw = `<div class="vsw" role="group" aria-label="Show the budget as"><button type="button" data-act="board" class="${showChart ? '' : 'on'}" aria-pressed="${!showChart}"><i class="ph ph-table"></i>Board</button><button type="button" data-act="chart" class="${showChart ? 'on' : ''}" aria-pressed="${showChart}"><i class="ph ph-chart-bar"></i>Chart</button></div>`;
   const body = showChart ? `<div class="bchart" id="bchart"><div class="bcsum" id="bcsum"></div><div class="bcleg">${CHART_SERIES.map(s => `<span><i style="background:${s.c}"></i>${s.n}</span>`).join('')}<span><i class="ln"></i>Income</span></div><div class="bcbox" id="bcbox"></div></div>` : table;
-  if (PH) $('#app').innerHTML = `${ptitle}${LAND ? '' : sumHtml}${hint}<div class="phsw">${vsw}</div><section class="bwrap ph-board" aria-label="Budget board">${body}</section>`;
-  else $('#app').innerHTML = `${ptitle}${sumHtml}
+  if (PH) $('#app').innerHTML = `${ptitle}${LAND ? '' : nameHtml + sumHtml}${hint}<div class="phsw">${vsw}</div><section class="bwrap ph-board" aria-label="Budget board">${body}</section>`;
+  else $('#app').innerHTML = `${ptitle}${nameHtml}${sumHtml}
   <section class="panel" aria-label="Add rows">
     <div class="ph2"><h2>Add rows</h2><div class="tabs" role="tablist"><button class="inc${trayTab === 'inc' ? ' on' : ''}" data-tab="inc" role="tab" aria-selected="${trayTab === 'inc'}">Income</button><button class="exp${trayTab === 'exp' ? ' on' : ''}" data-tab="exp" role="tab" aria-selected="${trayTab === 'exp'}">Expenses</button></div><button class="tbtn" data-act="tray" aria-expanded="${trayOpen}">${trayOpen ? 'Hide' : 'Show'}</button></div>
     ${trayOpen ? `<div class="pills">${tray}</div>` : ''}
@@ -722,6 +730,8 @@ function render() {
   const nb = $('#bscroll'); if (nb && pos) { nb.scrollLeft = pos[0]; nb.scrollTop = pos[1]; }
   if (showChart) drawChart(C, K);
   stickSum();
+  const bn = $('#bname');
+  if (bn) { bn.onchange = () => { const v = bn.value.replace(/\s+/g, ' ').trim().slice(0, 60); if (v !== (B.name || '')) commit(() => { if (v) B.name = v; else delete B.name; }); }; bn.onkeydown = e => { if (e.key === 'Enter') bn.blur(); if (e.key === 'Escape') { bn.value = B.name || ''; bn.blur(); } }; }
   bindOpening(document);
 }
 const footBody = fp => `<div class="pills">${fp}</div>
