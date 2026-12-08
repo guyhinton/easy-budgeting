@@ -855,11 +855,13 @@ function emptyState() {
   const si = $('#e-in'); if (si) si.onclick = accountSheet;
 }
 function wizard(isNew) {
-  const st = { months: B ? B.months : 12, start: 0, picks: new Set(), step: 1 };
+  const st = { months: B ? B.months : 12, start: B && !isNew ? Math.max(-11, Math.min(12, -monthsIn())) : 0, picks: new Set(), step: 1 };
   const LENS = [[3, '3 months'], [6, '6 months'], [12, '12 months (with roll-over)'], [24, '2 years'], [36, '3 years'], [48, '4 years'], [60, '5 years'], [120, '10 years']];
   const draw = box => {
     const colsTxt = st.months <= 12 ? 'months (quarters on a phone held upright)' : st.months <= 48 ? 'quarters' : 'years';
-    let starts = ''; for (let k = 0; k < 13; k++) { const t = now.getMonth() + k, y = now.getFullYear() + Math.floor(t / 12), m = t % 12; starts += `<option value="${k}"${k === st.start ? ' selected' : ''}>${k ? MONL[m] + ' ' + y : 'This month (' + MONL[m] + ' ' + y + ')'}</option>`; }
+    const opt = k => { const t = now.getMonth() + k, y = now.getFullYear() + Math.floor(t / 12), m = ((t % 12) + 12) % 12; return `<option value="${k}"${k === st.start ? ' selected' : ''}>${k ? MONL[m] + ' ' + y : 'This month (' + MONL[m] + ' ' + y + ')'}</option>`; };
+    let starts = '<optgroup label="This month or later">'; for (let k = 0; k < 13; k++) starts += opt(k);
+    starts += '</optgroup><optgroup label="Already under way (for a school or financial year)">'; for (let k = -1; k >= -11; k--) starts += opt(k); starts += '</optgroup>';
     if (st.step === 1) box.innerHTML = `<h3>${isNew ? 'Build your budget' : 'Change the period'}</h3><p class="note">Free, no sign-up. Your budget stays in this browser.</p>
       <div class="fld"><span>How long should it run?</span><div class="chips">${LENS.map(([n, t]) => `<button class="chip${st.months === n ? ' on' : ''}" data-len="${n}" type="button">${t}</button>`).join('')}</div></div>
       <p class="note">The board will show ${colsTxt}.</p>
@@ -871,7 +873,7 @@ function wizard(isNew) {
     box.querySelectorAll('[data-len]').forEach(b => b.onclick = () => { st.months = +b.dataset.len; draw(box); });
     box.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { st.picks.has(b.dataset.pick) ? st.picks.delete(b.dataset.pick) : st.picks.add(b.dataset.pick); draw(box); });
     const s = box.querySelector('#w-start'); if (s) s.onchange = e => st.start = +e.target.value;
-    const ym = () => { const t = now.getMonth() + st.start; return [now.getFullYear() + Math.floor(t / 12), t % 12 + 1]; };
+    const ym = () => { const t = now.getMonth() + st.start; return [now.getFullYear() + Math.floor(t / 12), ((t % 12) + 12) % 12 + 1]; };
     const x = box.querySelector('#w-x'); if (x) x.onclick = close;
     const nx = box.querySelector('#w-next'); if (nx) nx.onclick = () => {
       if (isNew) { st.step = 2; draw(box); return; }
