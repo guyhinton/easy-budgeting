@@ -1,0 +1,19 @@
+# Easy Budgeting Worker. Deployed by .github/workflows/deploy.yml on every push to main.
+name = "easy-budgeting"
+main = "worker/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# The deploy copies the app/ folder to dist/app/, so the app is served at /app/.
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = ["/", "/app/api/*"]
+
+[[kv_namespaces]]
+binding = "EB_KV"
+id = "__EB_KV_ID__"   # replaced at deploy time by the EB_KV_ID repository variable
+
+[vars]
+MAIL_FROM = "Easy Budgeting <hello@easybudgeting.com.au>"
+GOOGLE_CLIENT_ID = ""

@@ -1,0 +1,160 @@
+// Easy Budgeting Worker: serves the app at /app/ and its API at /app/api/.
+// Modelled on the Easy School Fees Planner Worker (sign-in codes, guess limits, signed tokens), without Stripe, trials or AI.
+//
+// API (all JSON, same origin; changes need the header X-EB: 1):
+//   GET  /app/api/config          which sign-in methods are switched on
+//   POST /app/api/code/request    { email }          emails a 6-digit sign-in code (10 minutes, 5 tries, one use)
+//   POST /app/api/code/verify     { email, code }    signs in: sets the session cookie
+//   GET  /app/api/google/start    redirects to Google sign-in (needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
+//   GET  /app/api/google/callback back from Google: signs in, then returns to /app/
+//   GET  /app/api/me              { email } when signed in
+//   POST /app/api/signout
+//   GET  /app/api/budget          { budget, savedAt } (budget is null when none is saved yet)
+//   PUT  /app/api/budget          { budget, base }   saves; 409 with the saved copy if another device saved since `base`
+//   POST /app/api/account/delete  deletes the account and its saved budget
+//
+// Bindings and settings
+//   KV namespace binding  EB_KV
+//   Assets binding        ASSETS (the app folder, see wrangler.toml)
+//   Secrets               SESSION_SECRET (long random text), RESEND_API_KEY, GOOGLE_CLIENT_SECRET (optional)
+//   Variables             MAIL_FROM (a sender on a domain verified in Resend), GOOGLE_CLIENT_ID (optional)
+//
+// KV records: user:<email> { uid, email, created, via }, budget:<uid> { budget, savedAt }, code:<email> (10 minutes), rl:<kind>:<key> (guess limits)
+
+const COOKIE = 'eb_s', SESSION_DAYS = 30, CODE_MINUTES = 10, CODE_TRIES = 5, BUDGET_MAX = 300000;
+const json = (o, status = 200, headers = {}) => new Response(JSON.stringify(o), { status, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, headers) });
+const enc = new TextEncoder();
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function hmac(secret, msg) { const k = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return b64u(await crypto.subtle.sign('HMAC', k, enc.encode(msg))); }
+async function sha(msg) { return b64u(await crypto.subtle.digest('SHA-256', enc.encode(msg))); }
+function same(a, b) { a = String(a); b = String(b); if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+function normEmail(e) { const s = String(e || '').trim().toLowerCase(); return /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/.test(s) ? s : ''; }
+function cookies(req) { const o = {}; (req.headers.get('Cookie') || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = p.slice(i + 1).trim(); }); return o; }
+const ip = req => req.headers.get('CF-Connecting-IP') || 'unknown';
+
+async function makeSession(env, user) {
+  const payload = b64u(enc.encode(JSON.stringify({ uid: user.uid, email: user.email, exp: Date.now() + SESSION_DAYS * 864e5 })));
+  return `${COOKIE}=${payload}.${await hmac(env.SESSION_SECRET, 'session:' + payload)}; Path=/app; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`;
+}
+async function readSession(env, req) {
+  const v = cookies(req)[COOKIE]; if (!v || !env.SESSION_SECRET) return null;
+  const [payload, sig] = v.split('.'); if (!payload || !sig || !same(sig, await hmac(env.SESSION_SECRET, 'session:' + payload))) return null;
+  try { const s = JSON.parse(new TextDecoder().decode(unb64u(payload))); return s && s.exp > Date.now() ? s : null; } catch (e) { return null; }
+}
+const clearCookie = `${COOKIE}=; Path=/app; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+
+// Guess limits: at most `max` events per `ttl` seconds for this key (KV's shortest expiry is 60 seconds)
+async function limited(env, kind, key, max, ttl) {
+  const k = `rl:${kind}:${key}`, n = parseInt(await env.EB_KV.get(k), 10) || 0;
+  if (n >= max) return true;
+  await env.EB_KV.put(k, String(n + 1), { expirationTtl: Math.max(60, ttl) });
+  return false;
+}
+async function userFor(env, email, via) {
+  const k = 'user:' + email, raw = await env.EB_KV.get(k);
+  if (raw) { const u = JSON.parse(raw); if (!u.via.includes(via)) { u.via.push(via); await env.EB_KV.put(k, JSON.stringify(u)); } return u; }
+  const u = { uid: b64u(crypto.getRandomValues(new Uint8Array(15))), email, created: new Date().toISOString(), via: [via] };
+  await env.EB_KV.put(k, JSON.stringify(u)); return u;
+}
+
+async function sendCode(env, email, code) {
+  const from = env.MAIL_FROM || 'Easy Budgeting <hello@easybudgeting.com.au>';
+  const text = `Your Easy Budgeting sign-in code is ${code}\n\nIt works once, for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.`;
+  const html = `<div style="font-family:system-ui,sans-serif;font-size:16px;color:#2A1A1B"><p>Your Easy Budgeting sign-in code is</p><p style="font-size:32px;font-weight:800;letter-spacing:6px;color:#C2463F">${code}</p><p>It works once, for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.</p></div>`;
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [email], subject: `${code} is your Easy Budgeting code`, text, html }) });
+  return r.ok;
+}
+
+async function api(req, env, path) {
+  const m = req.method;
+  if (m !== 'GET' && req.headers.get('X-EB') !== '1') return json({ ok: false, error: 'Missing header.' }, 400);
+  if (!env.EB_KV) return json({ ok: false, error: 'EB_KV is not bound to this Worker yet.' }, 500);
+  if (!env.SESSION_SECRET) return json({ ok: false, error: 'SESSION_SECRET is not set on this Worker yet.' }, 500);
+  const body = async () => { try { return await req.json(); } catch (e) { return {}; } };
+
+  if (m === 'GET' && path === '/config') return json({ ok: true, email: !!env.RESEND_API_KEY, google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), apple: false });
+
+  if (m === 'POST' && path === '/code/request') {
+    const email = normEmail((await body()).email); if (!email) return json({ ok: false, error: 'Please check the email address.' }, 400);
+    if (!env.RESEND_API_KEY) return json({ ok: false, error: 'Email sign-in is not switched on yet.' }, 503);
+    if (await limited(env, 'ip', ip(req), 20, 3600) || await limited(env, 'em', email, 5, 3600)) return json({ ok: false, error: 'Too many codes asked for. Please wait a while and try again.' }, 429);
+    const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+    await env.EB_KV.put('code:' + email, JSON.stringify({ h: await sha(env.SESSION_SECRET + ':' + email + ':' + code), tries: 0, exp: Date.now() + CODE_MINUTES * 60000 }), { expirationTtl: CODE_MINUTES * 60 });
+    if (!await sendCode(env, email, code)) return json({ ok: false, error: 'The email could not be sent. Please try again shortly.' }, 502);
+    return json({ ok: true });
+  }
+  if (m === 'POST' && path === '/code/verify') {
+    const b = await body(), email = normEmail(b.email), code = String(b.code || '').replace(/\D/g, '');
+    if (!email || code.length !== 6) return json({ ok: false, error: 'Please enter the 6-digit code.' }, 400);
+    if (await limited(env, 'vip', ip(req), 40, 3600)) return json({ ok: false, error: 'Too many tries. Please wait a while.' }, 429);
+    const raw = await env.EB_KV.get('code:' + email), rec = raw ? JSON.parse(raw) : null;
+    if (!rec || rec.exp < Date.now() || rec.tries >= CODE_TRIES) return json({ ok: false, error: 'That code has expired. Please ask for a new one.' }, 400);
+    if (!same(rec.h, await sha(env.SESSION_SECRET + ':' + email + ':' + code))) {
+      rec.tries++; await env.EB_KV.put('code:' + email, JSON.stringify(rec), { expirationTtl: Math.max(60, Math.round((rec.exp - Date.now()) / 1000)) });
+      return json({ ok: false, error: rec.tries >= CODE_TRIES ? 'Too many wrong codes. Please ask for a new one.' : 'That code is not right. Please check it and try again.' }, 400);
+    }
+    await env.EB_KV.delete('code:' + email);
+    const u = await userFor(env, email, 'email');
+    return json({ ok: true, email: u.email }, 200, { 'Set-Cookie': await makeSession(env, u) });
+  }
+
+  if (m === 'GET' && path === '/google/start') {
+    if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return Response.redirect(new URL('/app/?signin=off', req.url).href, 302);
+    const nonce = b64u(crypto.getRandomValues(new Uint8Array(16))), state = nonce + '.' + await hmac(env.SESSION_SECRET, 'g:' + nonce);
+    const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+    u.search = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: new URL('/app/api/google/callback', req.url).href, response_type: 'code', scope: 'openid email', state, prompt: 'select_account' });
+    return new Response(null, { status: 302, headers: { Location: u.href, 'Set-Cookie': `eb_g=${nonce}; Path=/app/api/google; HttpOnly; Secure; SameSite=Lax; Max-Age=600` } });
+  }
+  if (m === 'GET' && path === '/google/callback') {
+    const q = new URL(req.url).searchParams, back = msg => new Response(null, { status: 302, headers: { Location: '/app/?signin=' + msg, 'Set-Cookie': 'eb_g=; Path=/app/api/google; Max-Age=0' } });
+    const [nonce, sig] = String(q.get('state') || '').split('.');
+    if (!nonce || !sig || nonce !== cookies(req).eb_g || !same(sig, await hmac(env.SESSION_SECRET, 'g:' + nonce)) || !q.get('code')) return back('failed');
+    const tr = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code: q.get('code'), client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: new URL('/app/api/google/callback', req.url).href, grant_type: 'authorization_code' }) });
+    const tj = await tr.json().catch(() => ({}));
+    if (!tr.ok || !tj.id_token) return back('failed');
+    // The ID token came straight from Google's token endpoint over TLS, so its claims can be read without re-checking the signature.
+    let claims = {}; try { claims = JSON.parse(new TextDecoder().decode(unb64u(tj.id_token.split('.')[1]))); } catch (e) { return back('failed'); }
+    const email = normEmail(claims.email);
+    if (!email || claims.email_verified !== true || claims.aud !== env.GOOGLE_CLIENT_ID) return back('failed');
+    const u = await userFor(env, email, 'google');
+    const h = new Headers({ Location: '/app/?signin=ok' }); h.append('Set-Cookie', await makeSession(env, u)); h.append('Set-Cookie', 'eb_g=; Path=/app/api/google; Max-Age=0');
+    return new Response(null, { status: 302, headers: h });
+  }
+
+  const s = await readSession(env, req);
+  if (path === '/me' && m === 'GET') return s ? json({ ok: true, email: s.email }) : json({ ok: false }, 401);
+  if (path === '/signout' && m === 'POST') return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
+  if (!s) return json({ ok: false, error: 'Please sign in again.' }, 401, { 'Set-Cookie': clearCookie });
+
+  if (path === '/budget' && m === 'GET') { const raw = await env.EB_KV.get('budget:' + s.uid); return json(Object.assign({ ok: true, budget: null, savedAt: null }, raw ? JSON.parse(raw) : {})); }
+  if (path === '/budget' && m === 'PUT') {
+    const text = await req.text(); if (text.length > BUDGET_MAX) return json({ ok: false, error: 'That budget is too large to save.' }, 413);
+    let b; try { b = JSON.parse(text); } catch (e) { return json({ ok: false, error: 'Bad budget.' }, 400); }
+    if (!b || !b.budget || b.budget.v !== 1 || !Array.isArray(b.budget.lines)) return json({ ok: false, error: 'Bad budget.' }, 400);
+    if (await limited(env, 'sv', s.uid, 300, 3600)) return json({ ok: false, error: 'Saving too often. It will save again shortly.' }, 429);
+    const raw = await env.EB_KV.get('budget:' + s.uid), cur = raw ? JSON.parse(raw) : null;
+    if (cur && b.base !== undefined && b.base !== cur.savedAt) return json({ ok: false, conflict: true, budget: cur.budget, savedAt: cur.savedAt }, 409);
+    const savedAt = new Date().toISOString();
+    await env.EB_KV.put('budget:' + s.uid, JSON.stringify({ budget: b.budget, savedAt }));
+    return json({ ok: true, savedAt });
+  }
+  if (path === '/account/delete' && m === 'POST') {
+    await env.EB_KV.delete('budget:' + s.uid); await env.EB_KV.delete('user:' + s.email);
+    return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
+  }
+  return json({ ok: false, error: 'Not found.' }, 404);
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (url.pathname === '/') return Response.redirect(new URL('/app/', req.url).href, 302);   // until the landing page is built
+    if (url.pathname === '/app') return Response.redirect(new URL('/app/', req.url).href, 301);
+    if (url.pathname.startsWith('/app/api/')) {
+      try { return await api(req, env, url.pathname.slice('/app/api'.length)); }
+      catch (e) { return json({ ok: false, error: 'Something went wrong. Please try again.' }, 500); }
+    }
+    return env.ASSETS.fetch(req);
+  }
+};
