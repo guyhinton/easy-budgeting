@@ -856,7 +856,7 @@ function emptyState() {
 }
 function wizard(isNew) {
   const st = { months: B ? B.months : 12, start: 0, picks: new Set(), step: 1 };
-  const LENS = [[3, '3 months'], [6, '6 months'], [12, '12 months'], [24, '2 years'], [36, '3 years'], [48, '4 years'], [60, '5 years'], [120, '10 years']];
+  const LENS = [[3, '3 months'], [6, '6 months'], [12, '12 months (with roll-over)'], [24, '2 years'], [36, '3 years'], [48, '4 years'], [60, '5 years'], [120, '10 years']];
   const draw = box => {
     const colsTxt = st.months <= 12 ? 'months (quarters on a phone held upright)' : st.months <= 48 ? 'quarters' : 'years';
     let starts = ''; for (let k = 0; k < 13; k++) { const t = now.getMonth() + k, y = now.getFullYear() + Math.floor(t / 12), m = t % 12; starts += `<option value="${k}"${k === st.start ? ' selected' : ''}>${k ? MONL[m] + ' ' + y : 'This month (' + MONL[m] + ' ' + y + ')'}</option>`; }
