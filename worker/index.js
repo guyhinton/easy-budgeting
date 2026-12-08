@@ -18,6 +18,8 @@ import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so 
 //   POST /app/api/partner/accept  { token }  joins the inviter's budget (must be signed in with the invited email)
 //   POST /app/api/partner/stop    owner: cancel invite / stop sharing; partner: leave. Everyone keeps their own budget.
 //   POST /app/api/congrats        once per person: well-done email when their first budget is complete
+//   POST /app/api/export/code    { payload, ret, state }  one-time code (10 minutes) for the School Fees Planner, ret must be a planner address
+//   GET  /app/api/export/redeem?code=  the planner fetches the budget summary once (CORS for planner origins only)
 //   POST /app/api/hit             one-a-day new/returning device count (no IDs)
 //   GET  /app/api/admin/stats     daily device counts, owner only
 //   GET  /app/api/admin/users     sign-up list, only for emails in ADMIN_EMAILS (page: /app/admin, served only to them)
@@ -27,9 +29,10 @@ import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so 
 //   Assets binding        ASSETS (the app folder, see wrangler.toml)
 //   Secrets               SESSION_SECRET (long random text), RESEND_API_KEY, GOOGLE_CLIENT_SECRET (optional)
 //   Variables             MAIL_FROM (a sender on a domain verified in Resend), GOOGLE_CLIENT_ID (optional),
+//                         ESP_ORIGINS (optional extra planner origins for testing, e.g. https://x.workers.dev)
 //                         ADMIN_EMAILS (who may see the sign-up list), NOTIFY_TO (gets an email per new sign-up; default hello@)
 //
-// KV records: user:<email> { uid, email, created, via }, budget:<uid> { budget, savedAt }, code:<email> (10 minutes), invite:<token> (14 days), rl:<kind>:<key> (guess limits)
+// KV records: user:<email> { uid, email, created, via }, budget:<uid> { budget, savedAt }, code:<email> (10 minutes), invite:<token> (14 days), xp:<code> (planner import, 10 minutes), rl:<kind>:<key> (guess limits)
 
 const COOKIE = 'eb_s', SESSION_DAYS = 30, CODE_MINUTES = 10, CODE_TRIES = 5, BUDGET_MAX = 300000;
 const json = (o, status = 200, headers = {}) => new Response(JSON.stringify(o), { status, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, headers) });
@@ -117,6 +120,13 @@ async function sendCongrats(env, to, name) {
   const html = `<div style="font-family:system-ui,sans-serif;font-size:16px;color:#2A1A1B;line-height:1.5;max-width:520px"><p style="font-size:28px;margin:0">🎉</p><h2 style="margin:6px 0 10px">Well done!</h2><p>You've created your first budget${nm ? ', <b>' + nm + '</b>' : ''}. That's the hardest part done.</p><p><b>Three tips to keep it working</b></p><ul style="padding-left:20px"><li>Check in once a month and update anything that's changed.</li><li>Share it with your partner (More, then <i>Share this budget with your partner</i>) so you're both on the same page.</li><li>When the year's nearly over, roll it over to next year in one tap.</li></ul><p><a href="${app}" style="display:inline-block;background:#E0605A;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px">Open your budget</a></p><p style="color:#7A6264;font-size:14px">Easy Budgeting</p></div>`;
   await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [to], subject: 'Well done on your first budget 🎉', text, html }) });
 }
+// Easy School Fees Planner import (a pull): the app here asks the person, stores a summary under a one-time code and sends them back to the planner,
+// which fetches it with GET /app/api/export/redeem. Only planner addresses may receive codes or read them.
+const ESP_HOSTS = ['easyschoolfeesplanner.com.au', 'www.easyschoolfeesplanner.com.au'];
+function espAllowed(env, u) {
+  try { const x = new URL(u); const extra = String(env.ESP_ORIGINS || '').split(/[\s,]+/).filter(Boolean);
+    return (x.protocol === 'https:' && ESP_HOSTS.includes(x.hostname)) || extra.includes(x.origin); } catch (e) { return false; }
+}
 
 async function sendCode(env, email, code) {
   const from = env.MAIL_FROM || 'Easy Budgeting <hello@easybudgeting.com.au>';
@@ -186,6 +196,25 @@ async function api(req, env, path) {
     const t = String(new URL(req.url).searchParams.get('t') || '').replace(/[^A-Za-z0-9_-]/g, '');
     const raw = t && await env.EB_KV.get('invite:' + t); if (!raw) return json({ ok: false, error: 'This invite has expired or been cancelled. Ask for a new one.' }, 404);
     const iv = JSON.parse(raw); return json({ ok: true, from: iv.ownerEmail, to: iv.email });
+  }
+
+  if (path === '/export/code' && m === 'POST') {
+    const b = await body(), ret = String(b.ret || ''), state = String(b.state || '').slice(0, 100);
+    if (!espAllowed(env, ret)) return json({ ok: false, error: 'That address is not allowed.' }, 400);
+    const text = JSON.stringify(b.payload || null); if (!b.payload || text.length > BUDGET_MAX) return json({ ok: false, error: 'Nothing to send.' }, 400);
+    if (await limited(env, 'xp', ip(req), 30, 3600)) return json({ ok: false, error: 'Too many tries. Please wait a while and try again.' }, 429);
+    const code = b64u(crypto.getRandomValues(new Uint8Array(18)));
+    await env.EB_KV.put('xp:' + code, text, { expirationTtl: 600 });
+    const u = new URL(ret); u.searchParams.set('eb_code', code); if (state) u.searchParams.set('state', state);
+    return json({ ok: true, url: u.href });
+  }
+  if (path === '/export/redeem' && m === 'GET') {
+    const origin = req.headers.get('Origin') || '', cors = espAllowed(env, origin) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
+    const code = String(new URL(req.url).searchParams.get('code') || '').replace(/[^A-Za-z0-9_-]/g, '');
+    const raw = code && await env.EB_KV.get('xp:' + code);
+    if (!raw) return json({ ok: false, error: 'This link has expired or was already used. Please try again from the planner.' }, 404, cors);
+    await env.EB_KV.delete('xp:' + code);
+    return json({ ok: true, budget: JSON.parse(raw) }, 200, cors);
   }
 
   // Unique-device counter: each browser posts at most once a day (see site/eb-a.js). No IDs are stored.

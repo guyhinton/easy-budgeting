@@ -439,7 +439,7 @@ async function syncDown() {
   if (sameBudget(B, r.budget)) { useServer(r); return; }   // identical copies: nothing to choose
   conflict(r);
 }
-async function signedIn(email) { acct.email = email; setState('saving'); await syncDown(); if (B) render(); if (getLS('eb.join')) joinSheet(); }
+async function signedIn(email) { acct.email = email; setState('saving'); await syncDown(); if (B) render(); if (getLS('eb.join')) joinSheet(); else if (connectPending()) { close(); connectSheet(); } }
 // Shared budgets: pick up the other person's changes when the app comes back into view, and every 30 seconds while open.
 const sharing = () => !!(acct.email && acct.share);   // also while an invite is waiting, to notice when the partner joins
 async function refreshShared() {
@@ -488,6 +488,49 @@ function partnerSheet() {
   };
   dlg('', draw);
 }
+// ── Easy School Fees Planner import: the planner sends people here with ?connect=esp&state=…&return=…; they agree, and go back with a one-time code.
+const ESP_RET = u => { try { const x = new URL(u); return x.protocol === 'https:' && /(^|\.)easyschoolfeesplanner\.com\.au$/.test(x.hostname) || /^http:\/\/localhost(:\d+)?$/.test(x.origin) ? x : null; } catch (e) { return null; } };
+function espExport() {
+  const C = calc(), N = Math.min(12, B.months), ym = i => { const c = cal(Math.max(0, i)); return c.y + '-' + String(c.m).padStart(2, '0'); };
+  const lines = B.lines.map(l => {
+    const p = PILL[l.pill] || {}, a = C.S[l.id] || [], first = a.slice(0, N);
+    const o = { name: l.name, pill: l.pill, tag: p.esp || (l.type === 'inc' ? 'income.line' : 'other'), type: l.type, freq: l.freq, amount: +l.amount || 0, growth: l.growth, oneoff: l.freq === 'once', start: ym(l.first), end: l.last !== null ? ym(l.last) : null,
+      yearly: Math.round(sumR(first, 0, N) * (l.freq === 'once' ? 1 : 12 / N)), monthly: first.map(v => Math.round(v)) };
+    if (l.salary) Object.assign(o, { gross: !!l.gross, help: !!l.help, salaryYear: Math.round((+l.amount || 0) * (FREQ[l.freq][1] || 1)) });
+    return o;
+  });
+  const byTag = {}; lines.forEach(x => { if (!x.oneoff) byTag[x.tag] = (byTag[x.tag] || 0) + x.yearly; });
+  return { v: 1, source: 'easybudgeting', at: new Date().toISOString(), name: B.name || '', start: { y: B.y, m: B.m }, months: B.months, assumptions: { cpi: B.a.cpi, pay: B.a.pay }, lines, yearlyByTag: byTag };
+}
+function connectSheet() {
+  let c = null; try { c = JSON.parse(sessionStorage.getItem('eb.connect') || 'null'); } catch (e) { }
+  const ret = c && ESP_RET(c.ret); if (!ret) { try { sessionStorage.removeItem('eb.connect'); } catch (e) { } return; }
+  const back = err => { try { sessionStorage.removeItem('eb.connect'); } catch (e) { } const u = new URL(ret.href); u.searchParams.set('eb_error', err); if (c.state) u.searchParams.set('state', c.state); location.href = u.href; };
+  const has = B && B.lines.length;
+  if (!has) {
+    dlg(`<h3><i class="ph ph-arrow-square-out" style="color:var(--brand)"></i>Bring your budget to Easy School Fees Planner</h3>
+      <p>There's no budget on this ${API && !acct.email ? 'device yet. If you saved one to your account, sign in to bring it back.' : 'account yet. Build one first, then come back from the planner.'}</p>
+      <div class="dfoot"><button class="btn ghost" type="button" id="x-no">Back to the planner</button>${API && !acct.email ? '<button class="btn" type="button" id="x-in">Sign in</button>' : ''}</div>`, box => {
+      box.querySelector('#x-no').onclick = () => back('none');
+      const i = box.querySelector('#x-in'); if (i) i.onclick = () => { close(); accountSheet(); };
+    });
+    return;
+  }
+  const P = espExport(), C = calc(), N = Math.min(12, B.months), inc = sumR(C.inc, 0, N) * 12 / N, out = sumR(C.exp, 0, N) * 12 / N;
+  dlg(`<h3><i class="ph ph-arrow-square-out" style="color:var(--brand)"></i>Send your budget to Easy School Fees Planner?</h3>
+    <p>The planner asked for ${B.name ? '<b>' + esc(B.name) + '</b>' : 'your budget'}: ${P.lines.length} rows, about ${dollars(inc)} a year coming in and ${dollars(out)} a year going out. It will copy them into your new plan.</p>
+    <p class="note">Your budget here stays as it is. The planner gets a copy once, through a link that works for 10 minutes.</p>
+    <div class="dfoot"><button class="btn ghost" type="button" id="x-no">Cancel</button><button class="btn" type="button" id="x-go">Send to the planner</button></div>`, box => {
+    box.querySelector('#x-no').onclick = () => back('cancelled');
+    box.querySelector('#x-go').onclick = async e => {
+      e.target.disabled = true; e.target.textContent = 'Sending…';
+      const r = await call('POST', '/export/code', { payload: P, ret: ret.href, state: c.state || '' });
+      if (!r.ok) { e.target.disabled = false; e.target.textContent = 'Send to the planner'; toast(r.error || 'Could not send. Please try again.'); return; }
+      try { sessionStorage.removeItem('eb.connect'); } catch (e2) { } location.href = r.url;
+    };
+  });
+}
+const connectPending = () => { try { return !!sessionStorage.getItem('eb.connect'); } catch (e) { return false; } };
 async function joinSheet() {
   const t = getLS('eb.join'); if (!t || !API) return;
   const iv = await call('GET', '/partner/invite?t=' + encodeURIComponent(t));
@@ -1201,11 +1244,12 @@ B = load();
 if (B) render(); else { emptyState(); wizard(true); }
 { const q = new URLSearchParams(location.search); if (q.has('install') || q.has('share')) { try { history.replaceState(null, '', location.pathname); } catch (e) { } setTimeout(() => q.has('install') ? installSheet() : shareSheet(), 400); } }
 if (API) {
+  { const q = new URLSearchParams(location.search); if (q.get('connect') === 'esp' && ESP_RET(q.get('return') || '')) { try { sessionStorage.setItem('eb.connect', JSON.stringify({ ret: q.get('return'), state: (q.get('state') || '').slice(0, 100) })); } catch (e) { } try { history.replaceState(null, '', location.pathname); } catch (e) { } } }
   const jn = new URLSearchParams(location.search).get('join');
   if (jn) { setLS('eb.join', jn.replace(/[^A-Za-z0-9_-]/g, '')); try { history.replaceState(null, '', location.pathname); } catch (e) { } }
   const sp = new URLSearchParams(location.search).get('signin');
   if (sp) { try { history.replaceState(null, '', location.pathname); } catch (e) { } toast(sp === 'ok' ? 'Signed in.' : sp === 'off' ? 'Google sign-in is not switched on yet.' : 'Sign-in did not work. Please try again.'); }
-  call('GET', '/me').then(r => { if (r.ok) { acct.admin = !!r.admin; if (acct.admin) try { localStorage.setItem('eb.me', '1'); } catch (e) { } signedIn(r.email); } else if (getLS('eb.join')) joinSheet(); });
+  call('GET', '/me').then(r => { if (r.ok) { acct.admin = !!r.admin; if (acct.admin) try { localStorage.setItem('eb.me', '1'); } catch (e) { } signedIn(r.email); } else if (getLS('eb.join')) joinSheet(); else if (connectPending()) { close(); connectSheet(); } });
 } else $('#acct').hidden = true;
 }
 </script>
