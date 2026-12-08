@@ -778,7 +778,7 @@ function more() {
       if (m === 'print') doPrint();
       if (m === 'share') shareSheet();
       if (m === 'install') installSheet();
-      if (m === 'admin') location.href = 'admin.html';
+      if (m === 'admin') location.href = '/app/admin';
       if (m === 'signin') accountSheet();
       if (m === 'about') dlg(`<h3>Easy Budgeting v0.05</h3><p>Free, with no sign-up needed. Sign in only if you want your budget saved and kept across devices.</p><p class="note">Take-home pay uses Australian resident income tax (2026-27 and 2027-28 rates), the Medicare levy, the low income tax offset and HELP repayments. Medicare levy thresholds are 2025-26 figures until the ATO publishes newer ones. This is general information, not financial advice.</p><p class="note"><a href="/">About Easy Budgeting</a> · <a href="/how-to-build-a-budget">Budget guide</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p><div class="dfoot"><button class="btn" type="button" id="a-x">OK</button></div>`, x => x.querySelector('#a-x').onclick = close);
     });

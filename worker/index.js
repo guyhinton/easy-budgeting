@@ -1,3 +1,4 @@
+import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so it is never a public file
 // Easy Budgeting Worker: serves the landing pages at /, the app at /app/ and its API at /app/api/.
 // Modelled on the Easy School Fees Planner Worker (sign-in codes, guess limits, signed tokens), without Stripe, trials or AI.
 //
@@ -12,7 +13,7 @@
 //   GET  /app/api/budget          { budget, savedAt } (budget is null when none is saved yet)
 //   PUT  /app/api/budget          { budget, base }   saves; 409 with the saved copy if another device saved since `base`
 //   POST /app/api/account/delete  deletes the account and its saved budget
-//   GET  /app/api/admin/users     sign-up list, only for emails in ADMIN_EMAILS (page: /app/admin.html)
+//   GET  /app/api/admin/users     sign-up list, only for emails in ADMIN_EMAILS (page: /app/admin, served only to them)
 //
 // Bindings and settings
 //   KV namespace binding  EB_KV
@@ -68,7 +69,7 @@ async function notifySignup(env, u) {
   if (!env.RESEND_API_KEY || !to) return;
   const from = env.MAIL_FROM || 'Easy Budgeting <hello@easybudgeting.com.au>';
   const when = new Date(u.created).toLocaleString('en-AU', { timeZone: 'Australia/Sydney', dateStyle: 'medium', timeStyle: 'short' });
-  const text = `New Easy Budgeting sign-up\n\n${u.email}\nSigned up with: ${u.via.join(', ')}\nWhen: ${when} (Sydney)\n\nSee everyone: https://easybudgeting.com.au/app/admin.html`;
+  const text = `New Easy Budgeting sign-up\n\n${u.email}\nSigned up with: ${u.via.join(', ')}\nWhen: ${when} (Sydney)\n\nSee everyone: https://easybudgeting.com.au/app/admin`;
   await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [to], subject: `New sign-up: ${u.email}`, text }) });
 }
 const isAdmin = (env, s) => !!s && String(env.ADMIN_EMAILS || '').toLowerCase().split(/[\s,]+/).filter(Boolean).includes(s.email);
@@ -148,7 +149,7 @@ async function api(req, env, path) {
   if (!s) return json({ ok: false, error: 'Please sign in again.' }, 401, { 'Set-Cookie': clearCookie });
 
   if (path === '/admin/users' && m === 'GET') {
-    if (!isAdmin(env, s)) return json({ ok: false, error: 'This page is only for the site owner.', email: s.email }, 403);
+    if (!isAdmin(env, s)) return json({ ok: false, error: 'Not found.' }, 404);
     const [users, budgets] = await Promise.all([listAll(env, 'user:'), listAll(env, 'budget:')]);
     const saved = new Map(budgets.map(k => [k.name.slice(7), k.metadata || {}]));
     const rows = [];
@@ -186,6 +187,13 @@ export default {
     const url = new URL(req.url);
     if (url.hostname.startsWith('www.')) { url.hostname = url.hostname.slice(4); return Response.redirect(url.href, 301); }   // one address for search engines
     if (url.pathname === '/app') return Response.redirect(new URL('/app/', req.url).href, 301);
+    if (url.pathname === '/app/admin' || url.pathname === '/app/admin.html') {
+      // Only the owner gets the page; everyone else sees the ordinary not-found page.
+      const s = env.SESSION_SECRET ? await readSession(env, req) : null;
+      if (isAdmin(env, s)) return new Response(ADMIN_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
+      const nf = await env.ASSETS.fetch(new Request(new URL('/404.html', req.url)));
+      return new Response(nf.body, { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+    }
     if (url.pathname.startsWith('/app/api/')) {
       try { return await api(req, env, url.pathname.slice('/app/api'.length)); }
       catch (e) { return json({ ok: false, error: 'Something went wrong. Please try again.' }, 500); }

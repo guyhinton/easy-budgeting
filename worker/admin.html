@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Sign-ups | Easy Budgeting</title>
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="icon" type="image/png" href="/app/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#FFF6F4;--card:#fff;--ink:#2A1A1B;--muted:#7A6264;--line:#F1DEDB;--brand:#E0605A;--brand-d:#C2463F;--soft:#FDE6E2;--inc:#18845A}
@@ -82,8 +82,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     a.download = 'easy-budgeting-signups-' + dayKey(Date.now()) + '.csv'; document.body.appendChild(a); a.click(); a.remove();
   };
   fetch('/app/api/admin/users', { credentials: 'same-origin' }).then(r => r.json().then(j => ({ s: r.status, j }))).then(({ s, j }) => {
-    if (s === 401) { out.innerHTML = '<div class="msg">Please <a href="/app/">sign in to the app</a> with your admin email first, then come back to this page.</div>'; return; }
-    if (s === 403) { out.innerHTML = `<div class="msg">This page is only for the site owner. You're signed in as <b>${esc(j.email)}</b>, which isn't on the owner list.<br><a href="/app/">Open the app</a> and sign out, then sign in with the owner email.</div>`; return; }
+    if (s === 401) { location.href = '/app/'; return; }
     if (!j.ok) { out.innerHTML = `<div class="msg">${esc(j.error || 'Could not load the list.')}</div>`; return; }
     rows = j.users; csvBtn.hidden = false; draw('');
   }).catch(() => { out.innerHTML = '<div class="msg">Could not load the list. Check your connection and try again.</div>'; });
