@@ -92,6 +92,8 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;font-variant-numer
 .fillbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font-size:14px;font-weight:600}
 .fillbar .chip{min-height:36px;font-size:14px}
 .ptitle{display:none}
+.rl-carry{display:flex;gap:10px;align-items:center;margin:6px 0 4px;font-weight:600}.rl-carry input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--brand)}
+.rl-list{margin:0 0 10px;padding-left:20px;display:grid;gap:6px}
 .bnm{display:flex;align-items:center;gap:8px;margin:0 0 12px}.bnm i{color:var(--muted);font-size:18px}
 .bnm input{flex:1;min-width:0;font:inherit;font-size:clamp(20px,2.4vw,26px);font-weight:800;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:10px;padding:4px 8px;margin-left:-8px}
 .bnm input::placeholder{color:var(--muted);font-weight:600;opacity:.75}.bnm input:hover{border-color:var(--line)}.bnm input:focus{outline:none;border-color:var(--brand);background:var(--card)}
@@ -699,7 +701,8 @@ function render() {
     <div class="kp net"><span>${tn >= 0 ? 'Left over' : 'Short by'}</span><b class="${tn >= 0 ? 'pos' : 'neg'}">${dollars(Math.abs(tn))}</b><em>about ${dollars(Math.abs(tn) / per)} a month</em></div>
   </section>`;
   let hintOff = false; try { hintOff = localStorage.getItem('eb.hint') === 'off'; } catch (e) { }
-  const hint = showHint && !hintOff ? '<div class="hint"><i class="ph ph-device-rotate"></i><span style="flex:1">Showing quarters. Turn your phone sideways to see each month.</span><button class="ib" data-act="hint" aria-label="Hide this tip" type="button">×</button></div>' : '';
+  const rollHint = rollDue() && getLS('eb.rollhint') !== B.y + '-' + B.m ? `<div class="hint"><i class="ph ph-arrow-arc-right"></i><span style="flex:1">This budget ends in ${esc(monLabel(11, true))}. Ready to roll it over to next year?</span><button class="chip" data-act="roll" type="button">Roll over</button><button class="ib" data-act="rollx" aria-label="Hide this reminder" type="button">×</button></div>` : '';
+  const hint = rollHint + (showHint && !hintOff ? '<div class="hint"><i class="ph ph-device-rotate"></i><span style="flex:1">Showing quarters. Turn your phone sideways to see each month.</span><button class="ib" data-act="hint" aria-label="Hide this tip" type="button">×</button></div>' : '');
   const nm = (B.name || '').trim();
   document.title = nm ? nm + ' · Easy Budgeting' : 'Easy Budgeting';
   const nameHtml = `<div class="bnm"><i class="ph ph-pencil-simple" aria-hidden="true"></i><input id="bname" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Budget name" placeholder="${PH ? 'Name this budget' : "Name this budget, e.g. Fred &amp; Julia's 2027 budget"}" value="${esc(nm)}"></div>`;
@@ -942,6 +945,7 @@ function more() {
     <button data-m="assume" type="button"><i class="ph ph-sliders-horizontal"></i>Assumptions</button>
     <button data-m="foot" type="button"><i class="ph ph-rows"></i>Footer rows</button>
     <button data-m="period" type="button"><i class="ph ph-calendar"></i>Change the period</button>
+    ${B && B.months === 12 ? '<button data-m="roll" type="button"><i class="ph ph-arrow-arc-right"></i>Roll over to next year</button>' : ''}
     <button data-m="print" type="button"><i class="ph ph-printer"></i>Print or save as PDF</button>
     <button data-m="csv" type="button"><i class="ph ph-table"></i>Copy the board as CSV (for a spreadsheet)</button>
     <button data-m="partner" type="button"><i class="ph ph-users"></i>${acct.share ? 'Shared budget' : 'Share this budget with your partner'}</button>
@@ -960,6 +964,7 @@ function more() {
       if (m === 'assume') assume(); if (m === 'period') wizard(false); if (m === 'new') wizard(true);
       if (m === 'csv') copyOut(csv(), 'Board CSV');
       if (m === 'print') doPrint();
+      if (m === 'roll') rollSheet();
       if (m === 'share') shareSheet();
       if (m === 'install') installSheet();
       if (m === 'admin') location.href = '/app/admin';
@@ -985,6 +990,57 @@ function assume() {
 }
 
 function dupLine(id) { const src = B.lines.find(x => x.id === id); if (!src) return; let l; commit(() => { l = addLine(src.pill); if (src.pill === 'other') l.type = src.type; const i = B.lines.indexOf(src); B.lines.splice(B.lines.indexOf(l), 1); B.lines.splice(i + 1, 0, l); }); editLine(l.id); }
+// ── Roll over: a 12-month budget moves forward a year. Rows keep going, amounts grow by their own setting,
+// figures typed over on the board and anything that has finished (one-offs, rows with an end month) are dropped.
+const monthsIn = () => (now.getFullYear() - B.y) * 12 + now.getMonth() + 1 - B.m;   // 0 = the budget's first month
+const rollDue = () => B && B.months === 12 && monthsIn() >= 10;
+const bumpYears = t => t.replace(/\b(20\d\d)([-–\/])(\d\d)\b/g, (x, a, sep, b) => (+a + 1) + sep + String((+b + 1) % 100).padStart(2, '0')).replace(/\b20\d\d\b(?![-–\/]\d)/g, y => +y + 1);
+function rollPlan() {
+  const keep = [], drop = [];
+  B.lines.forEach(l => { if (l.freq === 'once' || l.last !== null) drop.push(l); else keep.push(l); });
+  const grown = keep.filter(l => l.growth === 'cpi' || l.growth === 'pay').length, typed = B.lines.filter(l => l.over).length;
+  const C = calc(), closing = (+B.opening || 0) + sumR(C.net, 0, B.months);
+  return { keep, drop, grown, typed, closing };
+}
+function rollOver(carry) {
+  const P = rollPlan();
+  commit(() => {
+    B.y += 1;
+    B.lines = P.keep.map(l => {
+      delete l.over;
+      const g = l.growth === 'cpi' ? B.a.cpi : l.growth === 'pay' ? B.a.pay : 0;
+      if (g) { const a = (+l.amount || 0) * (1 + g); l.amount = Number.isInteger(+l.amount) ? Math.round(a) : Math.round(a * 100) / 100; }
+      const p = STEP[l.freq] || 1; l.first = l.first % p;   // started during the year: runs all of next year, in the same months
+      return l;
+    });
+    if (carry) B.opening = Math.round(P.closing);
+    if (B.name) B.name = bumpYears(B.name);
+  });
+  setLS('eb.rollhint', null);
+  toast('Rolled over: your budget now runs ' + monLabel(0, true) + ' to ' + monLabel(11, true) + '.', true);
+}
+function rollSheet() {
+  if (!B || B.months !== 12) { dlg(`<h3>Roll over to next year</h3><p>Roll over works on 12-month budgets. This one covers ${B ? B.months : 0} months; you can change that under More, then Change the period.</p><div class="dfoot"><button class="btn" type="button" id="r-x">OK</button></div>`, x => x.querySelector('#r-x').onclick = close); return; }
+  const P = rollPlan(), run = B.foots.includes('run'), nextFrom = MONL[B.m - 1] + ' ' + (B.y + 1), nextTo = monLabel(11, true).replace(/\d{4}$/, y => +y + 1);
+  const dropList = P.drop.slice(0, 6).map(l => esc(l.name)).join(', ') + (P.drop.length > 6 ? ' and ' + (P.drop.length - 6) + ' more' : '');
+  dlg(`<h3><i class="ph ph-arrow-arc-right" style="color:var(--brand)"></i>Roll over to next year</h3>
+    <p>Your budget will run from <b>${esc(nextFrom)}</b> to <b>${esc(nextTo)}</b>. This replaces the current year, so save a copy first if you'd like a record.</p>
+    <div class="menu" style="margin-bottom:12px"><button type="button" id="r-pdf"><i class="ph ph-printer"></i>Save this year as a PDF</button><button type="button" id="r-csv"><i class="ph ph-table"></i>Copy this year as CSV (for a spreadsheet)</button></div>
+    <ul class="rl-list">
+      <li>${P.keep.length} row${P.keep.length === 1 ? '' : 's'} carry on${P.grown ? `, and ${P.grown} grow${P.grown === 1 ? 's' : ''} by ${B.a.cpi === B.a.pay ? Math.round(B.a.cpi * 1000) / 10 + '%' : Math.round(B.a.cpi * 1000) / 10 + '% (inflation) or ' + Math.round(B.a.pay * 1000) / 10 + '% (pay rises)'}` : ''}. Take-home pay uses next year's tax rates.</li>
+      ${P.drop.length ? `<li>${P.drop.length} finished row${P.drop.length === 1 ? '' : 's'} will be removed: ${dropList}.</li>` : ''}
+      ${P.typed ? `<li>Figures you typed over on the board go back to the worked-out amounts.</li>` : ''}
+      ${B.name && bumpYears(B.name) !== B.name ? `<li>The name becomes "${esc(bumpYears(B.name))}".</li>` : ''}
+    </ul>
+    ${run ? `<label class="rl-carry"><input type="checkbox" id="r-carry" checked> Start next year with this year's closing balance (${dollars(P.closing)})</label>` : ''}
+    <div class="dfoot"><button class="btn ghost" type="button" id="r-x">Cancel</button><button class="btn" type="button" id="r-go">Roll over</button></div>`, box => {
+    const q = id => box.querySelector(id);
+    q('#r-x').onclick = close;
+    q('#r-pdf').onclick = () => { close(); doPrint(); };
+    q('#r-csv').onclick = () => copyOut(csv(), 'Board CSV');
+    q('#r-go').onclick = () => { const c = q('#r-carry'); close(); rollOver(c ? c.checked : false); };
+  });
+}
 function doPrint() {
   try { window.print(); } catch (e) { }
   if (window.top !== window.self) toast('If nothing opened, this preview blocks printing. It will work on the live site.');
@@ -1036,6 +1092,8 @@ document.addEventListener('click', e => {
   else if (d.edit) editLine(d.edit);
   else if (d.cell) cellInput(t);
   else if (d.fill) { const l = lastCell && B.lines.find(x => x.id === lastCell.id), c = l && cols().list[lastCell.ci]; if (d.fill === 'x' || !l || !c) { lastCell = null; render(); return; } commit(() => { if (d.fill === 'clear') clearCell(l, c.s, c.e); else fillAcross(l, lastCell.ci, d.fill === 'cpi'); }); toast(d.fill === 'clear' ? 'Back to the worked-out figure.' : 'Filled across.', 1); }
+  else if (d.act === 'roll') rollSheet();
+  else if (d.act === 'rollx') { setLS('eb.rollhint', B.y + '-' + B.m); render(); }
   else if (d.act === 'hint') { try { localStorage.setItem('eb.hint', 'off'); } catch (e2) { } render(); }
   else if (d.act === 'print') doPrint();
   else if (d.act === 'chart' || d.act === 'board') { showChart = d.act === 'chart'; render(); }
