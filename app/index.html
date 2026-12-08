@@ -50,6 +50,9 @@ select.tbtn{padding-right:8px}
 .kp span{display:block;color:var(--muted);font-size:14px;font-weight:600}
 .kp b{display:block;font-size:clamp(20px,3.4vw,30px);line-height:1.15;white-space:nowrap}
 .kp em{font-style:normal;color:var(--muted);font-size:13px}
+body:not(.phone) .sum{position:sticky;top:var(--toph,61px);z-index:15;background:var(--bg);padding:10px 0;margin:-10px 0 6px}
+body:not(.phone) .sum.stuck{box-shadow:0 8px 12px -10px rgba(0,0,0,.25)}body:not(.phone) .sum.stuck .kp{padding:6px 14px}body:not(.phone) .sum.stuck .kp b{font-size:22px}body:not(.phone) .sum.stuck .kp em{display:none}
+@media print{body:not(.phone) .sum{position:static;margin:0 0 8px;padding:0;box-shadow:none}}
 .kp.net b.pos{color:var(--inc)}.kp.net b.neg{color:var(--exp)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:16px}
 .ph2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ph2+*{margin-top:10px}
@@ -631,6 +634,7 @@ function render() {
   <p class="note">Version 0.05. Your budget is kept in this browser, and in your account when you sign in. Take-home pay is an estimate for Australian residents (2026-27 rates) and is general information, not advice.</p>`;
   const nb = $('#bscroll'); if (nb && pos) { nb.scrollLeft = pos[0]; nb.scrollTop = pos[1]; }
   if (showChart) drawChart(C, K);
+  stickSum();
   bindOpening(document);
 }
 const footBody = fp => `<div class="pills">${fp}</div>
@@ -949,6 +953,8 @@ $('#undo').addEventListener('click', doUndo);
 $('#acct').addEventListener('click', accountSheet);
 $('#more').addEventListener('click', () => B ? more() : wizard(true));
 const mode = () => { document.body.classList.toggle('phone', isPhone()); document.body.classList.toggle('land', isLand()); };
+function stickSum() { const t = $('.top'), su = $('#app > .sum'); if (t) document.documentElement.style.setProperty('--toph', t.offsetHeight + 'px'); if (su) su.classList.toggle('stuck', !isPhone() && su.getBoundingClientRect().top <= (t ? t.offsetHeight : 0) + 1 && scrollY > 20); }
+addEventListener('scroll', stickSum, { passive: true });
 let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { mode(); render(); }, 120); });
 mode();
 
