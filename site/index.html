@@ -167,6 +167,7 @@
   }
   document.querySelectorAll('[data-share]').forEach(b => b.addEventListener('click', () => share(b.dataset.share === 'poster')));
   document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', copy));
+  if (/[?&]signedout=1/.test(location.search)) { try { history.replaceState(null, '', '/'); } catch (e) { } setTimeout(() => toast('You\'re signed out. Your budget is saved in your account.'), 300); }
   const msg = encodeURIComponent("I've been using Easy Budgeting to see what's left each month. It's free: " + url), ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   document.querySelectorAll('[data-sh=wa]').forEach(a => a.href = 'https://wa.me/?text=' + msg);
   document.querySelectorAll('[data-sh=sms]').forEach(a => a.href = 'sms:' + (ios ? '&' : '?') + 'body=' + msg);

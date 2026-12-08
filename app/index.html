@@ -391,7 +391,14 @@ function accountSheet() {
         <p class="note">Signing out keeps this budget on this device. Deleting removes your account and the saved copy; this device keeps its own copy.</p>
         <div class="dfoot"><button class="btn" type="button" id="a-x">Done</button></div>`;
       box.querySelector('#a-x').onclick = close;
-      box.querySelector('#a-out').onclick = async () => { await call('POST', '/signout'); acct.email = null; setLS('eb.base', null); setLS('eb.dirty', null); setState('off'); close(); toast('Signed out. Your budget is still on this device.'); };
+      box.querySelector('#a-out').onclick = async () => {
+        // Save any last changes first, so nothing is lost when this device's copy is cleared.
+        if (getLS('eb.dirty') === '1') { await push(); if (getLS('eb.dirty') === '1') { toast('Your latest changes have not saved yet. Check your connection, then sign out again.'); return; } }
+        await call('POST', '/signout'); acct.email = null;
+        // Signed-out devices keep no copy of the budget (it is safe in the account), so a shared computer shows nothing.
+        setLS(KEY, null); setLS('eb.base', null); setLS('eb.dirty', null);
+        location.href = '/?signedout=1';
+      };
       box.querySelector('#a-del').onclick = async () => { if (!st.confirmDel) { st.confirmDel = true; draw(box); return; } const r = await call('POST', '/account/delete'); if (r.ok) { acct.email = null; setLS('eb.base', null); setLS('eb.dirty', null); setState('off'); close(); toast('Your account and saved budget have been deleted.'); } else { st.msg = r.error || 'Could not delete. Please try again.'; draw(box); } };
       return;
     }
