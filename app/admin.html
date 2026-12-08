@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Sign-ups | Easy Budgeting</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#FFF6F4;--card:#fff;--ink:#2A1A1B;--muted:#7A6264;--line:#F1DEDB;--brand:#E0605A;--brand-d:#C2463F;--soft:#FDE6E2;--inc:#18845A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:18px 18px 50px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+header h1{font-size:26px;margin:0 auto 0 0}
+a{color:var(--brand-d)}
+.btn{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 15px Figtree,sans-serif;cursor:pointer;text-decoration:none}
+.btn.p{background:var(--brand);border-color:var(--brand);color:#fff}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tile b{display:block;font-size:28px;line-height:1.1}
+.tile span{font-size:13px;color:var(--muted)}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px 8px;margin-bottom:16px}
+.chart h2{font-size:15px;margin:0 0 8px;color:var(--muted)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:90px}
+.bars div{flex:1;background:var(--brand);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.bars div.z{background:var(--line)}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+.tools{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.tools input{flex:1;min-width:200px;min-height:40px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:16px Figtree,sans-serif}
+.tbl{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--muted);background:var(--soft)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--soft);color:var(--brand-d);margin-right:4px}
+.tag.g{background:#E8F0FE;color:#1A56C9}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;text-align:center}
+.note{font-size:13px;color:var(--muted);margin-top:12px}
+@media(max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles .tile:first-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Sign-ups</h1><a class="btn" href="/app/">Open the app</a><button class="btn p" id="csv" type="button" hidden>Download CSV</button></header>
+<div id="out"><div class="msg">Loading…</div></div>
+<p class="note">Only you can see this page. Times are Sydney time. "Budget lines" and "Last saved" show only for budgets saved after 8 Dec 2026, when this page was added.</p>
+</div>
+<script>
+{
+  const out = document.getElementById('out'), csvBtn = document.getElementById('csv');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const syd = iso => iso && iso !== 'yes' ? new Date(iso).toLocaleString('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : (iso === 'yes' ? 'Yes' : '');
+  const dayKey = d => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
+  let rows = [];
+  function draw(filter) {
+    const f = (filter || '').trim().toLowerCase(), list = f ? rows.filter(r => r.email.includes(f)) : rows;
+    const now = Date.now(), within = d => rows.filter(r => now - new Date(r.created) < d * 864e5).length;
+    const today = dayKey(now), days = [];
+    for (let i = 29; i >= 0; i--) { const k = dayKey(now - i * 864e5); days.push({ k, n: rows.filter(r => dayKey(r.created) === k).length }); }
+    const max = Math.max(1, ...days.map(d => d.n));
+    out.innerHTML = `<div class="tiles">
+      <div class="tile"><b>${rows.length}</b><span>Accounts in total</span></div>
+      <div class="tile"><b>${rows.filter(r => dayKey(r.created) === today).length}</b><span>New today</span></div>
+      <div class="tile"><b>${within(7)}</b><span>Last 7 days</span></div>
+      <div class="tile"><b>${within(30)}</b><span>Last 30 days</span></div>
+      <div class="tile"><b>${rows.filter(r => r.saved).length}</b><span>Have saved a budget</span></div></div>
+      <div class="chart"><h2>New sign-ups per day, last 30 days</h2><div class="bars">${days.map(d => `<div class="${d.n ? '' : 'z'}" style="height:${d.n / max * 100}%" title="${d.k}: ${d.n}"></div>`).join('')}</div>
+      <div class="axis"><span>${days[0].k}</span><span>Today</span></div></div>
+      <div class="tools"><input id="q" type="search" placeholder="Search by email" value="${esc(filter || '')}" aria-label="Search by email"></div>
+      <div class="tbl"><table><thead><tr><th>Email</th><th>Signed up</th><th>With</th><th>Last sign-in</th><th>Budget lines</th><th>Last saved</th></tr></thead><tbody>
+      ${list.map(r => `<tr><td>${esc(r.email)}</td><td>${esc(syd(r.created))}</td><td>${String(r.via || '').split(',').filter(Boolean).map(v => `<span class="tag ${v === 'google' ? 'g' : ''}">${esc(v === 'google' ? 'Google' : v === 'email' ? 'Email code' : v)}</span>`).join('')}</td><td>${esc(syd(r.last))}</td><td class="n">${r.lines == null ? '' : r.lines}</td><td>${esc(syd(r.saved))}</td></tr>`).join('') || '<tr><td colspan="6">No sign-ups yet.</td></tr>'}
+      </tbody></table></div>`;
+    const q = document.getElementById('q'); q.oninput = () => { const pos = q.selectionStart; draw(q.value); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(pos, pos); };
+  }
+  csvBtn.onclick = () => {
+    const cell = v => /[",\n]/.test(String(v ?? '')) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v ?? '');
+    const lines = [['email', 'signed_up', 'with', 'last_sign_in', 'budget_lines', 'last_saved'].join(',')].concat(rows.map(r => [r.email, r.created, r.via, r.last, r.lines, r.saved].map(cell).join(',')));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+    a.download = 'easy-budgeting-signups-' + dayKey(Date.now()) + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+  };
+  fetch('/app/api/admin/users', { credentials: 'same-origin' }).then(r => r.json().then(j => ({ s: r.status, j }))).then(({ s, j }) => {
+    if (s === 401) { out.innerHTML = '<div class="msg">Please <a href="/app/">sign in to the app</a> with your admin email first, then come back to this page.</div>'; return; }
+    if (!j.ok) { out.innerHTML = `<div class="msg">${esc(j.error || 'Could not load the list.')}</div>`; return; }
+    rows = j.users; csvBtn.hidden = false; draw('');
+  }).catch(() => { out.innerHTML = '<div class="msg">Could not load the list. Check your connection and try again.</div>'; });
+}
+</script>
+</body>
+</html>

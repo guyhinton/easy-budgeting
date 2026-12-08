@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /app/api/
+Disallow: /app/admin.html
 
 Sitemap: https://easybudgeting.com.au/sitemap.xml

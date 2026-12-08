@@ -12,12 +12,14 @@
 //   GET  /app/api/budget          { budget, savedAt } (budget is null when none is saved yet)
 //   PUT  /app/api/budget          { budget, base }   saves; 409 with the saved copy if another device saved since `base`
 //   POST /app/api/account/delete  deletes the account and its saved budget
+//   GET  /app/api/admin/users     sign-up list, only for emails in ADMIN_EMAILS (page: /app/admin.html)
 //
 // Bindings and settings
 //   KV namespace binding  EB_KV
 //   Assets binding        ASSETS (the app folder, see wrangler.toml)
 //   Secrets               SESSION_SECRET (long random text), RESEND_API_KEY, GOOGLE_CLIENT_SECRET (optional)
-//   Variables             MAIL_FROM (a sender on a domain verified in Resend), GOOGLE_CLIENT_ID (optional)
+//   Variables             MAIL_FROM (a sender on a domain verified in Resend), GOOGLE_CLIENT_ID (optional),
+//                         ADMIN_EMAILS (who may see the sign-up list), NOTIFY_TO (gets an email per new sign-up; default hello@)
 //
 // KV records: user:<email> { uid, email, created, via }, budget:<uid> { budget, savedAt }, code:<email> (10 minutes), rl:<kind>:<key> (guess limits)
 
@@ -51,11 +53,29 @@ async function limited(env, kind, key, max, ttl) {
   await env.EB_KV.put(k, String(n + 1), { expirationTtl: Math.max(60, ttl) });
   return false;
 }
+// User records carry small metadata (uid, created, via, last sign-in) so the admin list can read them all in one KV list call.
+const userMeta = u => ({ u: u.uid, c: u.created, v: u.via.join(','), l: u.last || u.created });
 async function userFor(env, email, via) {
-  const k = 'user:' + email, raw = await env.EB_KV.get(k);
-  if (raw) { const u = JSON.parse(raw); if (!u.via.includes(via)) { u.via.push(via); await env.EB_KV.put(k, JSON.stringify(u)); } return u; }
-  const u = { uid: b64u(crypto.getRandomValues(new Uint8Array(15))), email, created: new Date().toISOString(), via: [via] };
-  await env.EB_KV.put(k, JSON.stringify(u)); return u;
+  const k = 'user:' + email, raw = await env.EB_KV.get(k), now = new Date().toISOString();
+  if (raw) { const u = JSON.parse(raw); if (!u.via.includes(via)) u.via.push(via); u.last = now; await env.EB_KV.put(k, JSON.stringify(u), { metadata: userMeta(u) }); return u; }
+  const u = { uid: b64u(crypto.getRandomValues(new Uint8Array(15))), email, created: now, via: [via], last: now };
+  await env.EB_KV.put(k, JSON.stringify(u), { metadata: userMeta(u) });
+  await notifySignup(env, u).catch(() => {});
+  return u;
+}
+async function notifySignup(env, u) {
+  const to = env.NOTIFY_TO || 'hello@easybudgeting.com.au';
+  if (!env.RESEND_API_KEY || !to) return;
+  const from = env.MAIL_FROM || 'Easy Budgeting <hello@easybudgeting.com.au>';
+  const when = new Date(u.created).toLocaleString('en-AU', { timeZone: 'Australia/Sydney', dateStyle: 'medium', timeStyle: 'short' });
+  const text = `New Easy Budgeting sign-up\n\n${u.email}\nSigned up with: ${u.via.join(', ')}\nWhen: ${when} (Sydney)\n\nSee everyone: https://easybudgeting.com.au/app/admin.html`;
+  await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [to], subject: `New sign-up: ${u.email}`, text }) });
+}
+const isAdmin = (env, s) => !!s && String(env.ADMIN_EMAILS || '').toLowerCase().split(/[\s,]+/).filter(Boolean).includes(s.email);
+async function listAll(env, prefix) {
+  const out = []; let cursor;
+  do { const r = await env.EB_KV.list({ prefix, cursor }); out.push(...r.keys); cursor = r.list_complete ? null : r.cursor; } while (cursor && out.length < 20000);
+  return out;
 }
 
 async function sendCode(env, email, code) {
@@ -123,9 +143,24 @@ async function api(req, env, path) {
   }
 
   const s = await readSession(env, req);
-  if (path === '/me' && m === 'GET') return s ? json({ ok: true, email: s.email }) : json({ ok: false }, 401);
+  if (path === '/me' && m === 'GET') return s ? json({ ok: true, email: s.email, admin: isAdmin(env, s) }) : json({ ok: false }, 401);
   if (path === '/signout' && m === 'POST') return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
   if (!s) return json({ ok: false, error: 'Please sign in again.' }, 401, { 'Set-Cookie': clearCookie });
+
+  if (path === '/admin/users' && m === 'GET') {
+    if (!isAdmin(env, s)) return json({ ok: false, error: 'This page is only for the site owner.' }, 403);
+    const [users, budgets] = await Promise.all([listAll(env, 'user:'), listAll(env, 'budget:')]);
+    const saved = new Map(budgets.map(k => [k.name.slice(7), k.metadata || {}]));
+    const rows = [];
+    for (const k of users) {
+      let md = k.metadata;
+      if (!md || !md.u) { const raw = await env.EB_KV.get(k.name); if (!raw) continue; const u = JSON.parse(raw); md = userMeta(u); }
+      const b = saved.get(md.u);
+      rows.push({ email: k.name.slice(5), created: md.c, via: md.v, last: md.l, saved: b ? (b.s || 'yes') : null, lines: b && b.n != null ? b.n : null });
+    }
+    rows.sort((a, b) => String(b.created).localeCompare(String(a.created)));
+    return json({ ok: true, users: rows });
+  }
 
   if (path === '/budget' && m === 'GET') { const raw = await env.EB_KV.get('budget:' + s.uid); return json(Object.assign({ ok: true, budget: null, savedAt: null }, raw ? JSON.parse(raw) : {})); }
   if (path === '/budget' && m === 'PUT') {
@@ -136,7 +171,7 @@ async function api(req, env, path) {
     const raw = await env.EB_KV.get('budget:' + s.uid), cur = raw ? JSON.parse(raw) : null;
     if (cur && b.base !== undefined && b.base !== cur.savedAt) return json({ ok: false, conflict: true, budget: cur.budget, savedAt: cur.savedAt }, 409);
     const savedAt = new Date().toISOString();
-    await env.EB_KV.put('budget:' + s.uid, JSON.stringify({ budget: b.budget, savedAt }));
+    await env.EB_KV.put('budget:' + s.uid, JSON.stringify({ budget: b.budget, savedAt }), { metadata: { s: savedAt, n: b.budget.lines.length } });
     return json({ ok: true, savedAt });
   }
   if (path === '/account/delete' && m === 'POST') {
