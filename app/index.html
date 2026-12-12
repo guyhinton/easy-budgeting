@@ -151,6 +151,15 @@ body.phone .phsw{padding:4px 2px 6px}
 .bcleg i.ln{height:4px;border-radius:2px;background:var(--inc);vertical-align:3px}
 .bcbox{flex:1;min-height:200px;position:relative}.bcbox svg{position:absolute;inset:0;display:block}
 .note{color:var(--muted);font-size:13px}
+.xmap{border:1px solid var(--line);border-radius:12px;margin:10px 0 4px}
+.xmap>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 12px;font-weight:700;font-size:14px}
+.xmap>summary::-webkit-details-marker{display:none}
+.xmap>summary .ph-caret-down{margin-left:auto;transition:transform .15s}.xmap[open]>summary .ph-caret-down{transform:rotate(180deg)}
+.xmap .xm{padding:0 12px 10px;max-height:min(46vh,380px);overflow:auto}
+.xmap h4{margin:8px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.xmap table{width:100%;border-collapse:collapse;font-size:13.5px}.xmap td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top}
+.xmap td.a{text-align:right;white-space:nowrap;padding:5px 10px;font-variant-numeric:tabular-nums}.xmap td.t{color:var(--muted);width:46%}
+.xmap p{margin:6px 0;font-size:13.5px}
 .dlgb{position:fixed;inset:0;background:rgba(30,10,10,.45);z-index:60;display:grid;place-items:center;padding:14px}
 .dlg{background:var(--card);border-radius:18px;width:min(560px,100%);max-height:calc(100vh - 28px);overflow:auto;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .dlg h3{margin:0 0 6px;font-size:21px;display:flex;align-items:center;gap:10px}
@@ -524,6 +533,7 @@ function connectSheet() {
   const P = espExport(), C = calc(), N = Math.min(12, B.months), inc = sumR(C.inc, 0, N) * 12 / N, out = sumR(C.exp, 0, N) * 12 / N;
   dlg(`<h3><i class="ph ph-arrow-square-out" style="color:var(--brand)"></i>Send your budget to ${pl.name}?</h3>
     <p>The planner asked for ${B.name ? '<b>' + esc(B.name) + '</b>' : 'your budget'}: ${P.lines.length} rows, about ${dollars(inc)} a year coming in and ${dollars(out)} a year going out. ${pl.use}</p>
+    ${planMapHtml(app, P)}
     <p class="note">Your budget here stays as it is. The planner gets a copy once, through a link that works for 10 minutes.</p>
     <div class="dfoot"><button class="btn ghost" type="button" id="x-no">Cancel</button><button class="btn" type="button" id="x-go">Send to the planner</button></div>`, box => {
     box.querySelector('#x-no').onclick = () => back('cancelled');
@@ -534,6 +544,43 @@ function connectSheet() {
       try { sessionStorage.removeItem('eb.connect'); } catch (e2) { } location.href = r.url;
     };
   });
+}
+// What goes where in the planner, and what is left out (shown under a chevron on the send screen). Mirrors how each planner reads the payload.
+function planMap(app, P) {
+  const go = [], skip = [], L = P.lines;
+  if (app === 'erp') {
+    let all = 0, low = 0;
+    L.forEach(l => {
+      if (l.type === 'inc') skip.push([l, 'Income, not used for spending']);
+      else if (l.oneoff) skip.push([l, 'One-off, so not part of yearly spending']);
+      else if (l.tag === 'savings') skip.push([l, 'Savings, not spending']);
+      else { all += l.yearly; const out = l.tag === 'housing.mortgage' || l.tag === 'fees'; if (!out) low += l.yearly;
+        go.push([l, out ? 'Yearly spending (left out of the lower figure)' : 'Yearly spending']); }
+    });
+    return { go, skip, top: `<p>Yearly spending: <b>${dollars(all)}</b>. The planner also offers a lower figure without the mortgage and school fees, which usually stop before retirement: <b>${dollars(low)}</b>.</p>` };
+  }
+  const sal = { 'parent1.salary': 1, 'parent2.salary': 2 }, hasMort = L.some(l => l.tag === 'housing.mortgage' && !l.oneoff);
+  let inc = 0, ex = 0;
+  L.forEach(l => {
+    const t = l.tag;
+    if (sal[t]) go.push(l.gross === false ? [l, `Parent ${sal[t]}'s take-home pay, on the board`] : [l, `Parent ${sal[t]}'s salary (before tax)`, l.salaryYear]);
+    else if (t === 'income.line') { if (l.yearly > 0 && inc++ < 6) go.push([l, l.oneoff ? 'One-off income line' : 'Income line on the board']); else skip.push([l, l.yearly > 0 ? 'No room: the board holds 6 income lines' : 'Nothing in it']); }
+    else if (t === 'expense.line') { if (l.yearly > 0 && ex++ < 8) go.push([l, l.oneoff ? 'One-off expense line' : 'Expense line on the board']); else skip.push([l, l.yearly > 0 ? 'No room: the board holds 8 expense lines' : 'Nothing in it']); }
+    else if (t === 'fees') skip.push([l, 'The planner works out fees from each child\'s school']);
+    else if (t === 'savings') skip.push([l, 'The planner saves any money left over itself']);
+    else if (l.oneoff) skip.push([l, 'One-off, so not part of monthly costs']);
+    else if (t === 'housing.mortgage') skip.push([l, 'Shown as a check. Enter the loan balance and rate and the planner works out repayments']);
+    else if (t === 'housing.rent') { if (hasMort) skip.push([l, 'Not used when there is a mortgage']); else go.push([l, 'Rent (housing, a month)']); }
+    else if (t === 'living') go.push([l, 'Living costs (a month)']);
+    else go.push([l, 'Other spending (a month)']);
+  });
+  return { go, skip, top: '' };
+}
+function planMapHtml(app, P) {
+  const M = planMap(app, P), row = ([l, t, v]) => `<tr><td>${esc(l.name)}</td><td class="a">${dollars(v ?? l.yearly)}${l.oneoff ? '' : '/yr'}</td><td class="t">${esc(t)}</td></tr>`;
+  return `<details class="xmap"><summary><i class="ph ph-list-magnifying-glass"></i><span>See where each row goes${M.skip.length ? ` <span class="note">(${M.skip.length} not taken across)</span>` : ''}</span><i class="ph ph-caret-down"></i></summary><div class="xm">${M.top}
+    ${M.skip.length ? `<h4>Not taken across</h4><table class="xs">${M.skip.map(row).join('')}</table>` : '<p>Every row is taken across.</p>'}
+    ${M.go.length ? `<h4>Taken across</h4><table>${M.go.map(row).join('')}</table>` : ''}</div></details>`;
 }
 const connectPending = () => { try { return !!sessionStorage.getItem('eb.connect'); } catch (e) { return false; } };
 async function joinSheet() {
