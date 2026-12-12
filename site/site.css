@@ -9,6 +9,9 @@ a{color:var(--brand-d)}
 img,svg{max-width:100%}
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
 .nav{display:flex;align-items:center;gap:14px;padding-block:14px}
+/* Header stays at the top while scrolling (like frozen panes). Full-width background without horizontal overflow. */
+header.nav{position:sticky;top:0;z-index:40;background:var(--bg);box-shadow:0 0 0 100vmax var(--bg),0 1px 0 100vmax var(--line);clip-path:inset(0 -100vmax -1px)}
+html{scroll-padding-top:84px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;color:var(--ink);text-decoration:none;margin-right:auto;white-space:nowrap}
 .brand svg{width:34px;height:34px;flex:none}
 .nav a.l{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
@@ -133,4 +136,4 @@ a.step.tool{text-decoration:none;color:var(--ink);display:block}a.step.tool:hove
   section{padding:42px 0}
 }
 @media (max-width:420px){.board{font-size:13px}.board th,.board td{padding:7px 6px}.ctas .btn{width:100%}}
-@media print{.nav .btn,.ctas,.band-cta{display:none}}
+@media print{.nav .btn,.ctas,.band-cta{display:none}header.nav{position:static;box-shadow:none}}
