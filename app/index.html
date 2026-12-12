@@ -488,8 +488,13 @@ function partnerSheet() {
   };
   dlg('', draw);
 }
-// ── Easy School Fees Planner import: the planner sends people here with ?connect=esp&state=…&return=…; they agree, and go back with a one-time code.
-const ESP_RET = u => { try { const x = new URL(u); return x.protocol === 'https:' && /(^|\.)easyschoolfeesplanner\.com\.au$/.test(x.hostname) || /^http:\/\/localhost(:\d+)?$/.test(x.origin) ? x : null; } catch (e) { return null; } };
+// ── Planner import: Easy School Fees Planner (?connect=esp) or Easy Retirement Planner (?connect=erp) sends people here with &state=…&return=…;
+// they agree, and go back with a one-time code. The return address must belong to the planner named in connect.
+const PLANNER = {
+  esp: { name: 'Easy School Fees Planner', host: /(^|\.)easyschoolfeesplanner\.com\.au$/, use: 'It will copy them into your new plan.' },
+  erp: { name: 'Easy Retirement Planner', host: /(^|\.)easyretirementplanner\.com\.au$/, use: 'It will use your yearly spending to set your spending in retirement.' },
+};
+const PLAN_RET = (app, u) => { const p = PLANNER[app]; if (!p) return null; try { const x = new URL(u); return x.protocol === 'https:' && p.host.test(x.hostname) || /^http:\/\/localhost(:\d+)?$/.test(x.origin) ? x : null; } catch (e) { return null; } };
 function espExport() {
   const C = calc(), N = Math.min(12, B.months), ym = i => { const c = cal(Math.max(0, i)); return c.y + '-' + String(c.m).padStart(2, '0'); };
   const lines = B.lines.map(l => {
@@ -504,11 +509,11 @@ function espExport() {
 }
 function connectSheet() {
   let c = null; try { c = JSON.parse(sessionStorage.getItem('eb.connect') || 'null'); } catch (e) { }
-  const ret = c && ESP_RET(c.ret); if (!ret) { try { sessionStorage.removeItem('eb.connect'); } catch (e) { } return; }
+  const app = c && PLANNER[c.app] ? c.app : 'esp', pl = PLANNER[app], ret = c && PLAN_RET(app, c.ret); if (!ret) { try { sessionStorage.removeItem('eb.connect'); } catch (e) { } return; }
   const back = err => { try { sessionStorage.removeItem('eb.connect'); } catch (e) { } const u = new URL(ret.href); u.searchParams.set('eb_error', err); if (c.state) u.searchParams.set('state', c.state); location.href = u.href; };
   const has = B && B.lines.length;
   if (!has) {
-    dlg(`<h3><i class="ph ph-arrow-square-out" style="color:var(--brand)"></i>Bring your budget to Easy School Fees Planner</h3>
+    dlg(`<h3><i class="ph ph-arrow-square-out" style="color:var(--brand)"></i>Bring your budget to ${pl.name}</h3>
       <p>There's no budget on this ${API && !acct.email ? 'device yet. If you saved one to your account, sign in to bring it back.' : 'account yet. Build one first, then come back from the planner.'}</p>
       <div class="dfoot"><button class="btn ghost" type="button" id="x-no">Back to the planner</button>${API && !acct.email ? '<button class="btn" type="button" id="x-in">Sign in</button>' : ''}</div>`, box => {
       box.querySelector('#x-no').onclick = () => back('none');
@@ -517,14 +522,14 @@ function connectSheet() {
     return;
   }
   const P = espExport(), C = calc(), N = Math.min(12, B.months), inc = sumR(C.inc, 0, N) * 12 / N, out = sumR(C.exp, 0, N) * 12 / N;
-  dlg(`<h3><i class="ph ph-arrow-square-out" style="color:var(--brand)"></i>Send your budget to Easy School Fees Planner?</h3>
-    <p>The planner asked for ${B.name ? '<b>' + esc(B.name) + '</b>' : 'your budget'}: ${P.lines.length} rows, about ${dollars(inc)} a year coming in and ${dollars(out)} a year going out. It will copy them into your new plan.</p>
+  dlg(`<h3><i class="ph ph-arrow-square-out" style="color:var(--brand)"></i>Send your budget to ${pl.name}?</h3>
+    <p>The planner asked for ${B.name ? '<b>' + esc(B.name) + '</b>' : 'your budget'}: ${P.lines.length} rows, about ${dollars(inc)} a year coming in and ${dollars(out)} a year going out. ${pl.use}</p>
     <p class="note">Your budget here stays as it is. The planner gets a copy once, through a link that works for 10 minutes.</p>
     <div class="dfoot"><button class="btn ghost" type="button" id="x-no">Cancel</button><button class="btn" type="button" id="x-go">Send to the planner</button></div>`, box => {
     box.querySelector('#x-no').onclick = () => back('cancelled');
     box.querySelector('#x-go').onclick = async e => {
       e.target.disabled = true; e.target.textContent = 'Sending…';
-      const r = await call('POST', '/export/code', { payload: P, ret: ret.href, state: c.state || '' });
+      const r = await call('POST', '/export/code', { payload: P, ret: ret.href, state: c.state || '', app });
       if (!r.ok) { e.target.disabled = false; e.target.textContent = 'Send to the planner'; toast(r.error || 'Could not send. Please try again.'); return; }
       try { sessionStorage.removeItem('eb.connect'); } catch (e2) { } location.href = r.url;
     };
@@ -1244,7 +1249,7 @@ B = load();
 if (B) render(); else { emptyState(); wizard(true); }
 { const q = new URLSearchParams(location.search); if (q.has('install') || q.has('share')) { try { history.replaceState(null, '', location.pathname); } catch (e) { } setTimeout(() => q.has('install') ? installSheet() : shareSheet(), 400); } }
 if (API) {
-  { const q = new URLSearchParams(location.search); if (q.get('connect') === 'esp' && ESP_RET(q.get('return') || '')) { try { sessionStorage.setItem('eb.connect', JSON.stringify({ ret: q.get('return'), state: (q.get('state') || '').slice(0, 100) })); } catch (e) { } try { history.replaceState(null, '', location.pathname); } catch (e) { } } }
+  { const q = new URLSearchParams(location.search); const app = q.get('connect'); if (PLAN_RET(app, q.get('return') || '')) { try { sessionStorage.setItem('eb.connect', JSON.stringify({ app, ret: q.get('return'), state: (q.get('state') || '').slice(0, 100) })); } catch (e) { } try { history.replaceState(null, '', location.pathname); } catch (e) { } } }
   const jn = new URLSearchParams(location.search).get('join');
   if (jn) { setLS('eb.join', jn.replace(/[^A-Za-z0-9_-]/g, '')); try { history.replaceState(null, '', location.pathname); } catch (e) { } }
   const sp = new URLSearchParams(location.search).get('signin');
