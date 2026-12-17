@@ -22,12 +22,14 @@ import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so 
 //   GET  /app/api/export/redeem?code=  the planner that asked fetches the budget summary once (CORS only for that planner's origins)
 //   POST /app/api/hit             one-a-day new/returning device count (no IDs)
 //   GET  /app/api/admin/stats     daily device counts, owner only
+//   GET  /app/api/metrics?key=    daily numbers for an outside dashboard (saved budgets, sign-ups, visitors); needs STATS_KEY. &format=csv for one CSV row
 //   GET  /app/api/admin/users     sign-up list, only for emails in ADMIN_EMAILS (page: /app/admin, served only to them)
 //
 // Bindings and settings
 //   KV namespace binding  EB_KV
 //   Assets binding        ASSETS (the app folder, see wrangler.toml)
-//   Secrets               SESSION_SECRET (long random text), RESEND_API_KEY, GOOGLE_CLIENT_SECRET (optional)
+//   Secrets               SESSION_SECRET (long random text), RESEND_API_KEY, GOOGLE_CLIENT_SECRET (optional),
+//                         STATS_KEY (optional: switches on /app/api/metrics for an outside dashboard)
 //   Variables             MAIL_FROM (a sender on a domain verified in Resend), GOOGLE_CLIENT_ID (optional),
 //                         ESP_ORIGINS, ERP_ORIGINS (optional extra planner origins for testing, e.g. https://x.workers.dev)
 //                         ADMIN_EMAILS (who may see the sign-up list), NOTIFY_TO (gets an email per new sign-up; default hello@)
@@ -238,6 +240,38 @@ async function api(req, env, path) {
     await env.EB_KV.put(key, JSON.stringify(cur), { expirationTtl: 60 * 60 * 24 * 800 });
     return json({ ok: true });
   }
+  // Numbers for an outside dashboard (see tools/dashboard). Off, and a plain not-found, unless STATS_KEY is set and matches.
+  if (path === '/metrics' && m === 'GET') {
+    const url = new URL(req.url), key = url.searchParams.get('key') || '';
+    if (!env.STATS_KEY || !key || !same(key, env.STATS_KEY)) return json({ ok: false, error: 'Not found.' }, 404);
+    const [users, budgets] = await Promise.all([listAll(env, 'user:'), listAll(env, 'budget:')]);
+    const day = d => d ? new Date(d).toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }) : '';
+    const today = day(new Date()), yesterday = day(Date.now() - 86400000), weekAgo = Date.now() - 7 * 86400000;
+    const savedAt = budgets.map(k => (k.metadata && k.metadata.s) || '');
+    const created = users.map(k => (k.metadata && k.metadata.c) || '');
+    const stat = async d => JSON.parse(await env.EB_KV.get('stat:' + d) || '{"n":0,"r":0,"app":0}');
+    const [vt, vy] = await Promise.all([stat(today), stat(yesterday)]);
+    const out = {
+      date: today,
+      at: new Date().toISOString(),
+      saved_budgets: budgets.length,
+      budgets_saved_today: savedAt.filter(s => day(s) === today).length,
+      budgets_saved_7d: savedAt.filter(s => s && Date.parse(s) >= weekAgo).length,
+      users: users.length,
+      signups_today: created.filter(c => day(c) === today).length,
+      signups_7d: created.filter(c => c && Date.parse(c) >= weekAgo).length,
+      visitors_today: (vt.n || 0) + (vt.r || 0),
+      visitors_yesterday: (vy.n || 0) + (vy.r || 0),
+      new_visitors_yesterday: vy.n || 0,
+      app_visitors_yesterday: vy.app || 0
+    };
+    if (url.searchParams.get('format') === 'csv') {
+      const cols = Object.keys(out), head = url.searchParams.get('header') !== '0';
+      return new Response((head ? cols.join(',') + '\n' : '') + cols.map(c => out[c]).join(',') + '\n', { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+    }
+    return json(Object.assign({ ok: true }, out), 200, { 'X-Robots-Tag': 'noindex' });
+  }
+
   const s = await readSession(env, req);
   if (path === '/me' && m === 'GET') { if (!s) return json({ ok: false }, 401); const bo = await budgetOwner(env, s); return json({ ok: true, email: s.email, admin: isAdmin(env, s), share: shareInfo(bo.u) }); }
   if (path === '/signout' && m === 'POST') return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });

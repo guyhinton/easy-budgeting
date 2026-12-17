@@ -44,8 +44,9 @@ jobs:
           SESSION_SECRET: ${{ secrets.EB_SESSION_SECRET }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          STATS_KEY: ${{ secrets.STATS_KEY }}
         run: |
-          for n in SESSION_SECRET RESEND_API_KEY GOOGLE_CLIENT_SECRET; do
+          for n in SESSION_SECRET RESEND_API_KEY GOOGLE_CLIENT_SECRET STATS_KEY; do
             v="${!n}"
             if [ -n "$v" ]; then printf '%s' "$v" | npx --yes wrangler@4 secret put "$n" --name easy-budgeting; fi
           done
