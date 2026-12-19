@@ -22,12 +22,15 @@ import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so 
 //   GET  /app/api/export/redeem?code=  the planner that asked fetches the budget summary once (CORS only for that planner's origins)
 //   POST /app/api/hit             one-a-day new/returning device count (no IDs)
 //   GET  /app/api/admin/stats     daily device counts, owner only
+//   GET  /app/api/admin/summary   sign-up, budget and visitor counts for an outside monitor (Authorization: Bearer <stats token>)
+//   GET  /app/api/metrics?key=    the same numbers flat, &format=csv for one CSV row (stats token as key or Bearer)
 //   GET  /app/api/admin/users     sign-up list, only for emails in ADMIN_EMAILS (page: /app/admin, served only to them)
 //
 // Bindings and settings
 //   KV namespace binding  EB_KV
 //   Assets binding        ASSETS (the app folder, see wrangler.toml)
-//   Secrets               SESSION_SECRET (long random text), RESEND_API_KEY, GOOGLE_CLIENT_SECRET (optional)
+//   Secrets               SESSION_SECRET (long random text), RESEND_API_KEY, GOOGLE_CLIENT_SECRET (optional),
+//                         STATS_TOKEN (or STATS_KEY etc., see STATS_TOKEN_NAMES): switches on the monitor/dashboard numbers
 //   Variables             MAIL_FROM (a sender on a domain verified in Resend), GOOGLE_CLIENT_ID (optional),
 //                         ESP_ORIGINS, ERP_ORIGINS (optional extra planner origins for testing, e.g. https://x.workers.dev)
 //                         ADMIN_EMAILS (who may see the sign-up list), NOTIFY_TO (gets an email per new sign-up; default hello@)
@@ -141,6 +144,25 @@ async function sendCode(env, email, code) {
   return r.ok;
 }
 
+// ── Stats for outside monitors. Days are Sydney days; "last 7/30" are rolling windows ending now.
+const STATS_TOKEN_NAMES = ['STATS_TOKEN', 'STATS_KEY', 'ADMIN_TOKEN', 'MONITOR_TOKEN', 'SUMMARY_TOKEN', 'ADMIN_API_TOKEN'];
+function statsTokens(env) { return STATS_TOKEN_NAMES.map(n => env[n]).filter(v => typeof v === 'string' && v.trim().length >= 8).map(v => v.trim()); }
+async function collectStats(env) {
+  const [users, budgets] = await Promise.all([listAll(env, 'user:'), listAll(env, 'budget:')]);
+  const day = d => d ? new Date(d).toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }) : '';
+  const now = Date.now(), today = day(now), yesterday = day(now - 86400000);
+  const since = (list, days) => list.filter(t => t && Date.parse(t) >= now - days * 86400000).length;
+  const created = users.map(k => (k.metadata && k.metadata.c) || ''), saved = budgets.map(k => (k.metadata && k.metadata.s) || '');
+  const stat = async d => JSON.parse(await env.EB_KV.get('stat:' + d) || '{"n":0,"r":0,"app":0}');
+  const [vt, vy] = await Promise.all([stat(today), stat(yesterday)]);
+  return {
+    date: today, at: new Date(now).toISOString(),
+    signups: { total: users.length, today: created.filter(c => day(c) === today).length, last7: since(created, 7), last30: since(created, 30) },
+    budgets: { total: budgets.length, savedToday: saved.filter(t => day(t) === today).length, saved7: since(saved, 7) },
+    visitorsToday: (vt.n || 0) + (vt.r || 0), visitorsYesterday: (vy.n || 0) + (vy.r || 0), newVisitorsYesterday: vy.n || 0, appVisitorsYesterday: vy.app || 0
+  };
+}
+
 async function api(req, env, path) {
   const m = req.method;
   if (m !== 'GET' && req.headers.get('X-EB') !== '1') return json({ ok: false, error: 'Missing header.' }, 400);
@@ -238,6 +260,27 @@ async function api(req, env, path) {
     await env.EB_KV.put(key, JSON.stringify(cur), { expirationTtl: 60 * 60 * 24 * 800 });
     return json({ ok: true });
   }
+  // Numbers for outside monitors and dashboards (see tools/dashboard). Counts only: no emails, no budget contents.
+  //   GET /app/api/admin/summary  Authorization: Bearer <stats token>  → { ok, signups:{total,today,last7,last30}, budgets:{…}, visitorsToday }
+  //   GET /app/api/metrics?key=<stats token>[&format=csv]               → flat numbers (CSV for spreadsheets)
+  // The token is a Worker secret (any of STATS_TOKEN_NAMES). Secrets survive deploys, so the token never needs to change.
+  if ((path === '/admin/summary' || path === '/metrics') && m === 'GET') {
+    const url = new URL(req.url), auth = req.headers.get('Authorization') || '';
+    const given = auth.startsWith('Bearer ') ? auth.slice(7).trim() : (path === '/metrics' ? url.searchParams.get('key') || '' : '');
+    const ok = given && statsTokens(env).some(t => same(given, t));
+    if (!ok) return path === '/metrics' ? json({ ok: false, error: 'Not found.' }, 404) : (statsTokens(env).length ? json({ ok: false, error: 'Token rejected.' }, 401) : json({ ok: false, error: 'No stats token is set on this Worker.' }, 503));
+    const st = await collectStats(env);
+    if (path === '/admin/summary') return json({ ok: true, signups: st.signups, budgets: st.budgets, visitorsToday: st.visitorsToday, visitorsYesterday: st.visitorsYesterday, date: st.date, at: st.at }, 200, { 'X-Robots-Tag': 'noindex' });
+    const out = { date: st.date, at: st.at, saved_budgets: st.budgets.total, budgets_saved_today: st.budgets.savedToday, budgets_saved_7d: st.budgets.saved7,
+      users: st.signups.total, signups_today: st.signups.today, signups_7d: st.signups.last7, signups_30d: st.signups.last30,
+      visitors_today: st.visitorsToday, visitors_yesterday: st.visitorsYesterday, new_visitors_yesterday: st.newVisitorsYesterday, app_visitors_yesterday: st.appVisitorsYesterday };
+    if (url.searchParams.get('format') === 'csv') {
+      const cols = Object.keys(out), head = url.searchParams.get('header') !== '0';
+      return new Response((head ? cols.join(',') + '\n' : '') + cols.map(c => out[c]).join(',') + '\n', { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+    }
+    return json(Object.assign({ ok: true }, out), 200, { 'X-Robots-Tag': 'noindex' });
+  }
+
   const s = await readSession(env, req);
   if (path === '/me' && m === 'GET') { if (!s) return json({ ok: false }, 401); const bo = await budgetOwner(env, s); return json({ ok: true, email: s.email, admin: isAdmin(env, s), share: shareInfo(bo.u) }); }
   if (path === '/signout' && m === 'POST') return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
