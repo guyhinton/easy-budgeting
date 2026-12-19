@@ -1,5 +1,5 @@
 // Easy Budgeting daily numbers, kept in a Google Sheet that has nothing to do with the app's own servers.
-// Paste this into Extensions > Apps Script of a new Google Sheet, put your STATS_KEY below, then run setup() once.
+// Paste this into Extensions > Apps Script of a new Google Sheet, put your STATS_TOKEN below, then run setup() once.
 // Every morning it asks easybudgeting.com.au for the day's numbers, adds a row to "Daily" and updates the charts on "Dashboard".
 // If the site cannot be reached it emails you, so it doubles as an uptime check.
 
@@ -41,7 +41,7 @@ function logDaily() {
   let d;
   try {
     const r = UrlFetchApp.fetch(URL_ + encodeURIComponent(KEY), { muteHttpExceptions: true });
-    if (r.getResponseCode() !== 200) throw new Error('The site answered ' + r.getResponseCode() + (r.getResponseCode() === 404 ? ' (check the key matches STATS_KEY)' : ''));
+    if (r.getResponseCode() !== 200) throw new Error('The site answered ' + r.getResponseCode() + (r.getResponseCode() === 404 ? ' (check the key matches STATS_TOKEN)' : ''));
     d = JSON.parse(r.getContentText());
   } catch (e) {
     MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Easy Budgeting dashboard: could not get today\'s numbers', String(e && e.message || e) + '\n\n' + SpreadsheetApp.getActive().getUrl());

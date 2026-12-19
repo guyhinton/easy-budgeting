@@ -3,6 +3,8 @@ name = "easy-budgeting"
 main = "worker/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
+# Keep any variables added in the Cloudflare dashboard when GitHub deploys (otherwise each deploy would remove them).
+keep_vars = true
 
 # The whole domain runs through this Worker: / is the landing page (site/), /app/ is the app. www redirects to the bare domain.
 routes = [
