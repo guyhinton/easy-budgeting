@@ -84,7 +84,8 @@ table.bd{border-collapse:separate;border-spacing:0;width:100%;font-variant-numer
 .bd thead .rl{z-index:3}
 .bd .tot{font-weight:700;border-left:1px solid var(--line)}
 .sec th{color:#fff;text-align:left;font-weight:800;font-size:14px;padding:6px 12px}
-.sec.inc th{background:var(--inc-band)}.sec.exp th{background:var(--exp-band)}
+.sec.inc th,.sec.inc td{background:var(--inc-band)}.sec.exp th,.sec.exp td{background:var(--exp-band)}
+.empty .rl{white-space:normal;font-weight:500;color:var(--muted);line-height:1.3}
 .ln.inc td,.ln.inc .rl{background:var(--inc-soft)}.ln.exp td,.ln.exp .rl{background:var(--exp-soft)}
 .ln td{cursor:pointer}.ln td:hover{filter:brightness(.96)}
 .ln td.ov{background-image:linear-gradient(225deg,var(--brand) 0 6px,transparent 6px);font-style:italic}
@@ -128,7 +129,7 @@ body.phone .bnm{margin:0 2px 6px}body.phone .bnm input{font-size:17px;padding:2p
 .sub th,.sub td{font-weight:700;background:var(--card)}
 .empty td{color:var(--muted);text-align:left;font-size:14px}
 tfoot th,tfoot td{background:var(--soft);font-weight:700}
-tfoot .rl{background:var(--soft)}
+.bd tfoot .rl{background:var(--soft)}
 tfoot .net th,tfoot .net td{font-size:15px;border-top:2px solid var(--brand)}
 .pos{color:var(--inc)}.neg{color:var(--exp)}
 td.flag{background:var(--warn)!important}
@@ -256,6 +257,27 @@ body.phone .bd thead .rl,body.phone tfoot .rl{white-space:normal;line-height:1.2
 body.phone .dfoot{flex-wrap:nowrap;gap:8px}body.phone .dfoot .btn{padding:0 12px;font-size:15px;flex:1 1 auto}
 body.land .bd .rl{min-width:170px;max-width:200px}body.land .lab .nm{-webkit-line-clamp:2}
 body.phone .fld input,body.phone .fld select{min-height:48px}
+/* Phone polish: steadier touch, no accidental zoom, columns that settle cleanly */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body.phone{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body.phone button,body.phone select,body.phone .bd td,body.phone a{touch-action:manipulation}
+body.phone .bbar,body.phone .bd,body.phone .pill,body.phone .vsw,body.phone .tbtn,body.phone .chip{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.phone .bd .cin{font-size:16px;-webkit-user-select:text;user-select:text}
+body.phone .ph-board .scroll{scroll-snap-type:x proximity;scroll-padding-left:var(--rlw,132px)}
+body.phone .bd thead th:not(.rl){scroll-snap-align:start}
+body.phone .bd .rl{width:var(--rlw,132px);min-width:var(--rlw,132px);max-width:var(--rlw,132px)}
+body.phone .bd td:active{filter:brightness(.93)}
+body.phone .tbtn:active,body.phone .pill:active,body.phone .chip:active,body.phone .vsw button:active{transform:scale(.97)}
+.phtop{display:flex;align-items:center;gap:8px;margin:0 0 6px}.phtop .bnm{flex:1;margin:0 0 0 2px}
+.phtop .vsw button{min-height:34px;padding:0 10px;font-size:13px}
+body.phone:not(.land) .sum{gap:6px;margin-bottom:6px}
+body.phone:not(.land) .kp{padding:6px 10px;border-radius:12px}
+body.phone:not(.land) .kp span{font-size:12px;line-height:1.3}
+body.phone:not(.land) .kp b{font-size:clamp(16px,4.6vw,20px)}
+@media(max-width:430px){body.phone:not(.land) .brand>div{display:none}body.phone:not(.land) #view{max-width:none}}
+body.land{--rlw:180px}
+#vslot:empty{display:none}body.land .hide-s{display:none}body.land #vslot .vsw button{min-height:34px;padding:0 10px;font-size:13px}
+body.land .bd thead .rl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -265,6 +287,7 @@ body.phone .fld input,body.phone .fld select{min-height:48px}
     <div>Easy Budgeting<small>Free household budget board</small></div>
   </a>
   <select class="tbtn" id="view" aria-label="Columns"></select>
+  <span id="vslot"></span>
   <button class="tbtn addh" data-nav="inc" aria-label="Add income"><i class="ph ph-plus-circle" style="color:var(--inc)"></i>Income</button>
   <button class="tbtn addh" data-nav="exp" aria-label="Add expense"><i class="ph ph-plus-circle" style="color:var(--exp)"></i>Expense</button>
   <button class="tbtn" id="acct" aria-label="Account and saving" title="Account and saving"><i class="ph ph-cloud-slash"></i><span class="hide-s" id="acct-t">Sign in</span></button>
@@ -788,8 +811,8 @@ function render() {
   };
   const section = (type, title, tot) => {
     const ls = B.lines.filter(l => l.type === type);
-    return `<tr class="sec ${type}"><th class="rl" colspan="${ncol}">${title}</th></tr>` +
-      (ls.length ? ls.map(row).join('') : `<tr class="empty"><td colspan="${ncol}">${isPhone() ? `Tap ${type === 'inc' ? 'Income' : 'Expense'} ${isLand() ? 'at the top' : 'below'} to add a row.` : `Tap ${type === 'inc' ? 'a green income' : 'a red expense'} pill above to add a row.`}</td></tr>`) +
+    return `<tr class="sec ${type}"><th class="rl" scope="rowgroup">${title}</th><td colspan="${ncol - 1}"></td></tr>` +
+      (ls.length ? ls.map(row).join('') : `<tr class="empty"><th class="rl">${isPhone() ? `Tap ${type === 'inc' ? 'Income' : 'Expense'} ${isLand() ? 'at the top' : 'below'} to add a row.` : `Tap ${type === 'inc' ? 'a green income' : 'a red expense'} pill above to add a row.`}</th><td colspan="${ncol - 1}"></td></tr>`) +
       `<tr class="sub"><th class="rl">Total ${type === 'inc' ? 'income' : 'expenses'}</th>${K.list.map(c => `<td>${money(sumR(tot, c.s, c.e), cmp)}</td>`).join('')}<td class="tot">${money(sumR(tot, 0, B.months), cmp)}</td></tr>`;
   };
   const cell = (v, cls) => `<td class="${cls || ''}">${v}</td>`;
@@ -832,7 +855,8 @@ function render() {
   const old = $('#bscroll'), pos = old ? [old.scrollLeft, old.scrollTop] : null;
   const vsw = `<div class="vsw" role="group" aria-label="Show the budget as"><button type="button" data-act="board" class="${showChart ? '' : 'on'}" aria-pressed="${!showChart}"><i class="ph ph-table"></i>Board</button><button type="button" data-act="chart" class="${showChart ? 'on' : ''}" aria-pressed="${showChart}"><i class="ph ph-chart-bar"></i>Chart</button></div>`;
   const body = showChart ? `<div class="bchart" id="bchart"><div class="bcsum" id="bcsum"></div><div class="bcleg">${CHART_SERIES.map(s => `<span><i style="background:${s.c}"></i>${s.n}</span>`).join('')}<span><i class="ln"></i>Income</span></div><div class="bcbox" id="bcbox"></div></div>` : table;
-  if (PH) $('#app').innerHTML = `${ptitle}${LAND ? '' : nameHtml + sumHtml + guideHtml()}${hint}<div class="phsw">${vsw}</div><section class="bwrap ph-board" aria-label="Budget board">${body}</section>`;
+  $('#vslot').innerHTML = PH && LAND ? vsw : '';
+  if (PH) $('#app').innerHTML = `${ptitle}${LAND ? hint : `<div class="phtop">${nameHtml}${vsw}</div>${sumHtml}${guideHtml()}${hint}`}<section class="bwrap ph-board" aria-label="Budget board">${body}</section>`;
   else $('#app').innerHTML = `${ptitle}${nameHtml}${sumHtml}${guideHtml()}
   <section class="panel" aria-label="Add rows">
     <div class="ph2"><h2>Add rows</h2><div class="tabs" role="tablist"><button class="inc${trayTab === 'inc' ? ' on' : ''}" data-tab="inc" role="tab" aria-selected="${trayTab === 'inc'}">Income</button><button class="exp${trayTab === 'exp' ? ' on' : ''}" data-tab="exp" role="tab" aria-selected="${trayTab === 'exp'}">Expenses</button></div><button class="tbtn" data-act="tray" aria-expanded="${trayOpen}">${trayOpen ? 'Hide' : 'Show'}</button></div>
@@ -850,6 +874,7 @@ function render() {
   </section>
   <p class="note">Your budget is kept in this browser, and in your account when you sign in. Take-home pay is an estimate for Australian residents (2026-27 rates) and is general information, not advice.</p>`;
   const nb = $('#bscroll'); if (nb && pos) { nb.scrollLeft = pos[0]; nb.scrollTop = pos[1]; }
+  if (nb && PH) { const rl = nb.querySelector('thead .rl'); if (rl) nb.style.scrollPaddingLeft = rl.offsetWidth + 'px'; }
   if (showChart) drawChart(C, K);
   stickSum();
   const bn = $('#bname');
