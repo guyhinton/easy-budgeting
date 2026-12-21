@@ -13,6 +13,7 @@ import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so 
 //   GET  /app/api/budget          { budget, savedAt } (budget is null when none is saved yet)
 //   PUT  /app/api/budget          { budget, base }   saves; 409 with the saved copy if another device saved since `base`
 //   POST /app/api/account/delete  deletes the account and its saved budget (and unlinks any partner)
+//   GET  /app/api/rate          average new owner-occupier variable home loan rate (RBA F6 FLRHOFVA, checked daily, KV rate:oo)
 //   GET  /app/api/market?st=     latest housing market headlines (Google News RSS, cached 6h in KV mkt:<state>) for First Home's When to buy page
 //   GET  /app/api/geo?q=         an address's latitude/longitude (Nominatim, cached in KV geo:<hash>), for the First Home map
 //   GET  /app/api/listing?url=    signed in: address, price guide and next inspection read from a realestate.com.au/Domain listing (when the site allows)
@@ -216,6 +217,30 @@ async function api(req, env, path) {
     const rec = { items: items.slice(0, 8), fetched: new Date().toISOString() };
     if (rec.items.length) await env.EB_KV.put(key, JSON.stringify(rec), { expirationTtl: 6 * 3600 });
     return json(Object.assign({ ok: true }, rec), 200, { 'Cache-Control': 'public, max-age=1800' });
+  }
+  // The average rate on new owner-occupier variable home loans, from the Reserve Bank's F6 table (series FLRHOFVA), for First Home's default rate.
+  // The RBA publishes it monthly; we check once a day and keep the last good figure in case the RBA site is down.
+  if (m === 'GET' && path === '/rate') {
+    const hit = await env.EB_KV.get('rate:oo');
+    if (hit) return json(Object.assign({ ok: true }, JSON.parse(hit)), 200, { 'Cache-Control': 'public, max-age=3600' });
+    let rec = null;
+    try {
+      const r = await fetch('https://www.rba.gov.au/statistics/tables/csv/f6-data.csv', { headers: { 'User-Agent': 'EasyBudgeting/1.0 (+https://easybudgeting.com.au)' } });
+      if (r.ok) {
+        const rows = (await r.text()).split(/\r?\n/).map(l => l.split(','));
+        const ids = rows.find(x => /^Series ID$/i.test((x[0] || '').replace(/^\uFEFF/, '').trim())), col = ids ? ids.findIndex(c => c.trim() === 'FLRHOFVA') : -1;
+        if (col > 0) for (let i = rows.length - 1; i >= 0; i--) {
+          const d = (rows[i][0] || '').trim(), v = parseFloat(rows[i][col]);
+          if (/^\d{1,2}[-/ ][A-Za-z0-9]{2,3}[-/ ]\d{2,4}$/.test(d) && v > 1 && v < 20) {
+            const dt = new Date(d.replace(/-/g, ' ')), month = isNaN(dt) ? d : dt.toLocaleDateString('en-AU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+            rec = { rate: Math.round(v * 100) / 100, month, series: 'FLRHOFVA', fetched: new Date().toISOString() }; break;
+          }
+        }
+      }
+    } catch (e) { }
+    if (rec) { await env.EB_KV.put('rate:oo', JSON.stringify(rec), { expirationTtl: 86400 }); await env.EB_KV.put('rate:oo:last', JSON.stringify(rec)); }
+    else { const last = await env.EB_KV.get('rate:oo:last'); if (last) rec = Object.assign(JSON.parse(last), { stale: true }); }
+    return rec ? json(Object.assign({ ok: true }, rec), 200, { 'Cache-Control': 'public, max-age=3600' }) : json({ ok: false, error: 'Rate not available.' }, 503);
   }
   if (m === 'GET' && path === '/geo') {
     const q = String(new URL(req.url).searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 160);
