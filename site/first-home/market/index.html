@@ -75,11 +75,11 @@
     </ul>
   </div>
   <div class="calcbox" id="help">
-    <h3 style="margin-top:0" id="hlh">Help for first home buyers</h3>
+    <h3 data-fold style="margin-top:0" id="hlh">Help for first home buyers</h3>
     <ul class="chg" id="hl"></ul>
   </div>
   <div class="calcbox">
-    <h3 style="margin-top:0" id="chh">Changes coming for first home buyers</h3>
+    <h3 data-fold style="margin-top:0" id="chh">Changes coming for first home buyers</h3>
     <ul class="chg" id="chg"></ul>
     <details class="more"><summary>Other states and territories</summary><ul class="chg" id="chgo"></ul></details>
     <p class="note2">Checked 21 December 2026. Promises can change before they become law, so check your state's revenue office before you sign.</p>
@@ -164,7 +164,7 @@
     let html = `<p class="wtop">If you wait until <b>${mName(buyD)}</b>, ${span} from now. Every figure below is the <b>total over those ${span}</b>, not a yearly amount.</p>`
       + `<p><b>The price:</b> a home costing ${money(I.wp)} today would cost about <b>${money(Math.abs(up))} ${up >= 0 ? 'more' : 'less'}</b> by then.`
       + ` Stamp duty and buying costs${cNow.grant || cLater.grant ? ', less grants,' : ''} would be ${money(cLater.net)} instead of ${money(cNow.net)} now: <b class="${dc <= 0 ? 'g' : 'bad'}">${money(Math.abs(dc))} ${dc <= 0 ? 'less' : 'more'}</b>, paid once.</p>`
-      + (cLater.used.length ? `<p class="note2">Counted: from ${cLater.used.map(c => `${dd(c)}, ${c.note}${c.promised ? ' (promised, not law yet)' : ''}`).join('; ')}.</p>` : '');
+      + (cLater.used.length ? `<div class="explain"><p class="note2">Counted: from ${cLater.used.map(c => `${dd(c)}, ${c.note}${c.promised ? ' (promised, not law yet)' : ''}`).join('; ')}.</p></div><button type="button" class="xbtn" data-explain="Stamp duty changes counted"><i class="ph ph-info"></i> Stamp duty changes counted</button>` : '');
     let gap = 0;
     if (X && X.p && rentW) {
       // Buying now: interest on the loan, plus rates, water, insurance and repairs, less room rent. Waiting: the rent.

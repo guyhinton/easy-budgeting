@@ -78,10 +78,11 @@ h3.fold::after,.why{color:var(--muted)}
   .fhs{width:min(480px,92vw);max-height:86vh;overflow:auto;background:var(--card);border-radius:18px;padding:12px 22px 20px;box-shadow:0 20px 60px rgba(40,20,20,.25)}
   .fhh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.fhh b{font-size:18px}
   .fhh button{border:0;background:none;font-size:22px;min-width:44px;min-height:44px;color:var(--ink);cursor:pointer}
-  .fhs [data-act]{display:flex;width:100%;border:0;background:none;align-items:center;gap:12px;min-height:50px;font:700 16px Figtree,system-ui,sans-serif;color:var(--ink);border-top:1px solid var(--line);padding:0;text-align:left;cursor:pointer}
-  .fhs [data-act] i{font-size:22px;color:var(--brand-d)}
+  .fhs [data-act],.fhs [data-dx]{display:flex;width:100%;border:0;background:none;align-items:center;gap:12px;min-height:50px;font:700 16px Figtree,system-ui,sans-serif;color:var(--ink);border-top:1px solid var(--line);padding:0;text-align:left;cursor:pointer}
+  .fhs [data-act] i,.fhs [data-dx] i{font-size:22px;color:var(--brand-d)}
   .fhb>a{display:flex;align-items:center;gap:12px;min-height:50px;font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;border-top:1px solid var(--line)}
   .fhb>a i{font-size:22px;color:var(--brand-d)}.fhb>a.on{color:var(--brand-d)}
+
   .fhmoreb{display:inline-flex;align-items:center;gap:6px;margin-right:8px}
 }
 .fhgone{padding-left:20px;margin:6px 0 10px}.fhgone li{margin:3px 0}
@@ -90,3 +91,6 @@ h3.fold::after,.why{color:var(--muted)}
 .fhb>p .btn{display:inline-flex;align-items:center;gap:6px}
 .fhtoast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:80;background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;font-weight:600;font-size:15px;max-width:min(92vw,460px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
 @media (min-width:601px){.fhtoast{bottom:24px}}
+.fhb>.aibox{border:0;padding:0;margin:0}
+.xbtn{display:none}
+@media (max-width:600px){.explain{display:none}.xbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 0;font:700 14px Figtree,system-ui,sans-serif;color:var(--brand-d);cursor:pointer}.xbtn i{font-size:18px}.fhx .fhb p{font-size:15px}.phone-hide{display:none}}

@@ -60,6 +60,11 @@ window.FH = (() => {
   try { const mv = sessionStorage.getItem('eb.fhmoved'); if (mv) { sessionStorage.removeItem('eb.fhmoved'); toast(mv); } } catch (e) { }
   return { pull, touch, erase, toast, signed: () => signed, share: () => share, shared: () => shared, onShare: f => hooks.push(f) };
 })();
+// A pop-up: a bottom sheet on phones, a centred dialog on computers. Pages use it too (e.g. Budget's "How we worked this out").
+// Long explanations: <div class="explain">…</div><button class="xbtn" data-explain="Title">…</button>. Computers show the text;
+// phones hide it behind the button, which opens it in a pop-up.
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-explain]'); if (!b) return; const src = b.previousElementSibling; if (!src) return; const d = window.FHSheet(b.dataset.explain, src.innerHTML); d.classList.add('fhx'); d.hidden = false; d.addEventListener('click', ev => { if (d.hidden) d.remove(); }); });
+window.FHSheet = (title, inner) => { const d = document.createElement('div'); d.className = 'fhsheet'; d.hidden = true; d.innerHTML = `<div class="fhs" role="dialog" aria-label="${title}"><div class="fhh"><b>${title}</b><button type="button" aria-label="Close"><i class="ph ph-x"></i></button></div><div class="fhb"></div></div>`; if (inner) d.querySelector('.fhb').innerHTML = inner; d.onclick = e => { if (e.target === d || e.target.closest('.fhh button')) d.hidden = true; }; document.body.appendChild(d); return d; };
 // Phones: a bottom bar like the main app (4 steps + More) instead of the step pills.
 // Page extras: [data-more="Label"] (with data-icon) moves into the More menu on phones;
 // h3[data-fold] makes the content up to the next h3 fold away (closed on phones unless data-fold="open").
@@ -77,7 +82,8 @@ addEventListener('DOMContentLoaded', () => {
     let n = h.nextElementSibling; while (n && n.tagName !== 'H3') { const nx = n.nextElementSibling; body.appendChild(n); n = nx; }
     h.after(body); h.classList.add('fold'); h.tabIndex = 0; h.setAttribute('role', 'button');
     const set = open => { h.classList.toggle('shut', !open); body.hidden = !open; h.setAttribute('aria-expanded', open); };
-    set(!phone || h.dataset.fold === 'open');
+    let hit = false; try { hit = !!(location.hash && h.closest(location.hash)); } catch (e) { }
+    set(!phone || h.dataset.fold === 'open' || hit);
     const flip = () => set(body.hidden); h.onclick = flip; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
   });
   const S = [['/first-home/', 'ph-calculator', 'Budget', 'Budget'], ['/first-home/wants/', 'ph-heart', 'Homes', 'Homes'], ['/first-home/alerts/', 'ph-bell-ringing', 'Alerts', 'Alerts'],
@@ -120,7 +126,7 @@ addEventListener('DOMContentLoaded', () => {
   const nav = document.createElement('nav'); nav.className = 'fhbar'; nav.setAttribute('aria-label', 'Steps');
   nav.innerHTML = S.slice(0, 4).map(s => `<a href="${s[0]}"${on(s[0]) ? ' class="on" aria-current="page"' : ''}><i class="ph ${s[1]}"></i>${s[2]}</a>`).join('')
     + `<button type="button"${more.some(s => on(s[0])) ? ' class="on"' : ''}><i class="ph ph-dots-three-outline"></i>More</button>`;
-  const sheet = (title, inner) => { const d = document.createElement('div'); d.className = 'fhsheet'; d.hidden = true; d.innerHTML = `<div class="fhs" role="dialog" aria-label="${title}"><div class="fhh"><b>${title}</b><button type="button" aria-label="Close"><i class="ph ph-x"></i></button></div><div class="fhb"></div></div>`; if (inner) d.querySelector('.fhb').innerHTML = inner; d.onclick = e => { if (e.target === d || e.target.closest('.fhh button')) d.hidden = true; }; document.body.appendChild(d); return d; };
+  const sheet = window.FHSheet;
   const panels = extras.map(el => { const p = sheet(el.dataset.more); el.querySelectorAll('details.dsk').forEach(d => d.open = true); p.querySelector('.fhb').appendChild(el); return p; });
   // More: My budget, Buy vs rent, When to buy, Buyer's checklist first; then this page's extras; then home; Share and Add to phone last.
   const top3 = [['/app/', 'ph-wallet', 'My budget', 'My budget']].concat(S.slice(4)), last = ['Share First Home', 'Add First Home to your phone'];
@@ -130,7 +136,11 @@ addEventListener('DOMContentLoaded', () => {
   const plan = link(['/first-home/?guide=1', 'ph-compass', '', 'Step-by-step guide']) + `<button type="button" data-act="partner"><i class="ph ph-users"></i><span class="fhpl">Share with your partner</span></button>` + link(SUM)
     + `<button type="button" data-act="erase"><i class="ph ph-arrow-counter-clockwise"></i>Start a new search</button>` + link(['/', 'ph-house', '', 'Easy Budgeting home']);
   const main = sheet('More', top3.map(link).join('') + pageX.map(btn).join('') + plan + endX.map(btn).join(''));
-  const dmore = phone ? null : sheet('More', plan);
+  // Computers: page extras marked data-more-all (e.g. the AI email check on Inspect) go in the header's More too.
+  const dx = phone ? [] : [...document.querySelectorAll('[data-more-all]')];
+  const dpan = dx.map(el => { const p = sheet(el.dataset.more); p.querySelector('.fhb').appendChild(el); return p; });
+  const dmore = phone ? null : sheet('More', dx.map((el, i) => `<button type="button" data-dx="${i}"><i class="ph ${el.dataset.icon || 'ph-info'}"></i>${el.dataset.more}</button>`).join('') + plan);
+  if (dmore) dmore.querySelectorAll('[data-dx]').forEach(b => b.onclick = () => { dmore.hidden = true; dpan[+b.dataset.dx].hidden = false; });
   if (dmore && hdrBtn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ghost fhmoreb'; b.innerHTML = '<i class="ph ph-dots-three-outline"></i> More'; b.onclick = () => { dmore.hidden = false; }; hdrBtn.before(b); }
 
   // Share with your partner: the same invite as My budget. Once they join, you both see one First Home plan.
