@@ -82,9 +82,15 @@ addEventListener('DOMContentLoaded', () => {
     + `<button type="button"${more.some(s => on(s[0])) ? ' class="on"' : ''}><i class="ph ph-dots-three-outline"></i>More</button>`;
   const sheet = (title, inner) => { const d = document.createElement('div'); d.className = 'fhsheet'; d.hidden = true; d.innerHTML = `<div class="fhs"><div class="fhh"><b>${title}</b><button type="button" aria-label="Close"><i class="ph ph-x"></i></button></div><div class="fhb"></div></div>`; if (inner) d.querySelector('.fhb').innerHTML = inner; d.onclick = e => { if (e.target === d || e.target.closest('.fhh button')) d.hidden = true; }; document.body.appendChild(d); return d; };
   const panels = extras.map(el => { const p = sheet(el.dataset.more); el.querySelectorAll('details.dsk').forEach(d => d.open = true); p.querySelector('.fhb').appendChild(el); return p; });
-  const main = sheet('More', extras.map((el, i) => `<button type="button" data-x="${i}"><i class="ph ${el.dataset.icon || 'ph-info'}"></i>${el.dataset.more}</button>`).join('') + more.map(s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`).join(''));
+  // More: My budget, Buy, Buy vs rent first; then this page's extras; then home; Share and Add to phone last.
+  const top3 = [['/app/', 'ph-wallet', 'My budget', 'My budget']].concat(S.slice(4)), last = ['Share First Home', 'Add First Home to your phone'];
+  const link = s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`, btn = i => `<button type="button" data-x="${i}"><i class="ph ${extras[i].dataset.icon || 'ph-info'}"></i>${extras[i].dataset.more}</button>`;
+  const idx = extras.map((el, i) => i), pageX = idx.filter(i => !last.includes(extras[i].dataset.more)), endX = idx.filter(i => last.includes(extras[i].dataset.more));
+  const main = sheet('More', top3.map(link).join('') + pageX.map(btn).join('') + link(['/', 'ph-house', '', 'Easy Budgeting home']) + endX.map(btn).join(''));
   // Phones: the not-advice disclaimer sits at the bottom of the More sheet, not under each page.
   const disc = phone && mainEl && [...mainEl.querySelectorAll(':scope>p.meta')].find(p => /isn't a lender/.test(p.textContent));
+  const saved = phone && document.querySelector('main #saved:not(span), main #syncnote');
+  if (saved) { saved.classList.add('fhsaved'); main.querySelector('.fhb').appendChild(saved); }
   if (disc) { disc.classList.add('fhdisc'); main.querySelector('.fhb').appendChild(disc); }
   main.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { main.hidden = true; panels[+b.dataset.x].hidden = false; });
   document.body.appendChild(nav);
