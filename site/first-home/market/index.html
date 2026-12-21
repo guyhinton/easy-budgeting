@@ -135,7 +135,8 @@
     const yrRise = I.wp * I.wg / 100, need = I.wc ? yrRise / I.wc * 100 : 0;
     g('wait').innerHTML = `<p>In ${mo}, a ${money(I.wp)} home ${up >= 0 ? 'would cost about <b>' + money(up) + ' more</b>' : 'would cost about <b>' + money(-up) + ' less</b>'}.</p>
       <p>Your savings would grow from ${money(I.wc)} to <b>${money(bal)}</b>: ${money(put)} you put away, plus <b>${money(earned)}</b> earned at ${I.ir}% a year.</p>
-      <p>${net >= 0 ? `Waiting leaves you about <b class="g">${money(net)} better off</b>, as long as your rent is about what your loan interest would be.` : `Waiting leaves you about <b class="bad">${money(-net)} worse off</b>, so if you're ready, buying sooner makes sense.`}</p>
+      <p>${net >= 0 ? `Waiting leaves you about <b class="g">${money(net)} better off</b>.` : `Waiting leaves you about <b class="bad">${money(-net)} worse off</b>, so if you're ready, buying sooner makes sense.`}</p>
+      <p class="note2">This leaves out rent and loan interest, as if the rent you pay while you wait is about the same as the interest you'd pay if you bought now. <a href="/first-home/rent/">Buy vs rent</a> compares those properly.</p>
       ${I.wc && I.wg > 0 ? `<p class="note2">Why the rates alone don't decide it: ${I.wg}% on a ${money(I.wp)} home is ${money(yrRise)} a year, while ${I.ir}% on ${money(I.wc)} of savings is ${money(I.wc * I.ir / 100)}. Earnings alone would need about ${Math.round(need)}% a year to keep up; what you put away each month makes up the rest.</p>` : ''}`;
   }
   ['wp', 'wm', 'wg', 'ws', 'wc', 'ir'].forEach(id => g(id).addEventListener('input', () => { drawWait(); save(); }));
