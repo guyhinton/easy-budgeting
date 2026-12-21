@@ -340,6 +340,13 @@ async function api(req, env, path) {
     let b = {}; try { b = await req.json(); } catch (e) { }
     const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }), key = 'stat:' + day;
     const cur = JSON.parse(await env.EB_KV.get(key) || '{"n":0,"r":0,"app":0}');
+    // First Home page visit: one per device, page and day; doesn't change the site-wide device counts.
+    if (typeof b.fh === 'string') {
+      if (!/^(budget|wants|alerts|inspect|buy|rent|market)$/.test(b.fh)) return json({ ok: false }, 400);
+      cur.fh = cur.fh || {}; cur.fh[b.fh] = (cur.fh[b.fh] || 0) + 1;
+      await env.EB_KV.put(key, JSON.stringify(cur), { expirationTtl: 60 * 60 * 24 * 800 });
+      return json({ ok: true });
+    }
     if (b.n === 1) cur.n++; else cur.r++;
     if (b.p === 'app') cur.app = (cur.app || 0) + 1;
     await env.EB_KV.put(key, JSON.stringify(cur), { expirationTtl: 60 * 60 * 24 * 800 });
