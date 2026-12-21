@@ -24,6 +24,7 @@
 .big span{font-size:14px;font-weight:700;color:var(--muted)}.big b{font-size:clamp(32px,7vw,44px);line-height:1.1;color:var(--inc)}.big small{color:var(--muted);font-size:15px}
 .big.warn{background:var(--soft)}.big.warn b{color:var(--brand-d)}
 .limits{font-size:14px;color:var(--muted);margin:0 0 6px}
+.ast{color:inherit;text-decoration:none;font-size:.55em;vertical-align:super;margin-left:2px}.how{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);line-height:1.5}.how p{margin:0 0 8px}.how b{color:var(--ink)}
 .rt{width:100%;border-collapse:collapse}.rt tbody th{white-space:normal}.rt td,.rt th{padding:7px 6px;border-bottom:1px solid var(--line)}
 .rt tr.sub th,.rt tr.sub td{font-weight:800;border-top:2px solid var(--ink)}
 .rt .g{color:var(--inc);font-weight:700}
@@ -112,8 +113,8 @@
       <label class="fl"><span>Spare rooms to rent out</span><select id="rooms"><option value="0">None</option><option value="1">1 room</option><option value="2">2 rooms</option><option value="3">3 rooms</option></select></label>
       <label class="fl"><span>Rent per room (a week)</span><input id="rr" class="money" type="text" inputmode="numeric" autocomplete="off" value="$250"></label>
     </div>
-    <label class="tick"><input id="guar" type="checkbox"> <span>A parent will guarantee part of the loan with their home</span></label>
-    <p class="note2">A family guarantee lets you borrow up to the full price plus costs, with no lenders mortgage insurance. It helps with the deposit, not the repayments: banks still check you can afford the loan on your own income.</p>
+    <label class="tick"><input id="guar" type="checkbox"> <span>A guarantor will secure part of the loan with their property</span></label>
+    <p class="note2">A guarantee lets you borrow up to the full price plus costs, with no lenders mortgage insurance. It helps with the deposit, not the repayments: banks still check you can afford the loan on your own income. Most lenders only accept close family as guarantors (usually parents, sometimes grandparents, siblings or a partner); very few accept a friend.</p>
     <label class="tick"><input id="fhb" type="checkbox" checked> <span id="fhbl">I've never owned a home in Australia</span></label>
 
     <details class="more"><summary>Loan settings</summary>
@@ -250,18 +251,29 @@
   function at(p, I, L) {
     const r = R(), cap = r.cap[I.metro ? 0 : 1], scheme = I.fhb && p <= cap, grant = I.fhb ? r.grant(p, I.isNew) : 0;
     const d = r.duty(p, I.fhb, I.isNew), costs = d + regFees(p) + I.fees, deposit = I.cash + grant - costs, loan = p - deposit;
-    // Family guarantee: up to 105% of the price (price plus costs) with no LMI; the parent's home secures everything above 80%.
+    // Family guarantee: up to 105% of the price (price plus costs) with no LMI; the guarantor's property secures everything above 80%.
     const need = I.guar ? -.05 * p : (scheme ? .05 : .20) * p, ok = deposit >= need && loan <= L.max + 1, guarantee = I.guar ? Math.max(0, loan - .8 * p) : 0;
     return { p, scheme, grant, d, dutyFull: r.duty(p, false, I.isNew), cap, costs, deposit, loan: Math.max(0, loan), need, ok, depOk: deposit >= need, loanOk: loan <= L.max + 1, guarantee };
   }
   function topPrice(I, L) { let lo = 0, hi = 3e6; if (!at(10000, I, L).ok) return null; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; at(m, I, L).ok ? lo = m : hi = m; } return Math.floor(lo / 5000) * 5000; }
 
+  // The asterisk on the top price: how it was worked out, in plain words.
+  function howNote(I, L, x) {
+    const tk = I.take / 12, ot = I.oth / 12, rm = I.roomRent * .8 / 12, cardM = I.cards * .038, test = (I.rate + I.buf).toFixed(2);
+    const parts = [`take-home pay of ${$m(tk)}`]; if (ot) parts.push(`${$m(ot)} of other income`); if (rm) parts.push(`${$m(rm)} from renting out rooms (banks only count about 80% of room rent, because rooms can sit empty)`);
+    const com = [`rates and insurance on the new home (${$m(I.own)} a month)`]; if (I.loans) com.unshift(`loan repayments (${$m(I.loans)})`); if (cardM) com.push(`about 3.8% of your credit card limits (${$m(cardM)}), as if they were used`);
+    return `<div class="how" id="how"><p><b>* How we worked this out</b></p>
+      <p>A bank looks at what you'd have left each month to repay a loan. We start with your ${parts.join(', plus ')}: ${$m(L.income)} a month in total.</p>
+      <p>Then we take off living costs of ${$m(L.living)} a month${L.usedHem ? ' (the minimum banks use for someone like you, which is more than your budget shows)' : ' from your budget'}, and ${com.join(', ')}. That leaves ${$m(Math.max(0, L.surplus))} a month for loan repayments.</p>
+      <p>Banks check you could still pay if rates rose to ${test}% (your ${I.rate}% plus a ${I.buf}% buffer). At that rate, ${$m(Math.max(0, L.surplus))} a month repays about ${$m(L.bySurplus)} over ${I.term} years. Many banks also cap loans at 6 times your income before tax, which for you is ${$m(L.byDti)}. The lower of the two, ${$m(L.max)}, is what a bank might lend.</p>
+      <p>Your top price is the most you can pay where the loan stays under that${x ? `, and your savings${x.grant ? ' and grant' : ''} cover the deposit plus stamp duty and buying costs (${$m(x.costs)} at ${$k(x.p)})` : ''}.</p></div>`;
+  }
   function table(x, I) {
     const rep = pmt(x.loan, I.rate, I.term), wk = rep * 12 / 52, net = wk + I.own * 12 / 52 - I.roomRent / 52;
     // First year split: interest is the part that's like rent; the rest pays the loan down (your equity). Interest falls each year.
     let bal = x.loan, int1 = 0; for (let k = 0; k < 12; k++) { const i = bal * I.rate / 1200; int1 += i; bal -= rep - i; }
     const intM = int1 / 12, capM = rep - intM;
-    return `<div class="pillset">${I.guar ? `<span>Family guarantee: no LMI</span>` : x.scheme ? '<span>5% Deposit Scheme: no LMI</span>' : I.fhb ? `<span class="no">Over the ${$k(x.cap)} scheme limit: 20% deposit needed</span>` : ''}${I.fhb && x.d === 0 ? '<span>No stamp duty</span>' : I.fhb && x.d < x.dutyFull ? '<span>Stamp duty discount</span>' : ''}${x.grant ? `<span>${$m(x.grant)} grant</span>` : ''}</div>
+    return `<div class="pillset">${I.guar ? `<span>Guarantor: no LMI</span>` : x.scheme ? '<span>5% Deposit Scheme: no LMI</span>' : I.fhb ? `<span class="no">Over the ${$k(x.cap)} scheme limit: 20% deposit needed</span>` : ''}${I.fhb && x.d === 0 ? '<span>No stamp duty</span>' : I.fhb && x.d < x.dutyFull ? '<span>Stamp duty discount</span>' : ''}${x.grant ? `<span>${$m(x.grant)} grant</span>` : ''}</div>
       <div class="scroll"><table class="rt"><tbody>
       <tr><th>Price</th><td>${$m(x.p)}</td></tr>
       <tr><th>Stamp duty${x.dutyFull > x.d ? ` <small class="g">(saves ${$m(x.dutyFull - x.d)})</small>` : ''}</th><td>${$m(x.d)}</td></tr>
@@ -269,7 +281,7 @@
       ${x.grant ? `<tr><th>${I.st === 'NT' ? 'HomeGrown Territory Grant' : 'First Home Owner Grant'}</th><td class="g">+${$m(x.grant)}</td></tr>` : ''}
       <tr><th>Your deposit after costs</th><td>${$m(x.deposit)} <small>(${x.p ? (x.deposit / x.p * 100).toFixed(1) : 0}%)</small></td></tr>
       <tr class="sub"><th>Home loan</th><td>${$m(x.loan)}</td></tr>
-      ${I.guar ? `<tr><th>Guaranteed by your parent's home</th><td>${$m(x.guarantee)}</td></tr>` : ''}
+      ${I.guar ? `<tr><th>Secured by your guarantor's property</th><td>${$m(x.guarantee)}</td></tr>` : ''}
       <tr><th>Repayments at ${I.rate}%</th><td>${$m(rep)} a month</td></tr>
       <tr class="part"><th>Interest <small>(first year)</small></th><td>${$m(intM)} a month</td></tr>
       <tr class="part"><th>Paying off the loan <small>(first year)</small></th><td>${$m(capM)} a month</td></tr>
@@ -277,7 +289,7 @@
       <div class="cmp"><div><span>Interest, per week</span><b>${$m(intM * 12 / 52)}</b><small>money that's gone, like rent</small></div>
       <div><span>Owning, per week</span><b>${$m(net)}</b><small>${I.roomRent ? 'after room rent, ' : ''}incl. rates and insurance</small></div>
       <div><span>Rent now, per week</span><b>${rentNow ? $m(rentNow) : '—'}</b><small>${rentNow ? 'from your budget' : 'not in your budget'}</small></div></div>
-      ${!x.depOk ? `<p class="verdict">${I.guar ? `Even with the guarantee, you're ${$m(x.need - x.deposit)} short of the costs at this price.` : `Your deposit after costs is short by ${$m(x.need - x.deposit)} at this price.`}</p>` : ''}${I.guar && x.guarantee ? `<p class="note2">Your parent's home secures ${$m(x.guarantee)} until you pay the loan down to 80% of the value, often 3 to 5 years. If you can't pay, the bank can call on that guarantee, so they should get their own legal advice first.</p>` : ''}${!x.loanOk ? `<p class="verdict">That loan is ${$m(x.loan - lend(I).max)} more than a bank is likely to lend.</p>` : ''}`;
+      ${!x.depOk ? `<p class="verdict">${I.guar ? `Even with the guarantee, you're ${$m(x.need - x.deposit)} short of the costs at this price.` : `Your deposit after costs is short by ${$m(x.need - x.deposit)} at this price.`}</p>` : ''}${I.guar && x.guarantee ? `<p class="note2">Your guarantor's property secures ${$m(x.guarantee)} until you pay the loan down to 80% of the value, often 3 to 5 years. If you can't pay, the bank can call on that guarantee, so they should get their own legal advice first.</p>` : ''}${!x.loanOk ? `<p class="verdict">That loan is ${$m(x.loan - lend(I).max)} more than a bank is likely to lend.</p>` : ''}`;
   }
 
   // What lenders usually want to see about each applicant's job.
@@ -312,11 +324,10 @@
     save();
     if (!I.gross && !I.oth) { g('out').innerHTML = '<div class="big warn"><span>Your top price</span><b>Add your income</b><small>Tick a salary above, or sign in to bring your budget.</small></div>'; g('tryout').innerHTML = ''; return; }
     const atTop = top ? at(top, I, L) : null;
-    const lim = atTop && atTop.loan < L.max * .97 ? (I.guar ? 'Limited by your savings: they need to cover the buying costs.' : 'Limited by your savings: the deposit and buying costs. A family guarantee could help.') : L.max === L.byDti && L.byDti < L.bySurplus ? 'Limited by the 6 times income rule many banks now use.' : 'Limited by what you can repay at a tested rate of ' + (I.rate + I.buf).toFixed(2) + '%.';
+    const lim = atTop && atTop.loan < L.max * .97 ? (I.guar ? 'Limited by your savings: they need to cover the buying costs.' : 'Limited by your savings: the deposit and buying costs. A guarantor could help.') : L.max === L.byDti && L.byDti < L.bySurplus ? 'Limited by the 6 times income rule many banks now use.' : 'Limited by what you can repay at a tested rate of ' + (I.rate + I.buf).toFixed(2) + '%.';
     g('out').innerHTML = top === null ? `<div class="big warn"><span>Your top price</span><b>Not yet</b><small>${L.max < 10000 ? 'Your budget has no room for loan repayments at the tested rate.' : 'Your savings don\'t cover the deposit and costs yet.'}</small></div>`
-      : `<div class="big"><span>You could look at homes up to about</span><b>${$k(top)}</b><small>A bank might lend about ${$m(L.max)}. ${lim}</small></div>
-      <p class="limits">Counted: ${$m(L.income)} a month after tax${I.roomRent ? ' (incl. 80% of room rent)' : ''}, living costs ${$m(L.living)}${L.usedHem ? ' (the bank\'s benchmark, higher than your budget)' : ''}, other commitments ${$m(L.commit)}.</p>
-      ${jobNotes(I)}<h3>At ${$k(top)}</h3>${table(at(top, I, L), I)}`;
+      : `<div class="big"><span>You could look at homes up to about</span><b>${$k(top)}<a class="ast" href="#how" aria-label="How this was worked out">*</a></b><small>A bank might lend about ${$m(L.max)}. ${lim}</small></div>
+      ${jobNotes(I)}<h3>At ${$k(top)}</h3>${table(at(top, I, L), I)}${howNote(I, L, atTop)}`;
     const tp = num('try'); g('try').placeholder = top ? 'Your top price: ' + $m(top) : 'Type a price';
     // Step 6 (buy or rent) works from this price: the one being tried, else the top price.
     const bp = tp || top, bx = bp ? at(bp, I, L) : null;
