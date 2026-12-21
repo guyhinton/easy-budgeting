@@ -1,0 +1,17 @@
+{
+  "name": "First Home",
+  "short_name": "First Home",
+  "description": "Work out what you can afford, track homes you like, plan inspections and buy your first home. Free, from Easy Budgeting.",
+  "id": "/first-home/",
+  "start_url": "/first-home/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF6F4",
+  "theme_color": "#E0605A",
+  "icons": [
+    { "src": "fh-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "fh-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "fh-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
