@@ -64,7 +64,7 @@
 </head>
 <body>
 <header class="wrap nav wide">
-  <a class="brand" href="/" aria-label="Easy Budgeting home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="5.5" y="8" width="22" height="21" rx="4" fill="#fff"/><path d="M5.5 12.5h22" stroke="#F6C9C4" stroke-width="1.5"/><rect x="9" y="20" width="3.6" height="6" rx="1.1" fill="#18845A"/><rect x="14.7" y="17" width="3.6" height="9" rx="1.1" fill="#18845A"/><rect x="20.4" y="15" width="3.6" height="11" rx="1.1" fill="#E0605A"/><circle cx="29.5" cy="28.5" r="8.6" fill="#E0605A"/><path d="M29.5 21.6 L36 27.4 H34 V34.4 H25 V27.4 H23 Z" fill="#fff" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/><rect x="28" y="29.6" width="3" height="4.8" rx=".7" fill="#E0605A"/></svg><span class="bt">Easy Budgeting</span><span class="sect">First Home</span></a>
+  <a class="brand" href="/first-home/" aria-label="First Home: Budget"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="5.5" y="8" width="22" height="21" rx="4" fill="#fff"/><path d="M5.5 12.5h22" stroke="#F6C9C4" stroke-width="1.5"/><rect x="9" y="20" width="3.6" height="6" rx="1.1" fill="#18845A"/><rect x="14.7" y="17" width="3.6" height="9" rx="1.1" fill="#18845A"/><rect x="20.4" y="15" width="3.6" height="11" rx="1.1" fill="#E0605A"/><circle cx="29.5" cy="28.5" r="8.6" fill="#E0605A"/><path d="M29.5 21.6 L36 27.4 H34 V34.4 H25 V27.4 H23 Z" fill="#fff" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/><rect x="28" y="29.6" width="3" height="4.8" rx=".7" fill="#E0605A"/></svg><span class="bt">Easy Budgeting</span><span class="sect">First Home</span></a>
   <a class="btn sm" href="/app/">My budget</a>
 </header>
 <main class="article calc wide">
@@ -149,6 +149,8 @@
     <div class="tryrow"><label class="fl"><span>Purchase price</span><input id="try" class="money" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="go" placeholder="Your top price"></label><button class="btn ghost" type="button" id="trygo"><i class="ph ph-arrow-right"></i> Show</button></div>
     <div id="tryout"></div>
   </div>
+
+  <a class="calcbox golink fhsumlink" href="/first-home/summary/"><i class="ph ph-file-text"></i><span><b>For your bank or broker</b> A one-page summary to print or save as a PDF, and your figures and homes as CSV files.</span><i class="ph ph-arrow-right"></i></a>
 
   <a class="calcbox golink" href="/first-home/rent/"><i class="ph ph-scales"></i><span><b>Buy vs rent</b> Owning costs against rent, and the cost of waiting.</span><i class="ph ph-arrow-right"></i></a>
   </aside>
@@ -306,6 +308,16 @@
       ${stress ? `<p class="verdict stress"><i class="ph ph-warning"></i> Mortgage stress: repayments would take ${Math.round(sp)}% of your income before tax${I.roomRent ? ' and room rent' : ''}. Over 30% is the common definition of mortgage stress, leaving little room if rates rise${I.roomRent ? ' or a room sits empty' : ''}.</p>` : ''}      ${!x.depOk ? `<p class="verdict">${I.guar ? `Even with the guarantee, you're ${$m(x.need - x.deposit)} short of the costs at this price.` : `Your deposit after costs is short by ${$m(x.need - x.deposit)} at this price.`}</p>` : ''}${I.guar && x.guarantee ? `<p class="note2">Your guarantor's property secures ${$m(x.guarantee)} until you pay the loan down to 80% of the value, often 3 to 5 years. If you can't pay, the bank can call on that guarantee, so they should get their own legal advice first.</p>` : ''}${!x.loanOk ? `<p class="verdict">That loan is ${$m(x.loan - lend(I).max)} more than a bank is likely to lend.</p>` : ''}`;
   }
 
+  // The figures for "For your bank or broker" (/first-home/summary/): the top price and, if different, the price being tried.
+  function summary(I, L, top, tp, atTop) {
+    const snap = x => { if (!x) return null; const rep = pmt(x.loan, I.rate, I.term), inc = (I.gross + I.oth + I.roomRent) / 12, r = Math.round;
+      return { p: x.p, grant: x.grant || 0, duty: r(x.d), dutyFull: r(x.dutyFull), other: r(x.costs - x.d), deposit: r(x.deposit), loan: r(x.loan), rep: r(rep), repTest: r(pmt(x.loan, I.rate + I.buf, I.term)), stress: inc ? r(rep / inc * 100) : 0, scheme: !!x.scheme, guarantee: r(x.guarantee || 0), ok: !!x.ok }; };
+    const ages = [num('age1') || 25].concat(I.two ? [num('age2') || 25] : []);
+    return { at: new Date().toISOString(), st: I.st, two: I.two, fhb: I.fhb, isNew: I.isNew, guar: I.guar, rate: I.rate, buf: I.buf, term: I.term,
+      gross: Math.round(I.gross), oth: Math.round(I.oth), roomRent: Math.round(I.roomRent), liv: Math.round(I.liv), living: Math.round(L.living), usedHem: !!L.usedHem,
+      loans: Math.round(I.loans), cards: Math.round(I.cards), help: !!I.help, own: Math.round(I.own), maxLend: Math.round(Math.max(0, L.max)), top: top || 0, jobs: I.jobs, ages,
+      cols: [snap(atTop), tp && tp !== top ? snap(at(tp, I, L)) : null] };
+  }
   // What lenders usually want to see about each applicant's job.
   function jobNotes(I) {
     const who = i => I.two ? (i ? 'The second applicant' : 'The first applicant') : 'You', out = [];
@@ -377,7 +389,7 @@
     const tp = num('try'); g('try').placeholder = top ? 'Your top price: ' + $m(top) : 'Type a price';
     // Step 6 (buy or rent) works from this price: the one being tried, else the top price.
     const bp = tp || top, bx = bp ? at(bp, I, L) : null;
-    try { const o = saved(); o.top = top || 0; o.bv = bx ? { p: bx.p, loan: bx.loan, costs: bx.costs, grant: bx.grant || 0, rate: I.rate, term: I.term, own: I.own, rooms: I.roomRent, rent: Math.round(rentNow), tried: !!tp } : null; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { }
+    try { const o = saved(); o.top = top || 0; o.bv = bx ? { p: bx.p, loan: bx.loan, costs: bx.costs, grant: bx.grant || 0, rate: I.rate, term: I.term, own: I.own, rooms: I.roomRent, rent: Math.round(rentNow), tried: !!tp } : null; o.sum = summary(I, L, top, tp, atTop); localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { }
     FH.touch();
     if (!shown) g('out').innerHTML = hold;
     g('tryout').innerHTML = tp && tryShown ? table(at(tp, I, L), I) : '<p class="note2">Type a price and press <b>Show</b> to see the costs, deposit and repayments for it.</p>';
@@ -390,7 +402,7 @@
         + (g('who').value === '2' ? `<label class="fl"><span>Second applicant's salary before tax (a year)</span><input id="g1" class="money" type="text" inputmode="numeric" autocomplete="off" value="${money(saved().g1)}"></label>` : '');
     g('sals').querySelectorAll('[data-s]').forEach(b => b.onchange = () => { sal[+b.dataset.s].on = b.checked; run(); });
   }
-  function save() { const p = saved(), o = { top: p.top, bv: p.bv, done: p.done }; document.querySelectorAll('.calcbox input,.calcbox select').forEach(e => { if (e.id) o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } }
+  function save() { const p = saved(), o = { top: p.top, bv: p.bv, done: p.done, sum: p.sum, names: p.names }; document.querySelectorAll('.calcbox input,.calcbox select').forEach(e => { if (e.id) o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } }
   function saved() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
   function restore(skip) { const o = saved(); Object.keys(o).forEach(k => { const e = g(k); if (!e || skip[k]) return; e.type === 'checkbox' ? e.checked = o[k] : e.value = e.classList.contains('money') && o[k] !== '' ? money(o[k]) : o[k]; }); }
 

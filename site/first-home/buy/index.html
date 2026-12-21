@@ -65,12 +65,30 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 @media (max-width:600px){.why{display:block}.bsteps li:not(.open) p{display:none}.bsteps li{margin-bottom:4px}}
 .bsteps .tick{min-height:36px}.bsteps p{margin:0 0 4px 30px;font-size:14px;color:var(--muted)}
 .tips{padding-left:20px;font-size:15px}.tips li{margin:6px 0}
+/* We bought it! */
+.bought{border-radius:16px;padding:14px 16px;margin:0 0 16px;background:var(--inc-soft)}
+.bought h4{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:8px}.bought h4 i{color:var(--inc);font-size:24px}
+.bought p{margin:4px 0}.bought .btnrow{margin-top:10px}.bought .btn{display:inline-flex;align-items:center;gap:6px}
+.bought.ask{background:var(--soft)}.bought.ask h4 i{color:var(--brand-d)}
+.bform{display:grid;gap:0 12px;grid-template-columns:1fr 1fr;margin-top:10px}.bform .full{grid-column:1/-1}
+@media (max-width:600px){.bform{grid-template-columns:1fr}}
+.linkbtn{border:0;background:none;padding:0;color:var(--brand-d);font:600 14px Figtree,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+.party{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(40,20,20,.45);padding:16px}
+.party canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.pcard{position:relative;background:var(--card);border-radius:22px;max-width:460px;width:100%;max-height:92dvh;overflow:auto;padding:22px 22px 18px;text-align:center;box-shadow:0 24px 70px rgba(40,20,20,.35);animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.pcard{animation:none}}
+.pcard .em{font-size:56px;line-height:1}.pcard h2{margin:6px 0 4px;font-size:28px;color:var(--inc)}.pcard .addr{font-size:18px;font-weight:800;margin:2px 0}
+.pcard .when{color:var(--muted);font-weight:600;margin:0 0 12px}
+.pcard .tidy{text-align:left;background:var(--bg);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:15px}.pcard .tidy b{display:block;margin-bottom:4px}
+.pcard .tidy p{margin:6px 0 0;color:var(--muted);font-size:14px}.pcard .mail{font-size:14px;color:var(--inc);font-weight:700;margin:6px 0}
+.pcard .btn{width:100%;justify-content:center}
 </style>
 <link rel="stylesheet" href="/first-home/fh.css">
 </head>
 <body>
 <header class="wrap nav wide">
-  <a class="brand" href="/" aria-label="Easy Budgeting home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="5.5" y="8" width="22" height="21" rx="4" fill="#fff"/><path d="M5.5 12.5h22" stroke="#F6C9C4" stroke-width="1.5"/><rect x="9" y="20" width="3.6" height="6" rx="1.1" fill="#18845A"/><rect x="14.7" y="17" width="3.6" height="9" rx="1.1" fill="#18845A"/><rect x="20.4" y="15" width="3.6" height="11" rx="1.1" fill="#E0605A"/><circle cx="29.5" cy="28.5" r="8.6" fill="#E0605A"/><path d="M29.5 21.6 L36 27.4 H34 V34.4 H25 V27.4 H23 Z" fill="#fff" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/><rect x="28" y="29.6" width="3" height="4.8" rx=".7" fill="#E0605A"/></svg><span class="bt">Easy Budgeting</span><span class="sect">First Home</span></a>
+  <a class="brand" href="/first-home/" aria-label="First Home: Budget"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="5.5" y="8" width="22" height="21" rx="4" fill="#fff"/><path d="M5.5 12.5h22" stroke="#F6C9C4" stroke-width="1.5"/><rect x="9" y="20" width="3.6" height="6" rx="1.1" fill="#18845A"/><rect x="14.7" y="17" width="3.6" height="9" rx="1.1" fill="#18845A"/><rect x="20.4" y="15" width="3.6" height="11" rx="1.1" fill="#E0605A"/><circle cx="29.5" cy="28.5" r="8.6" fill="#E0605A"/><path d="M29.5 21.6 L36 27.4 H34 V34.4 H25 V27.4 H23 Z" fill="#fff" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/><rect x="28" y="29.6" width="3" height="4.8" rx=".7" fill="#E0605A"/></svg><span class="bt">Easy Budgeting</span><span class="sect">First Home</span></a>
   <a class="btn sm" href="/app/">My budget</a>
 </header>
 <main class="article calc wide">
@@ -80,6 +98,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 
   <div class="cols">
   <div class="calcbox">
+    <div id="bought"></div>
     <h3 style="margin-top:0">The home</h3>
     <div id="pick"></div>
     <h3 style="margin-top:0">Buying, step by step</h3>
@@ -165,6 +184,88 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   }
 
   drawSteps();
+
+  // ── We bought it! The address, price and settlement date go in the First Home plan (shared with a joined partner),
+  // then a celebration, one congratulations email (to both partners when shared) and an offer to stop the Friday inspection email.
+  const aff2 = load('eb.firsthome.v1'), we = () => aff2.who === '2' || (FH.share() && (FH.share().role === 'partner' || FH.share().status === 'joined'));
+  const money = v => { const n = +String(v || '').replace(/[^\d]/g, ''); return n ? '$' + n.toLocaleString('en-AU') : ''; };
+  const dayOf = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+  const daysTo = d => { if (!d) return null; const t = new Date(new Date().toLocaleDateString('en-CA') + 'T12:00:00Z'); return Math.round((new Date(d + 'T12:00:00Z') - t) / 864e5); };
+  const togo = d => { const n = daysTo(d); return n == null ? '' : n > 1 ? ` ${n} days to go.` : n === 1 ? ' That\'s tomorrow.' : n === 0 ? ' That\'s today!' : ''; };
+  let formOpen = false;
+  function drawBought() {
+    const B = I.bought;
+    if (B && B.addr) {
+      g('bought').className = 'bought';
+      g('bought').innerHTML = `<h4><i class="ph ph-confetti"></i> You bought ${esc(B.addr)}</h4><p>${B.price ? esc(B.price) + '. ' : ''}${B.settle ? 'Settlement ' + esc(dayOf(B.settle)) + '.' + togo(B.settle) : ''}</p>
+        <div class="btnrow"><button type="button" class="btn" id="b-party"><i class="ph ph-confetti"></i> Celebrate again</button><button type="button" class="btn ghost" id="b-edit">Change details</button></div>
+        <p class="hint" style="margin-top:8px">Not bought after all? <button type="button" class="linkbtn" id="b-undo">Take it off</button></p>`;
+      g('b-party').onclick = () => party(false); g('b-edit').onclick = () => { formOpen = true; drawForm(B); };
+      g('b-undo').onclick = () => { if (!confirm('Take ' + B.addr + ' off as bought?')) return; delete I.bought; save(); drawBought(); };
+      return;
+    }
+    g('bought').className = 'bought ask';
+    if (!formOpen) {
+      g('bought').innerHTML = `<h4><i class="ph ph-house-line"></i> Bought a home?</h4><p class="hint" style="margin:0">Add the address and settlement date, and we'll celebrate with you.</p><div class="btnrow"><button type="button" class="btn" id="b-go"><i class="ph ph-confetti"></i> ${we() ? 'We' : 'I'} bought it!</button></div>`;
+      g('b-go').onclick = () => { formOpen = true; drawForm(null); };
+      return;
+    }
+    drawForm(null);
+  }
+  function drawForm(B) {
+    const off = I.homes.find(h => h.status === 'offer') || {};
+    g('bought').className = 'bought ask';
+    g('bought').innerHTML = `<h4><i class="ph ph-confetti"></i> ${B ? 'Change the details' : (we() ? 'We' : 'I') + ' bought it!'}</h4>
+      <div class="bform"><label class="fl full"><span>Address</span><input id="b-addr" type="text" autocomplete="off" value="${esc(B ? B.addr : off.addr || '')}" placeholder="e.g. 12 Banksia Ave, Box Hill VIC 3128"></label>
+      <label class="fl"><span>Price paid</span><input id="b-price" type="text" inputmode="numeric" autocomplete="off" value="${esc(B ? B.price : '')}" placeholder="$"></label>
+      <label class="fl"><span>Settlement date</span><input id="b-settle" type="date" value="${esc(B ? B.settle : '')}"></label></div>
+      <p class="hint" id="b-msg"></p>
+      <div class="btnrow"><button type="button" class="btn" id="b-save"><i class="ph ph-${B ? 'check' : 'confetti'}"></i> ${B ? 'Save' : 'Celebrate'}</button><button type="button" class="btn ghost" id="b-x">Cancel</button></div>`;
+    g('b-price').oninput = e => { e.target.value = money(e.target.value); };
+    g('b-x').onclick = () => { formOpen = false; drawBought(); };
+    g('b-save').onclick = () => {
+      const addr = g('b-addr').value.replace(/\s+/g, ' ').trim();
+      if (addr.length < 4) { g('b-msg').textContent = 'Please add the address.'; g('b-addr').focus(); return; }
+      I.bought = { addr: addr.slice(0, 140), price: money(g('b-price').value), settle: g('b-settle').value || '', at: B ? B.at : new Date().toISOString() };
+      formOpen = false; save(); drawBought(); if (!B) party(true);
+    };
+    g('b-addr').focus();
+  }
+  // The celebration: confetti, the address, and a little tidying up.
+  function party(first) {
+    const B = I.bought, d = document.createElement('div'); d.className = 'party'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Congratulations');
+    d.innerHTML = `<canvas></canvas><div class="pcard"><div class="em">🏡🎉</div><h2>Congratulations!</h2><p class="addr">${esc(B.addr)}</p>
+      <p class="when">${B.settle ? 'Settlement ' + esc(dayOf(B.settle)) + '.' + togo(B.settle) : 'Add your settlement date when you know it.'}</p>
+      <p class="mail" id="p-mail"></p>
+      <div class="tidy"><b>Tidy up</b>
+        ${I.remind ? '<label class="tick"><input type="checkbox" id="p-fri" checked> Stop the Friday inspection email</label>' : ''}
+        <p>Your listing alerts are saved searches on realestate.com.au and Domain. To stop them, sign in on each site and delete your saved search.</p>
+        <p>Next: work through settlement below, and swap rent for your loan repayments in <a href="/app/">My budget</a>.</p></div>
+      <button type="button" class="btn" id="p-done">Done</button></div>`;
+    document.body.appendChild(d);
+    const close = () => { const f = d.querySelector('#p-fri'); if (f && f.checked && I.remind) { I.remind = false; save(); } d.remove(); stop = true; };
+    d.querySelector('#p-done').onclick = close; d.onclick = e => { if (e.target === d) close(); };
+    addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); removeEventListener('keydown', k); } });
+    d.querySelector('#p-done').focus();
+    // Confetti in the site's colours (skipped when the person prefers less motion).
+    let stop = false; const cv = d.querySelector('canvas'), cx = cv.getContext && cv.getContext('2d');
+    if (cx && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const W = cv.width = innerWidth * devicePixelRatio, H = cv.height = innerHeight * devicePixelRatio, C = ['#E0605A', '#18845A', '#E8A317', '#F6C9C4', '#5BB98C'];
+      const bits = Array.from({ length: 160 }, () => ({ x: Math.random() * W, y: -Math.random() * H * .6, r: (4 + Math.random() * 6) * devicePixelRatio, c: C[Math.random() * C.length | 0], vy: (2 + Math.random() * 3) * devicePixelRatio, vx: (Math.random() - .5) * 2 * devicePixelRatio, a: Math.random() * 6, va: (Math.random() - .5) * .3 }));
+      const t0 = performance.now();
+      (function frame(t) { if (stop) return; cx.clearRect(0, 0, W, H); const fade = Math.max(0, 1 - (t - t0 - 4000) / 1500); cx.globalAlpha = fade;
+        bits.forEach(b => { b.y += b.vy; b.x += b.vx; b.a += b.va; cx.save(); cx.translate(b.x, b.y); cx.rotate(b.a); cx.fillStyle = b.c; cx.fillRect(-b.r / 2, -b.r / 4, b.r, b.r / 2); cx.restore(); });
+        if (fade > 0) requestAnimationFrame(frame); })(t0);
+    }
+    if (!first) return;
+    // One email per bought address, to you (and your partner when you share the plan). Signed out: nothing is sent.
+    const pm = d.querySelector('#p-mail');
+    if (!FH.signed()) { pm.innerHTML = '<a href="/app/">Sign in</a> to get a keepsake email with your settlement checklist.'; return; }
+    fetch('/app/api/firsthome/bought', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-EB': '1' }, body: JSON.stringify({ addr: B.addr, settle: B.settle }) })
+      .then(r => r.json()).then(j => { if (j.sent) pm.textContent = j.to > 1 ? 'We\'ve emailed you both a copy, with a settlement checklist.' : 'We\'ve emailed you a copy, with a settlement checklist.'; }).catch(() => { });
+  }
+  drawBought();
+  FH.onShare(() => { if (!I.bought && !formOpen) drawBought(); });
 })();
 </script>
 </body>
