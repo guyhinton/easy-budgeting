@@ -161,6 +161,7 @@
 </main>
 <script src="/calc.js"></script>
 <script src="/first-home/sync.js"></script>
+<script src="/first-home/wizard.js"></script>
 <script>
 {
   const FY = 2027, FREQ = { week: 52, fortnight: 26, month: 12, quarter: 4, half: 2, year: 1, once: 0 };
@@ -400,7 +401,7 @@
         + (g('who').value === '2' ? `<label class="fl"><span>Second applicant's salary before tax (a year)</span><input id="g1" class="money" type="text" inputmode="numeric" autocomplete="off" value="${money(saved().g1)}"></label>` : '');
     g('sals').querySelectorAll('[data-s]').forEach(b => b.onchange = () => { sal[+b.dataset.s].on = b.checked; run(); });
   }
-  function save() { const p = saved(), o = { top: p.top, bv: p.bv, done: p.done, sum: p.sum, names: p.names }; document.querySelectorAll('.calcbox input,.calcbox select').forEach(e => { if (e.id) o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } }
+  function save() { const p = saved(), o = { top: p.top, bv: p.bv, done: p.done, sum: p.sum, names: p.names, wiz: p.wiz }; document.querySelectorAll('.calcbox input,.calcbox select').forEach(e => { if (e.id) o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } }
   function saved() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
   function restore(skip) { const o = saved(); Object.keys(o).forEach(k => { const e = g(k); if (!e || skip[k]) return; e.type === 'checkbox' ? e.checked = o[k] : e.value = e.classList.contains('money') && o[k] !== '' ? money(o[k]) : o[k]; }); }
 
@@ -426,8 +427,13 @@
     if (has) { restore({ oth: 1, liv: 1, loans: 1, help: 1 }); fromBudget(B); g('src').className = 'src'; g('src').innerHTML = `<i class="ph ph-check-circle"></i><p>Using ${B.name ? "<b>" + B.name.replace(/[<>&]/g, "") + "</b>" : "your budget"}. Change anything below to try it another way. <a href="/app/">Edit my budget</a></p>`; }
     else { restore({}); g('src').innerHTML = `<i class="ph ph-info"></i><div><p>${signed ? 'Your budget has no salary yet.' : 'Start with your budget: it sets your income and living costs here.'} You can also type figures in below.</p><a class="btn sm" href="/app/">${signed ? 'Add my salary' : 'Build or open my budget'}</a></div>`; }
     drawSals();
+    budgetName = B && B.name ? B.name.replace(/[<>&]/g, '') : ''; isSigned = signed;
     if (saved().done) { work(); } else { labels(); g('out').innerHTML = HOLD; g('tryout').innerHTML = '<p class="note2">Type a price and press <b>Show</b> to see the costs, deposit and repayments for it.</p>'; const I = inputs(), top = topPrice(I, lend(I)); g('try').placeholder = top ? 'Your top price: ' + $m(top) : 'Type a price'; }
   }
+  // First visit (or ?guide=1 from More): the step-by-step guide asks for each detail with a reason, then works out the price.
+  let budgetName = '', isSigned = false;
+  const guide = () => window.FHWizard && FHWizard({ g, $m, money, sal: () => sal, name: () => budgetName, signed: () => isSigned,
+    finish: () => g('calc').click(), seen: () => { try { const n = saved(); n.wiz = true; localStorage.setItem(KEY, JSON.stringify(n)); FH.touch(); } catch (e) { } } });
   document.addEventListener('input', e => { if (e.target.closest('.calcbox')) keep(e.target.id === 'try'); });
   document.addEventListener('change', e => { if (e.target.id === 'who' && !sal.length) drawSals(); if (e.target.closest('.calcbox') && e.target.id !== 'try') keep(false); });
   // On phones the button floats above the bottom bar, so it can't sit inside a folded section.
@@ -435,7 +441,7 @@
   g('calc').onclick = () => { work(); if (matchMedia('(max-width:600px)').matches || outBox().getBoundingClientRect().top < 0) outBox().scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   g('trygo').onclick = () => { if (!g('try').value) { g('try').focus(); return; } tryShown = true; work(true); };
   g('try').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); g('trygo').click(); } });
-  load();
+  load().then(() => { const o = saved(); if (/[?&]guide=1/.test(location.search)) { history.replaceState(null, '', location.pathname); guide(); } else if (!o.done && !o.wiz) guide(); });
 }
 </script>
 </body>
