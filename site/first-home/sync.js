@@ -49,6 +49,26 @@ addEventListener('DOMContentLoaded', () => {
   const here = location.pathname.replace(/index\.html$/, ''), on = u => here === u;
   // The page name sits in the header pill ("First Home: Budget"); the long question heading is kept for screen readers only.
   const cur = S.find(s => on(s[0])), sect = document.querySelector('.sect'); if (cur && sect) sect.textContent = 'First Home: ' + cur[2];
+  // Share First Home: native share (with the poster where the phone allows), WhatsApp, SMS, email, copy, posters.
+  const SURL = 'https://easybudgeting.com.au/first-home/', STXT = 'First Home: work out what you can afford, get new listings, plan Saturday inspections and compare buying with renting. Free.';
+  const shb = document.createElement('div'); shb.className = 'calcbox fhshare'; shb.dataset.more = 'Share First Home'; shb.dataset.icon = 'ph-share-network';
+  shb.innerHTML = `<h3 style="margin-top:0">Share First Home</h3><div class="shr"><button type="button" class="btn" data-sh="native"><i class="ph ph-share-network"></i> Share</button>`
+    + `<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(STXT + ' ' + SURL)}" target="_blank" rel="noopener"><i class="ph ph-whatsapp-logo"></i> WhatsApp</a>`
+    + `<a class="btn ghost" href="sms:?&body=${encodeURIComponent(STXT + ' ' + SURL)}"><i class="ph ph-chat-text"></i> Text</a>`
+    + `<a class="btn ghost" href="mailto:?subject=${encodeURIComponent('First Home')}&body=${encodeURIComponent(STXT + '\n\n' + SURL)}"><i class="ph ph-envelope"></i> Email</a>`
+    + `<button type="button" class="btn ghost" data-sh="copy"><i class="ph ph-link"></i> Copy link</button></div>`
+    + `<p class="note2">Posters: <a href="/share/first-home-poster.png" download>square</a> · <a href="/share/first-home-story.png" download>story</a> · <a href="/share/first-home-poster-a4.pdf" download>A4 to print</a></p>`;
+  const mainEl = document.querySelector('main'), lastMeta = mainEl && [...mainEl.querySelectorAll(':scope>p.meta')].pop();
+  if (mainEl) lastMeta ? mainEl.insertBefore(shb, lastMeta) : mainEl.appendChild(shb);
+  let poster = null; const getPoster = () => poster || fetch('/share/first-home-poster.png').then(r => r.ok ? r.blob() : null).then(b => (poster = b && new File([b], 'first-home.png', { type: 'image/png' }))).catch(() => null);
+  const copy = btn => { (navigator.clipboard ? navigator.clipboard.writeText(SURL) : Promise.reject()).then(() => { btn.innerHTML = '<i class="ph ph-check"></i> Copied'; }, () => prompt('Copy this link', SURL)); };
+  shb.querySelector('[data-sh="copy"]').onclick = e => copy(e.currentTarget);
+  shb.querySelector('[data-sh="native"]').onclick = async e => {
+    if (!navigator.share) return copy(shb.querySelector('[data-sh="copy"]'));
+    const f = await getPoster(), files = f && navigator.canShare && navigator.canShare({ files: [f] }) ? [f] : null;
+    try { await navigator.share(files ? { files, title: 'First Home', text: STXT + ' ' + SURL } : { title: 'First Home', text: STXT, url: SURL }); }
+    catch (x) { if (x.name !== 'AbortError') try { await navigator.share({ title: 'First Home', text: STXT, url: SURL }); } catch (y) { } }
+  };
   const extras = phone ? [...document.querySelectorAll('[data-more]')] : [];
   // Not yet on the home screen: offer how to add First Home as its own app.
   if (phone && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone) {
@@ -63,6 +83,9 @@ addEventListener('DOMContentLoaded', () => {
   const sheet = (title, inner) => { const d = document.createElement('div'); d.className = 'fhsheet'; d.hidden = true; d.innerHTML = `<div class="fhs"><div class="fhh"><b>${title}</b><button type="button" aria-label="Close"><i class="ph ph-x"></i></button></div><div class="fhb"></div></div>`; if (inner) d.querySelector('.fhb').innerHTML = inner; d.onclick = e => { if (e.target === d || e.target.closest('.fhh button')) d.hidden = true; }; document.body.appendChild(d); return d; };
   const panels = extras.map(el => { const p = sheet(el.dataset.more); el.querySelectorAll('details.dsk').forEach(d => d.open = true); p.querySelector('.fhb').appendChild(el); return p; });
   const main = sheet('More', extras.map((el, i) => `<button type="button" data-x="${i}"><i class="ph ${el.dataset.icon || 'ph-info'}"></i>${el.dataset.more}</button>`).join('') + more.map(s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`).join(''));
+  // Phones: the not-advice disclaimer sits at the bottom of the More sheet, not under each page.
+  const disc = phone && mainEl && [...mainEl.querySelectorAll(':scope>p.meta')].find(p => /isn't a lender/.test(p.textContent));
+  if (disc) { disc.classList.add('fhdisc'); main.querySelector('.fhb').appendChild(disc); }
   main.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { main.hidden = true; panels[+b.dataset.x].hidden = false; });
   document.body.appendChild(nav);
   nav.querySelector('button').onclick = () => { main.hidden = false; };

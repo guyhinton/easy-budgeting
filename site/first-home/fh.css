@@ -56,3 +56,5 @@ h3.fold{cursor:pointer;display:flex;justify-content:space-between;align-items:ce
 h3.fold::after{content:"\203A";font-size:24px;line-height:1;color:var(--brand-d);transform:rotate(90deg);transition:transform .2s}
 h3.fold.shut::after{transform:none}
 h3.fold.shut{padding-bottom:4px;border-bottom:1px solid var(--line)}
+.fhshare .shr{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}.fhshare .shr .btn{display:inline-flex;align-items:center;gap:6px}
+.fhb .fhdisc{font-size:12px;line-height:1.45;color:var(--muted);margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
