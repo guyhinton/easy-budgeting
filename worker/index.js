@@ -13,6 +13,7 @@ import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so 
 //   GET  /app/api/budget          { budget, savedAt } (budget is null when none is saved yet)
 //   PUT  /app/api/budget          { budget, base }   saves; 409 with the saved copy if another device saved since `base`
 //   POST /app/api/account/delete  deletes the account and its saved budget (and unlinks any partner)
+//   GET  /app/api/geo?q=         an address's latitude/longitude (Nominatim, cached in KV geo:<hash>), for the First Home map
 //   GET  /app/api/listing?url=    signed in: address, price guide and next inspection read from a realestate.com.au/Domain listing (when the site allows)
 //   GET|PUT /app/api/firsthome    the first home buyer pages' own data (afford, wants, alerts, inspect), per person, so it follows them across devices;
 //                                 email to homes@ (email(), Cloudflare Email Routing) adds listing links to inspect.inbox;
@@ -176,6 +177,22 @@ async function api(req, env, path) {
 
   if (m === 'GET' && path === '/config') return json({ ok: true, email: !!env.RESEND_API_KEY, google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), apple: false });
 
+  // Where an address is, for the First Home map: OpenStreetMap's Nominatim, Australia only, cached for 6 months so each address is looked up once.
+  if (m === 'GET' && path === '/geo') {
+    const q = String(new URL(req.url).searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    if (q.length < 4) return json({ ok: false, error: 'Address too short.' }, 400);
+    const key = 'geo:' + (await sha(q.toLowerCase())).slice(0, 32), hit = await env.EB_KV.get(key);
+    if (hit) return json(Object.assign({ ok: true }, JSON.parse(hit)));
+    if (await limited(env, 'geo', ip(req), 150, 3600)) return json({ ok: false, error: 'Too many.' }, 429);
+    const one = async qq => { try { const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=au&q=' + encodeURIComponent(qq), { headers: { 'User-Agent': 'EasyBudgeting/1.0 (+https://easybudgeting.com.au)', 'Accept-Language': 'en-AU' } }); const j = r.ok ? await r.json() : []; return j[0] ? { lat: +(+j[0].lat).toFixed(5), lng: +(+j[0].lon).toFixed(5) } : null; } catch (e) { return null; } };
+    // Try the full address, then without the unit number ("4/8 Banksia Ave" -> "8 Banksia Ave"), then just the suburb and postcode.
+    let out = await one(q), near = false;
+    if (!out && /^\s*[\w-]+\s*\/\s*/.test(q)) out = await one(q.replace(/^\s*[\w-]+\s*\/\s*/, ''));
+    if (!out) { const sub = q.split(',').slice(1).join(',').trim(); if (sub) { out = await one(sub); near = !!out; } }
+    const rec = out ? Object.assign(out, near ? { near: true } : {}) : { none: true };
+    await env.EB_KV.put(key, JSON.stringify(rec), { expirationTtl: 60 * 60 * 24 * (out ? 180 : 7) });
+    return json(Object.assign({ ok: true }, rec));
+  }
   if (m === 'POST' && path === '/code/request') {
     const email = normEmail((await body()).email); if (!email) return json({ ok: false, error: 'Please check the email address.' }, 400);
     if (!env.RESEND_API_KEY) return json({ ok: false, error: 'Email sign-in is not switched on yet.' }, 503);

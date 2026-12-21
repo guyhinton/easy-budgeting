@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/icons/phosphor.css">
 <link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/first-home/lib/leaflet.css">
 <title>First home: inspect | Easy Budgeting</title>
 <meta property="og:type" content="website"><meta property="og:site_name" content="Easy Budgeting"><meta property="og:title" content="First Home: buy your first home, step by step"><meta property="og:description" content="Work out what you can afford, get new listings, plan Saturday inspections and compare buying with renting. Free."><meta property="og:url" content="https://easybudgeting.com.au/first-home/"><meta property="og:image" content="https://easybudgeting.com.au/first-home/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <style>
@@ -82,6 +83,15 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .bsteps li{border-left:3px solid var(--line);padding:2px 0 6px 12px;margin:0 0 8px}
 .bsteps li.done{border-color:var(--inc)}.bsteps li.done b{text-decoration:line-through;color:var(--muted)}
 .bsteps .tick{min-height:36px}.bsteps p{margin:0 0 4px 30px;font-size:14px;color:var(--muted)}
+.fhmap{isolation:isolate;position:relative;z-index:0;height:440px;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin:6px 0 8px;background:#EEF2EE}
+.leaflet-container{font-family:Figtree,system-ui,sans-serif}.leaflet-tile-pane{filter:saturate(.35) brightness(1.06)}
+.mapsw{position:sticky;bottom:16px;display:flex;justify-content:center;pointer-events:none;margin:8px 0 2px;z-index:500}
+.mapbtn{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;background:#2A1A1B;color:#fff;font:700 15px Figtree,system-ui,sans-serif;padding:11px 18px;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer}.mapbtn i{font-size:18px}
+.mk{background:none;border:0}.mk span{display:inline-block;transform:translate(-50%,-100%);white-space:nowrap;background:#fff;color:#2A1A1B;font:800 13px Figtree,system-ui,sans-serif;padding:5px 9px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.25);border:1px solid #E5D6D4}
+.mk span.t{background:#18845A;color:#fff;border-color:#18845A}.mk span.past{background:#F3EEEE;color:#7A6264}
+.mk span::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:inherit}
+.leaflet-popup-content{margin:10px 12px;font-size:14px;line-height:1.4}.leaflet-popup-content b{display:block}
+@media (max-width:600px){.fhmap{height:62vh}.mapsw{bottom:84px}}
 </style>
 <link rel="stylesheet" href="/first-home/fh.css">
 </head>
@@ -108,6 +118,8 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     </details>
     <div id="inbox"></div>
     <div id="homes"></div>
+    <div class="fhmap" id="hmap" hidden></div><p class="hint" id="hmapnote" hidden></p>
+    <div class="mapsw"><button type="button" class="mapbtn" data-mv="h"></button></div>
     <div id="undo" class="undo" role="status" hidden></div>
 
 
@@ -116,6 +128,8 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     <h3 id="plan-h" style="margin-top:0">Saturday inspection plan</h3>
     <div class="chips" id="days"></div>
     <div id="plan"></div>
+    <div class="fhmap" id="pmap" hidden></div><p class="hint" id="pmapnote" hidden></p>
+    <div class="mapsw"><button type="button" class="mapbtn" data-mv="p"></button></div>
     <label class="tick"><input id="remind" type="checkbox"> Email me the plan on Fridays</label>
     <p class="hint" id="remind-note"></p>
 
@@ -295,7 +309,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     if (!days.includes(I.day)) I.day = days[0] || nextSat();
     g('plan-h').textContent = (new Date(I.day + 'T12:00').getDay() === 6 ? 'Saturday inspection plan' : 'Inspection plan');
     g('days').innerHTML = days.map(d => `<button type="button" class="chip${d === I.day ? ' on' : ''}" data-day="${d}">${dayName(d)}</button>`).join('');
-    g('days').querySelectorAll('[data-day]').forEach(b => b.onclick = () => { I.day = b.dataset.day; save(); drawPlan(); });
+    g('days').querySelectorAll('[data-day]').forEach(b => b.onclick = () => { I.day = b.dataset.day; save(); drawPlan(); setView('p'); });
     const list = I.homes.filter(h => h.at && h.status !== 'no' && h.at.slice(0, 10) === I.day).sort((a, b) => a.at < b.at ? -1 : 1);
     if (!list.length) { g('plan').innerHTML = `<p class="empty">Nothing planned for ${dayName(I.day)} yet. Add homes with an inspection time, and they'll appear here in order.</p>`; return; }
     const where = h => h.addr || 'Home';
@@ -332,7 +346,65 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   g('remind').onchange = () => { I.remind = g('remind').checked; save(); drawRemind(); };
   function drawRemind() { g('remind-note').innerHTML = FH.signed() ? (I.remind ? '' : '') : '<a href="/app/">Sign in</a> to get it.'; g('remind').disabled = !FH.signed() && !I.remind; }
 
-  function drawAll() { drawInbox(); drawHomes(); drawPlan(); }
+
+  // Map view (List / Map switch, like holiday-rental sites): homes placed by address, labelled with their inspection day and time.
+  const MV = { h: false, p: false }, maps = {}, TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  let leaf = null;
+  const needLeaflet = () => leaf || (leaf = new Promise((ok, no) => { if (window.L) return ok(); const sc = document.createElement('script'); sc.src = '/first-home/lib/leaflet.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }));
+  const placeQ = h => (h.addr || '').trim();
+  async function locate(list) {
+    let changed = false;
+    for (const h of list) {
+      const q = placeQ(h); if (!q || (h.lla === q && (h.ll || h.nogeo))) continue;
+      try { const r = await fetch('/app/api/geo?q=' + encodeURIComponent(q)), j = r.ok ? await r.json() : null; if (!j || !j.ok) continue; h.lla = q; h.ll = j.lat ? [j.lat, j.lng] : null; h.near = !!j.near; h.nogeo = !!j.none; changed = true; } catch (e) { }
+    }
+    if (changed) save();
+  }
+  function mapLabel(h, which, i) {
+    if (which === 'p') return `${i + 1} · ${tm(h.at)}`;
+    if (!h.at) return 'No time yet';
+    const d = h.at.slice(0, 10); return (d === today ? 'Today' : new Date(d + 'T12:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric' })) + ' ' + tm(h.at);
+  }
+  async function drawMap(which) {
+    const box = g(which + 'map'), note = g(which + 'mapnote');
+    const list = which === 'p' ? I.homes.filter(h => h.at && h.status !== 'no' && h.at.slice(0, 10) === I.day).sort((a, b) => a.at < b.at ? -1 : 1)
+      : I.homes.filter(h => h.status !== 'no').sort((a, b) => (a.at || '9') < (b.at || '9') ? -1 : 1);
+    note.hidden = false; note.textContent = list.length ? 'Finding the homes on the map…' : 'No homes to show yet.';
+    try { await needLeaflet(); } catch (e) { note.textContent = 'The map could not load. Check your connection.'; return; }
+    if (!maps[which]) {
+      maps[which] = L.map(box, { zoomSnap: .5, scrollWheelZoom: false, tap: true }).setView([-37.81, 144.96], 10);
+      L.tileLayer(TILES, { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(maps[which]);
+      maps[which].lay = L.layerGroup().addTo(maps[which]);
+    }
+    const m = maps[which]; m.invalidateSize();
+    await locate(list);
+    m.lay.clearLayers(); const pts = [], missing = [], near = [];
+    list.forEach((h, i) => {
+      if (!h.ll) { missing.push(h.addr || 'A home with no address'); return; }
+      if (h.near) near.push(h.addr);
+      const past = h.at && h.at.slice(0, 10) < today, cls = past ? 'past' : h.at ? 't' : '';
+      const mk = L.marker(h.ll, { icon: L.divIcon({ className: 'mk', html: `<span class="${cls}">${esc(mapLabel(h, which, i))}</span>`, iconSize: [0, 0] }), riseOnHover: true }).addTo(m.lay);
+      mk.bindPopup(`<b>${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.addr || 'Listing')}</a>` : esc(h.addr)}</b>${h.price ? esc(h.price) + '<br>' : ''}${h.at ? '<i class="ph ph-calendar-blank"></i> ' + dayName(h.at.slice(0, 10)) + ', ' + tm(h.at) + (h.mins && h.mins !== 15 ? '–' + tm(addMins(h.at, h.mins)) : '') : 'No inspection time yet'}${h.stars ? '<br>' + '★'.repeat(h.stars) : ''}`);
+      pts.push(h.ll);
+    });
+    if (which === 'p' && pts.length > 1) L.polyline(pts, { color: '#18845A', weight: 3, opacity: .55, dashArray: '6 6' }).addTo(m.lay);
+    if (pts.length) m.fitBounds(pts, { padding: [40, 40], maxZoom: 15 });
+    const bits = [];
+    if (missing.length) bits.push(`Not on the map (check the address under Edit): ${missing.map(esc).join('; ')}.`);
+    if (near.length) bits.push(`Shown at the suburb, as the street wasn't found: ${near.map(esc).join('; ')}.`);
+    note.innerHTML = bits.join(' '); note.hidden = !bits.length;
+  }
+  function setView(which) {
+    const on = MV[which], btn = document.querySelector(`[data-mv="${which}"]`);
+    g(which === 'h' ? 'homes' : 'plan').hidden = on; g(which + 'map').hidden = !on;
+    if (!on) g(which + 'mapnote').hidden = true;
+    const n = which === 'p' ? I.homes.filter(h => h.at && h.status !== 'no' && h.at.slice(0, 10) === I.day).length : I.homes.filter(h => h.status !== 'no').length;
+    btn.parentNode.hidden = !n;
+    btn.innerHTML = on ? '<i class="ph ph-list-bullets"></i> Show list' : '<i class="ph ph-map-trifold"></i> Show map';
+    if (on) drawMap(which);
+  }
+  document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const w = b.dataset.mv; MV[w] = !MV[w]; setView(w); if (!MV[w]) g(w === 'h' ? 'homes' : 'plan-h').scrollIntoView({ block: 'nearest' }); });
+  function drawAll() { drawInbox(); drawHomes(); drawPlan(); setView('h'); setView('p'); }
   // Desktop bookmark: on a listing page it reads the address, price and next inspection, then opens this page with ?add=.
   const BM = function () {
     var d = document, t = d.body.innerText, q = function (s) { var e = d.querySelector(s); return e ? e.textContent.trim() : ''; };
