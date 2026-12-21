@@ -20,7 +20,7 @@
 .sect{margin-left:10px;padding:3px 12px;border-radius:999px;background:var(--soft);color:var(--brand-d);font-size:15px;font-weight:800}
 .nav .btn{white-space:nowrap}
 @media (max-width:480px){.bt{display:none}.sect{margin-left:0}}
-@media (min-width:1000px){.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}.cols .calcbox{margin-top:18px}}
+@media (min-width:1000px){.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:stretch}.cols .calcbox{margin-top:18px}}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .navrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0}
 .rt{width:100%;border-collapse:collapse}.rt td,.rt th{padding:7px 6px;border-bottom:1px solid var(--line)}
@@ -32,6 +32,8 @@
 @media (max-width:600px){.bvt{font-size:12.5px}.bvt td,.bvt th{padding:6px 2px}.bvt tbody th{white-space:normal}.bvt thead th{white-space:normal;vertical-align:bottom}.bvt td small{display:none}.row2 .fl span{font-size:13px}.bvt .w{display:none}.calc .calcbox{padding:14px 12px}.key{display:block}}
 .oc{margin:4px 0 6px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.oc summary{cursor:pointer;font-size:15px}.oc summary span{color:var(--muted);font-weight:600}.oc[open] summary{margin-bottom:8px}
 .asm{padding-left:20px;font-size:14px;color:var(--muted);margin:0}.asm li{margin:5px 0}.asm b{color:var(--ink)}
+.ocs{color:var(--muted);font-size:15px;font-weight:600;margin-left:6px}.ocg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:end}.ocg>p{grid-column:1/-1;margin:0}
+@media (max-width:999px){.ocg{grid-template-columns:1fr 1fr}}
 .for{background:var(--soft);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:600}
 </style>
 <link rel="stylesheet" href="/first-home/fh.css">
@@ -53,21 +55,6 @@
       <label class="fl"><span>Rent you pay now (a week)</span><input id="rent" class="money" type="text" inputmode="numeric" autocomplete="off"></label>
       <label class="fl"><span>Rent and costs rise, % a year</span><input id="gr" type="number" step="0.5" value="3"></label>
     </div>
-    <details class="oc" id="oc"><summary><b>Costs only an owner pays</b> <span id="ocsum"></span></summary>
-      <p class="note2">A landlord pays these for renters, so they count against owning. Typical Melbourne figures: change them to suit the home.</p>
-      <div class="row2">
-        <label class="fl"><span>Council rates and levies, % of value a year</span><input id="cr" type="number" step="0.05" value="0.3"></label>
-        <label class="fl"><span>Water service charges (a year)</span><input id="wa" class="money" type="text" inputmode="numeric" autocomplete="off" value="$700"></label>
-      </div>
-      <div class="row2">
-        <label class="fl"><span>Building insurance (a year)</span><input id="bi" class="money" type="text" inputmode="numeric" autocomplete="off" value="$2,000"></label>
-        <label class="fl"><span>Repairs and upkeep, % of value a year</span><input id="mt" type="number" step="0.1" value="0.5"></label>
-      </div>
-      <div class="row2">
-        <label class="fl"><span>Strata / owners corporation (a year)</span><input id="sf" class="money" type="text" inputmode="numeric" autocomplete="off" value="$0"></label>
-        <span></span>
-      </div>
-    </details>
     <h3>The first 3 years</h3>
     <div id="three"></div>
   </div>
@@ -79,6 +66,22 @@
     <h3>Over 5, 10 and 15 years, counting the rise in value</h3>
     <div id="long"></div>
   </div>
+  </div>
+
+  <div class="calcbox">
+    <h3 style="margin-top:0">Costs only an owner pays <span class="ocs" id="ocsum"></span></h3>
+    <div class="ocg">
+      <p class="note2">A landlord pays these for renters, so they count against owning. Typical Melbourne figures: change them to suit the home.</p>
+      
+        <label class="fl"><span>Council rates, % of value</span><input id="cr" type="number" step="0.05" value="0.3"></label>
+        <label class="fl"><span>Water service (a year)</span><input id="wa" class="money" type="text" inputmode="numeric" autocomplete="off" value="$700"></label>
+      
+        <label class="fl"><span>Building insurance (a year)</span><input id="bi" class="money" type="text" inputmode="numeric" autocomplete="off" value="$2,000"></label>
+        <label class="fl"><span>Repairs, % of value</span><input id="mt" type="number" step="0.1" value="0.5"></label>
+      
+        <label class="fl"><span>Strata (a year)</span><input id="sf" class="money" type="text" inputmode="numeric" autocomplete="off" value="$0"></label>
+    
+    </div>
   </div>
 
   <div class="calcbox">
