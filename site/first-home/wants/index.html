@@ -40,6 +40,9 @@
 .hint{font-size:14px;color:var(--muted);margin:0 0 6px}
 .summary{background:var(--inc-soft);border-radius:14px;padding:14px 16px;margin:14px 0 6px;font-weight:600}
 .navrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0}
+.wide{max-width:1240px}
+@media (min-width:1000px){.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}.cols>.calcbox{margin-top:18px}
+  .where{position:sticky;top:12px}#map{height:calc(100vh - 330px);min-height:420px}}
 .leaflet-container{font-family:Figtree,system-ui,sans-serif}
 .leaflet-tile-pane{filter:saturate(.35) brightness(1.06)}
 </style>
@@ -49,16 +52,18 @@
   <a class="brand" href="/" aria-label="Easy Budgeting home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="8" y="9" width="24" height="22" rx="4" fill="#fff"/><rect x="11.5" y="21" width="4" height="7" rx="1.2" fill="#18845A"/><rect x="18" y="17" width="4" height="11" rx="1.2" fill="#18845A"/><rect x="24.5" y="13" width="4" height="15" rx="1.2" fill="#E0605A"/><path d="M8 13.5h24" stroke="#F6C9C4" stroke-width="1.6"/></svg>Easy Budgeting</a>
   <a class="btn sm" href="/app/">My budget</a>
 </header>
-<main class="article calc">
+<main class="article calc wide">
   <h1>Your first home: what you want</h1>
   <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li class="on"><span>2 What I want</span></li><li><span>3 Set up alerts</span></li><li><span>4 Inspect and buy</span></li></ol>
   <p class="meta">Pick where you'd like to live and what the home needs. You can change this any time.</p>
 
-  <div class="calcbox">
+  <div class="cols">
+  <div class="calcbox where">
     <h3 style="margin-top:0">Where</h3>
+    <label class="fl"><span>State or territory</span><select id="state"><option value="NSW">New South Wales</option><option value="VIC">Victoria</option><option value="QLD">Queensland</option><option value="WA">Western Australia</option><option value="SA">South Australia</option><option value="TAS">Tasmania</option><option value="ACT">Australian Capital Territory</option><option value="NT">Northern Territory</option></select></label>
     <p class="hint">Type a suburb or postcode, or tap areas on the map. Tap again to remove.</p>
     <div class="find"><i class="ph ph-magnifying-glass"></i><input id="q" type="search" placeholder="e.g. Brunswick or 3056" autocomplete="off" aria-label="Find a suburb or postcode" role="combobox" aria-expanded="false" aria-controls="sugg"><ul id="sugg" class="sugg" role="listbox"></ul></div>
-    <div id="map" role="application" aria-label="Map of Victorian postcodes"></div>
+    <div id="map" role="application" aria-label="Map of postcodes"></div>
     <div id="picked" class="picked-list" aria-live="polite"></div>
   </div>
 
@@ -81,6 +86,7 @@
     <div class="chips" data-one="when"><button class="chip" data-v="now">As soon as I can</button><button class="chip" data-v="6m">In the next 6 months</button><button class="chip" data-v="2027">Some time in 2027</button><button class="chip" data-v="look">Just looking for now</button></div>
     <div class="summary" id="sum"></div>
   </div>
+  </div>
 
   <div class="navrow"><a class="btn ghost" href="/first-home/"><i class="ph ph-arrow-left"></i> What I can afford</a><span class="btn" aria-disabled="true" style="opacity:.55;cursor:default">Next: set up alerts (coming soon)</span></div>
   <p class="meta"><span id="saved"></span> Postcode areas: Australian Bureau of Statistics (CC BY 4.0). Map: © OpenStreetMap contributors.</p>
@@ -96,8 +102,9 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const load = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } };
   const aff = load(AFF);
-  const P = Object.assign({ pcs: [], max: 0, type: ['house', 'town'], beds: '', baths: '1', cars: '0', nice: [], when: '' }, load(KEY));
-  if (!P.max && aff.top) P.max = aff.top;
+  const CENTRE = { NSW: [-33.87, 151.0, 10], VIC: [-37.81, 144.98, 10], QLD: [-27.47, 153.02, 10], WA: [-31.95, 115.86, 10], SA: [-34.93, 138.6, 10], TAS: [-42.88, 147.32, 11], ACT: [-35.28, 149.13, 11], NT: [-12.46, 130.84, 11] };
+  const P = Object.assign({ st: aff.state || 'VIC', pcs: [], max: 0, type: ['house', 'town'], beds: '', baths: '1', cars: '0', nice: [], when: '' }, load(KEY));
+  if (aff.top && (!P.max || P.maxAuto !== false)) { P.max = aff.top; P.maxAuto = true; }   // follows step 1 until typed over
   if (!P.beds) P.beds = String(Math.min(5, 1 + (+aff.rooms || 0)));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } FH.touch(); };
   g('saved').innerHTML = synced ? 'Saved to your account, so it\'s the same on your phone and computer.' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
@@ -106,8 +113,13 @@
   const mx = g('max'); mx.value = P.max ? money(P.max) : '';
   mx.addEventListener('input', () => { const pos = mx.selectionStart || 0, before = mx.value.slice(0, pos).replace(/\D/g, '').length, raw = mx.value.replace(/\D/g, '');
     mx.value = raw ? money(raw) : ''; let i = 0, n = 0; while (i < mx.value.length && n < before) { if (/\d/.test(mx.value[i])) n++; i++; } try { mx.setSelectionRange(i, i); } catch (x) { }
-    P.max = val(raw); save(); summary(); });
-  g('maxnote').textContent = aff.top ? `From step 1, you could look up to about ${money(aff.top)}.` : 'Work this out in step 1 first, or type a price.';
+    P.max = val(raw); P.maxAuto = false; save(); summary(); maxNote(); });
+  function maxNote() {
+    g('maxnote').innerHTML = !aff.top ? 'Work this out in step 1 first, or type a price.' : P.max === aff.top ? `From step 1, you could look up to about ${money(aff.top)}.`
+      : `Step 1 says about ${money(aff.top)}. <a href="#" id="usetop">Use that</a>`;
+    const u = g('usetop'); if (u) u.onclick = e => { e.preventDefault(); P.max = aff.top; P.maxAuto = true; mx.value = money(P.max); save(); summary(); maxNote(); };
+  }
+  maxNote();
   const rooms = +aff.rooms || 0; g('bednote').textContent = rooms ? `You plan to rent out ${rooms} room${rooms > 1 ? 's' : ''}, so you need at least ${1 + rooms} bedrooms.` : '';
 
   // ── Chips
@@ -121,12 +133,17 @@
   });
 
   // ── Map and postcodes
-  const map = L.map('map', { preferCanvas: true, zoomSnap: .5, scrollWheelZoom: false, tap: true }).setView([-37.81, 144.98], 10);
+  if (aff.state && CENTRE[aff.state]) P.st = aff.state;   // step 1 decides the state
+  if (!CENTRE[P.st]) P.st = 'VIC';
+  const EX = { NSW: 'Parramatta or 2150', VIC: 'Brunswick or 3056', QLD: 'Chermside or 4032', WA: 'Fremantle or 6160', SA: 'Norwood or 5067', TAS: 'Sandy Bay or 7005', ACT: 'Belconnen or 2617', NT: 'Nightcliff or 0810' };
+  const hintQ = () => g('q').placeholder = 'e.g. ' + EX[P.st]; hintQ();
+  g('state').value = P.st;
+  const map = L.map('map', { preferCanvas: true, zoomSnap: .5, scrollWheelZoom: false, tap: true }).setView(CENTRE[P.st].slice(0, 2), CENTRE[P.st][2]);
   // Map tiles: OpenStreetMap (free, no key; fair use, needs the attribution shown). Swap TILES to change provider.
   const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   L.tileLayer(TILES, { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, postcodes © ABS' }).addTo(map);
   map.on('focus', () => map.scrollWheelZoom.enable());
-  const byPc = {}, names = [];
+  let byPc = {}, names = [], layer = null;
   const style = pc => P.pcs.includes(pc) ? { color: '#C2463F', weight: 2, fillColor: '#E0605A', fillOpacity: .45 } : { color: '#9B8587', weight: .8, fillColor: '#ffffff', fillOpacity: .05 };
   const shortS = s => { const a = s ? s.split(', ') : []; return a.length > 3 ? a.slice(0, 3).join(', ') + ' +' + (a.length - 3) : a.join(', '); };
   function toggle(pc, fly) {
@@ -138,8 +155,10 @@
     g('picked').innerHTML = P.pcs.length ? P.pcs.map(pc => `<span class="pk">${pc} <small>${esc(shortS(byPc[pc] ? byPc[pc].feature.properties.s : ''))}</small><button type="button" data-rm="${pc}" aria-label="Remove ${pc}"><i class="ph ph-x"></i></button></span>`).join('') : '<span class="hint">No areas picked yet.</span>';
     g('picked').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => toggle(b.dataset.rm));
   }
-  fetch('/first-home/vic-postcodes.json').then(r => r.json()).then(gj => {
-    L.geoJSON(gj, { style: f => style(f.properties.pc), onEachFeature: (f, l) => {
+  function loadState(fit) {
+  if (layer) { map.removeLayer(layer); layer = null; } byPc = {}; names = [];
+  fetch('/first-home/pc/' + P.st.toLowerCase() + '.json').then(r => r.json()).then(gj => {
+    layer = L.geoJSON(gj, { style: f => style(f.properties.pc), onEachFeature: (f, l) => {
       const p = f.properties; byPc[p.pc] = l;
       (p.s ? p.s.split(', ') : []).forEach(s => names.push({ s, pc: p.pc, k: s.toLowerCase() }));
       l.bindTooltip(`<div class="maptip"><b>${p.pc}</b> ${esc(shortS(p.s))}</div>`, { sticky: true, direction: 'top' });
@@ -148,9 +167,15 @@
       l.on('mouseout', () => l.setStyle(style(p.pc)));
     } }).addTo(map);
     names.sort((a, b) => a.k < b.k ? -1 : 1);
+    const kept = P.pcs.filter(pc => byPc[pc]); if (kept.length !== P.pcs.length) { P.pcs = kept; save(); }
     drawPicked(); summary();
-    const sel = P.pcs.map(pc => byPc[pc]).filter(Boolean); if (sel.length) map.fitBounds(L.featureGroup(sel).getBounds(), { maxZoom: 12, padding: [20, 20] });
+    const sel = P.pcs.map(pc => byPc[pc]).filter(Boolean); if (sel.length && fit) map.fitBounds(L.featureGroup(sel).getBounds(), { maxZoom: 12, padding: [20, 20] });
   });
+  }
+  loadState(true);
+  // Changing state starts a fresh list of areas there, and tells step 1 so its duty and grants match.
+  g('state').onchange = () => { P.st = g('state').value; P.pcs = []; const c = CENTRE[P.st]; map.setView(c.slice(0, 2), c[2]); hintQ(); save(); loadState(false);
+    try { const a = load(AFF); a.state = P.st; localStorage.setItem(AFF, JSON.stringify(a)); } catch (e) { } FH.touch(); };
 
   // ── Search: suburb names or postcodes
   const q = g('q'), sg = g('sugg'); let hits = [], cur = 0;
@@ -161,7 +186,7 @@
     cur = 0; show();
   }
   function show() {
-    sg.innerHTML = hits.map((h, i) => `<li role="option" data-i="${i}" class="${i === cur ? 'on' : ''}${P.pcs.includes(h.pc) ? ' picked' : ''}"><b>${esc(h.s)}</b><small>${h.pc}</small></li>`).join('') || (q.value.trim() ? '<li>No match in Victoria</li>' : '');
+    sg.innerHTML = hits.map((h, i) => `<li role="option" data-i="${i}" class="${i === cur ? 'on' : ''}${P.pcs.includes(h.pc) ? ' picked' : ''}"><b>${esc(h.s)}</b><small>${h.pc}</small></li>`).join('') || (q.value.trim() ? '<li>No match in this state</li>' : '');
     sg.classList.toggle('on', !!q.value.trim()); q.setAttribute('aria-expanded', sg.classList.contains('on'));
     sg.querySelectorAll('[data-i]').forEach(li => li.onmousedown = e => { e.preventDefault(); pick(+li.dataset.i); });
   }
