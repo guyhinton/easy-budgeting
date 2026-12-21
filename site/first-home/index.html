@@ -276,11 +276,12 @@
     return `<div class="pillset">${I.guar ? `<span>Guarantor: no LMI</span>` : x.scheme ? '<span>5% Deposit Scheme: no LMI</span>' : I.fhb ? `<span class="no">Over the ${$k(x.cap)} scheme limit: 20% deposit needed</span>` : ''}${I.fhb && x.d === 0 ? '<span>No stamp duty</span>' : I.fhb && x.d < x.dutyFull ? '<span>Stamp duty discount</span>' : ''}${x.grant ? `<span>${$m(x.grant)} grant</span>` : ''}</div>
       <div class="scroll"><table class="rt"><tbody>
       <tr><th>Price</th><td>${$m(x.p)}</td></tr>
-      <tr><th>Stamp duty${x.dutyFull > x.d ? ` <small class="g">(saves ${$m(x.dutyFull - x.d)})</small>` : ''}</th><td>${$m(x.d)}</td></tr>
-      <tr><th>Registration and other buying costs</th><td>${$m(x.costs - x.d)}</td></tr>
+      <tr><th>All your savings</th><td>${$m(I.cash)}</td></tr>
       ${x.grant ? `<tr><th>${I.st === 'NT' ? 'HomeGrown Territory Grant' : 'First Home Owner Grant'}</th><td class="g">+${$m(x.grant)}</td></tr>` : ''}
-      <tr><th>Your deposit after costs</th><td>${$m(x.deposit)} <small>(${x.p ? (x.deposit / x.p * 100).toFixed(1) : 0}%)</small></td></tr>
-      <tr class="sub"><th>Home loan</th><td>${$m(x.loan)}</td></tr>
+      <tr class="part"><th>Less stamp duty${x.dutyFull > x.d ? ` <small class="g">(saves ${$m(x.dutyFull - x.d)})</small>` : ''}</th><td>−${$m(x.d)}</td></tr>
+      <tr class="part"><th>Less registration and other buying costs</th><td>−${$m(x.costs - x.d)}</td></tr>
+      <tr><th>Your deposit: the rest of your savings</th><td>${$m(x.deposit)} <small>(${x.p ? (x.deposit / x.p * 100).toFixed(1) : 0}%)</small></td></tr>
+      <tr class="sub"><th>Home loan: price less deposit</th><td>${$m(x.loan)}</td></tr>
       ${I.guar ? `<tr><th>Secured by your guarantor's property</th><td>${$m(x.guarantee)}</td></tr>` : ''}
       <tr><th>Repayments at ${I.rate}%</th><td>${$m(rep)} a month</td></tr>
       <tr class="part"><th>Interest <small>(first year)</small></th><td>${$m(intM)} a month</td></tr>
