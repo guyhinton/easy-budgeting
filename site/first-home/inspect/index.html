@@ -250,6 +250,8 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     h.busy = true; drawHomes();
     try {
       const r = await fetch('/app/api/listing?url=' + encodeURIComponent(h.url), { credentials: 'same-origin' }), j = r.ok ? await r.json() : {};
+      if (j.url && j.url !== h.url && !I.homes.some(x => x !== h && x.url === j.url)) h.url = j.url;   // a tracking link from an alert email, now the listing itself
+      h.looked = 1;
       if (j.price && !h.price) h.price = j.price;
       h.nolook = !j.price && !h.price;
       if (j.addr && (!h.addr || h.addr === fromLink(h.url))) h.addr = j.addr;
@@ -480,6 +482,8 @@ Leave out homes that don't match. If nothing matches, don't send anything. Don't
   fetch('/app/api/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.email) { g('me').innerHTML = '<b>' + esc(j.email) + '</b>'; document.querySelectorAll('.aime').forEach(e => e.innerHTML = '<b>' + esc(j.email) + '</b>'); } }).catch(() => { });
 
   drawAll(); drawRemind(); drawAi();
+  // Homes kept from a Domain alert email still hold the email's tracking link and no inspection time: look each one up once.
+  if (FH.signed()) I.homes.filter(h => !h.at && !h.looked && /^https:\/\/(?!www\.)[a-z0-9-]+\.domain\.com\.au\//i.test(h.url || '')).slice(0, 10).forEach(h => lookUp(h));
 })();
 </script>
 <script src="/eb-a.js" defer></script>
