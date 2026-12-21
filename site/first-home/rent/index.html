@@ -45,7 +45,7 @@
 </header>
 <main class="article calc wide">
   <h1>Your first home: buy vs rent</h1>
-  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li><a href="/first-home/wants/">2 What I want</a></li><li><a href="/first-home/alerts/">3 Set up alerts</a></li><li><a href="/first-home/inspect/">4 Inspect</a></li><li><a href="/first-home/buy/">5 Buy</a></li><li class="on"><span>6 Buy vs rent</span></li></ol>
+  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">Budget</a></li><li><a href="/first-home/wants/">Homes</a></li><li><a href="/first-home/alerts/">Alerts</a></li><li><a href="/first-home/inspect/">Inspect</a></li><li><a href="/first-home/buy/">Buy</a></li><li class="on"><span>Buy vs rent</span></li></ol>
   <p class="meta">What owning would cost you compared with renting, year by year, and over 5, 10 and 15 years once the home's value rises.</p>
 
   <div class="cols">
@@ -71,7 +71,7 @@
   <div class="calcbox">
     <h3 style="margin-top:0" data-fold>Costs only an owner pays <span class="ocs" id="ocsum"></span></h3>
     <div class="ocg">
-      <p class="note2">A landlord pays these for renters, so they count against owning. Typical Melbourne figures: change them to suit the home.</p>
+      <p class="note2">A landlord pays these for renters, so they count against owning. Typical figures: change them to suit the home and your council.</p>
       
         <label class="fl"><span>Council rates, % of value</span><input id="cr" type="number" step="0.05" value="0.3"></label>
         <label class="fl"><span>Water service (a year)</span><input id="wa" class="money" type="text" inputmode="numeric" autocomplete="off" value="$700"></label>
@@ -105,10 +105,10 @@
   const pmt = (P, r, n) => { const i = r / 1200, m = n * 12; return i ? P * i / (1 - Math.pow(1 + i, -m)) : P / m; };
   document.addEventListener('input', e => { const t = e.target; if (!t.classList || !t.classList.contains('money')) return; const raw = t.value.replace(/\D/g, ''); t.value = raw ? money(raw) : ''; }, true);
   const x = load('eb.firsthome.v1').bv, S = load(KEY);
-  if (!x || !x.p) { g('for').innerHTML = 'Start with <a href="/first-home/">step 1</a>: it works out the price, loan and buying costs this page uses.'; return; }
+  if (!x || !x.p) { g('for').innerHTML = 'Start with <a href="/first-home/">Budget</a>: it works out the price, loan and buying costs this page uses.'; return; }
   g('rent').value = S.rent ? money(S.rent) : x.rent ? money(x.rent) : ''; if (S.gr != null) g('gr').value = S.gr; if (S.hg != null) g('hg').value = S.hg;
   ['cr', 'mt'].forEach(k => { if (S[k] != null) g(k).value = S[k]; }); ['wa', 'bi', 'sf'].forEach(k => { if (S[k] != null) g(k).value = money(S[k]); });
-  g('for').innerHTML = `For ${x.tried ? 'the price you tried' : 'your top price'} on <a href="/first-home/">step 1</a>, ${$m(x.p)}: a ${$m(x.loan)} loan at ${x.rate}% over ${x.term} years.`;
+  g('for').innerHTML = `For ${x.tried ? 'the price you tried' : 'your top price'} on <a href="/first-home/">Budget</a>, ${$m(x.p)}: a ${$m(x.loan)} loan at ${x.rate}% over ${x.term} years.`;
   function draw() {
     const rentW = val(g('rent').value), gr = (+g('gr').value || 0) / 100, hg = (+g('hg').value || 0) / 100;
     try { localStorage.setItem(KEY, JSON.stringify({ rent: rentW, gr: g('gr').value, hg: g('hg').value, cr: g('cr').value, mt: g('mt').value, wa: val(g('wa').value), bi: val(g('bi').value), sf: val(g('sf').value) })); } catch (e) { } FH.touch();
@@ -149,11 +149,11 @@
   function drawAsm() {
     const gr = +g('gr').value || 0, hg = +g('hg').value || 0;
     g('asm').innerHTML = [
-      `<b>The home:</b> ${$m(x.p)} from <a href="/first-home/">step 1</a>, with a ${$m(x.loan)} loan at ${x.rate}% over ${x.term} years, principal and interest. The rate stays the same throughout.`,
-      `<b>Buying costs</b> (${$m(x.costs)}${x.grant ? `, less a ${$m(x.grant)} grant` : ''}): stamp duty, registration and other costs from step 1, paid once at the start.`,
+      `<b>The home:</b> ${$m(x.p)} from <a href="/first-home/">Budget</a>, with a ${$m(x.loan)} loan at ${x.rate}% over ${x.term} years, principal and interest. The rate stays the same throughout.`,
+      `<b>Buying costs</b> (${$m(x.costs)}${x.grant ? `, less a ${$m(x.grant)} grant` : ''}): stamp duty, registration and other costs from Budget, paid once at the start.`,
       `<b>Rent</b> starts at the amount above and rises ${gr}% a year. Water usage, electricity, gas, internet and contents insurance are left out, because renters and owners both pay them.`,
-      `<b>Only owners pay</b> council rates and levies (${g('cr').value}% of the home's value), water service charges (${g('wa').value || '$0'}), building insurance (${g('bi').value || '$0'}), repairs and upkeep (${g('mt').value}% of value)${val(g('sf').value) ? ` and strata (${g('sf').value})` : ''}. In Victoria, landlords pay rates and water service charges, and tenants pay water usage. Rates and repairs grow with the home's value; the rest grow ${gr}% a year.`,
-      x.rooms ? `<b>Room rent</b> of ${$m(x.rooms)} a year (from step 1) is taken off owning costs and rises ${gr}% a year. It's taxable income, and tax isn't taken off here.` : '',
+      `<b>Only owners pay</b> council rates and levies (${g('cr').value}% of the home's value), water service charges (${g('wa').value || '$0'}), building insurance (${g('bi').value || '$0'}), repairs and upkeep (${g('mt').value}% of value)${val(g('sf').value) ? ` and strata (${g('sf').value})` : ''}. Landlords pay council rates and water service charges; tenants usually pay only the water they use. Rates and repairs grow with the home's value; the rest grow ${gr}% a year.`,
+      x.rooms ? `<b>Room rent</b> of ${$m(x.rooms)} a year (from Budget) is taken off owning costs and rises ${gr}% a year. It's taxable income, and tax isn't taken off here.` : '',
       `<b>The home's value</b> rises ${hg}% a year. Values can fall as well as rise.`,
       `<b>Paying off the loan</b> isn't counted as a cost, because that money becomes part of the home you own.`,
       `<b>Not included:</b> selling costs (agent and legal fees, about 2–3%), what your deposit could have earned if invested instead, tax, and any change in interest rates.`
