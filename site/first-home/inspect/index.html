@@ -112,7 +112,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 
   </div>
   <div class="calcbox">
-    <h3 id="plan-h" style="margin-top:0">2. Saturday plan</h3>
+    <h3 id="plan-h" style="margin-top:0">2. Saturday inspection plan</h3>
     <div class="chips" id="days"></div>
     <div id="plan"></div>
     <label class="tick"><input id="remind" type="checkbox"> Email me on Fridays at about 5pm with tomorrow's plan</label>
@@ -292,7 +292,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   function drawPlan() {
     const days = [...new Set(I.homes.filter(h => h.at && h.status !== 'no' && h.at.slice(0, 10) >= today).map(h => h.at.slice(0, 10)))].sort();
     if (!days.includes(I.day)) I.day = days[0] || nextSat();
-    g('plan-h').textContent = '2. ' + (new Date(I.day + 'T12:00').getDay() === 6 ? 'Saturday' : 'Inspection') + ' plan';
+    g('plan-h').textContent = '2. ' + (new Date(I.day + 'T12:00').getDay() === 6 ? 'Saturday inspection plan' : 'Inspection plan');
     g('days').innerHTML = days.map(d => `<button type="button" class="chip${d === I.day ? ' on' : ''}" data-day="${d}">${dayName(d)}</button>`).join('');
     g('days').querySelectorAll('[data-day]').forEach(b => b.onclick = () => { I.day = b.dataset.day; save(); drawPlan(); });
     const list = I.homes.filter(h => h.at && h.status !== 'no' && h.at.slice(0, 10) === I.day).sort((a, b) => a.at < b.at ? -1 : 1);
