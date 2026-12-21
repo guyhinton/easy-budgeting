@@ -32,7 +32,8 @@
 .site{border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;background:var(--bg)}
 .site h4{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .st{font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--brand-d)}
-.st.ok{background:var(--inc-soft);color:var(--inc)}.st.old{background:#FFF1D6;color:#8A5A00}
+.st.ok{background:var(--inc-soft);color:var(--inc)}.st:not(.ok):not(.old){background:var(--line);color:var(--muted)}
+.site.ok{border-color:#B9E2CB;background:var(--inc-soft)}.btn.saved{background:var(--inc);border-color:var(--inc);color:#fff}.st.old{background:#FFF1D6;color:#8A5A00}
 .site ol{margin:8px 0 12px;padding-left:20px;font-size:15px}.site li{margin:3px 0}
 .btnrow{display:flex;gap:10px;flex-wrap:wrap}
 .btn.ghost{background:var(--card)}
@@ -160,7 +161,8 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
       <li>${state === 'old' ? 'Delete the old saved search on the site, then tap <b>' + btn + '</b> on this one.' : 'Tap <b>' + btn + '</b>. Sign up free if asked.'}</li>
       <li>${freq}</li></ol>
       <div class="btnrow"><a class="btn" href="${url}" target="_blank" rel="noopener"><i class="ph ph-arrow-square-out"></i> Open my search</a>
-      <button class="btn ghost" type="button" data-done="${id}">${state === 'ok' ? 'Saved ✓' : 'I\'ve saved it'}</button></div>`;
+      <button class="btn ${state === 'ok' ? 'saved' : 'ghost'}" type="button" data-done="${id}">${state === 'ok' ? 'Saved ✓' : 'I\'ve saved it'}</button></div>`;
+    g(id).classList.toggle('ok', state === 'ok');
     g(id).querySelector('[data-done]').onclick = () => { A[id] = { at: new Date().toISOString(), sig: now }; save(); drawAll(); };
   }
   function drawAgents() {
