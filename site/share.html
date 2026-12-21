@@ -46,6 +46,21 @@
     <figure><img src="/share/easy-budgeting-story.png" alt="Easy Budgeting story-size poster with a QR code" width="1080" height="1920" loading="lazy"><figcaption><b>Story</b><span>For Instagram and Facebook stories (1080 × 1920)</span><a class="btn sm ghost" href="/share/easy-budgeting-story.png" download><i class="ph ph-download-simple"></i>Download</a></figcaption></figure>
     <figure><img src="/share/easy-budgeting-poster.png" alt="Printable A4 flyer, same design as the poster" width="1080" height="1350" loading="lazy"><figcaption><b>Printable flyer</b><span>A4 PDF for a noticeboard, staff room or school newsletter</span><a class="btn sm ghost" href="/share/easy-budgeting-poster-a4.pdf" download><i class="ph ph-download-simple"></i>Download PDF</a></figcaption></figure>
   </div>
+  <h2 id="first-home" style="margin-top:44px">Share First Home</h2>
+  <p class="meta">For someone buying their first home: it works out what they could borrow from their budget, then helps with listing alerts, Saturday inspections, buying and comparing with renting.</p>
+  <div class="shrow" aria-label="Share First Home">
+      <span>Send the link:</span>
+      <a class="sh wa" data-fh="wa" href="https://wa.me/" target="_blank" rel="noopener" aria-label="Share First Home on WhatsApp"><i class="ph ph-whatsapp-logo"></i><b>WhatsApp</b></a>
+      <a class="sh" data-fh="sms" href="sms:" aria-label="Share First Home by text message"><i class="ph ph-chat-text"></i><b>Text</b></a>
+      <a class="sh" data-fh="mail" href="mailto:" aria-label="Share First Home by email"><i class="ph ph-envelope-simple"></i><b>Email</b></a>
+      <button class="sh" data-fhcopy type="button" aria-label="Copy the First Home link"><i class="ph ph-link"></i><b>Copy link</b></button>
+    </div>
+  <div class="ctas" style="margin:16px 0 30px"><button class="btn" data-fhshare type="button"><i class="ph ph-share-network"></i>Share the poster</button></div>
+  <div class="posters">
+    <figure><img src="/share/first-home-poster.png" alt="First Home poster with a QR code to easybudgeting.com.au/first-home" width="1080" height="1350" loading="lazy"><figcaption><b>Social post</b><span>1080 × 1350</span><a class="btn sm ghost" href="/share/first-home-poster.png" download><i class="ph ph-download-simple"></i>Download</a></figcaption></figure>
+    <figure><img src="/share/first-home-story.png" alt="First Home story-size poster with a QR code" width="1080" height="1920" loading="lazy"><figcaption><b>Story</b><span>1080 × 1920</span><a class="btn sm ghost" href="/share/first-home-story.png" download><i class="ph ph-download-simple"></i>Download</a></figcaption></figure>
+    <figure><img src="/share/first-home-poster.png" alt="Printable A4 First Home flyer" width="1080" height="1350" loading="lazy"><figcaption><b>Printable flyer</b><span>A4 PDF</span><a class="btn sm ghost" href="/share/first-home-poster-a4.pdf" download><i class="ph ph-download-simple"></i>Download PDF</a></figcaption></figure>
+  </div>
 </main>
 <div class="toast" id="toast" role="status"></div>
 <footer>
@@ -77,6 +92,19 @@
   document.querySelectorAll('[data-sh=wa]').forEach(a => a.href = 'https://wa.me/?text=' + msg);
   document.querySelectorAll('[data-sh=sms]').forEach(a => a.href = 'sms:' + (ios ? '&' : '?') + 'body=' + msg);
   document.querySelectorAll('[data-sh=mail]').forEach(a => a.href = 'mailto:?subject=' + encodeURIComponent('A free budget planner') + '&body=' + msg);
+  // First Home: its own link, message and poster.
+  const fhUrl = url + 'first-home/', fhMsg = encodeURIComponent("First Home works out what you could borrow, then helps with listing alerts, inspections and buying. It's free: " + fhUrl);
+  let fhPoster = null; addEventListener('load', () => fetch('/share/first-home-poster.png').then(r => r.ok ? r.blob() : null).then(b => { if (b) fhPoster = new File([b], 'first-home.png', { type: 'image/png' }); }).catch(() => {}));
+  const fhCopy = () => navigator.clipboard.writeText(fhUrl).then(() => toast('Link copied'), () => toast(fhUrl));
+  document.querySelectorAll('[data-fh=wa]').forEach(a => a.href = 'https://wa.me/?text=' + fhMsg);
+  document.querySelectorAll('[data-fh=sms]').forEach(a => a.href = 'sms:' + (ios ? '&' : '?') + 'body=' + fhMsg);
+  document.querySelectorAll('[data-fh=mail]').forEach(a => a.href = 'mailto:?subject=' + encodeURIComponent('First Home') + '&body=' + fhMsg);
+  document.querySelectorAll('[data-fhcopy]').forEach(b => b.addEventListener('click', fhCopy));
+  document.querySelectorAll('[data-fhshare]').forEach(b => b.addEventListener('click', async () => {
+    if (!navigator.share) return fhCopy();
+    const files = fhPoster && navigator.canShare && navigator.canShare({ files: [fhPoster] }) ? [fhPoster] : null;
+    try { await navigator.share(files ? { files, title: 'First Home', text: decodeURIComponent(fhMsg) } : { title: 'First Home', url: fhUrl }); } catch (e) { if (e.name !== 'AbortError') fhCopy(); }
+  }));
   if (matchMedia('(display-mode: standalone)').matches) document.querySelectorAll('[data-install]').forEach(a => a.hidden = true);
 }
 </script>
