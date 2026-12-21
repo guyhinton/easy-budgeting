@@ -480,15 +480,21 @@ function priceIn(text) {
   m = text.match(/\b(auction(?: [a-z]{3}[a-z]* \d{1,2} [a-z]{3}[a-z]*)?|contact agent|price on application|expressions of interest|by negotiation|offers invited)\b/i);
   return m ? m[0].replace(/^./, c => c.toUpperCase()) : '';
 }
+// The next inspection in the text, else the latest one in the past month (shown as past, so the person sees it).
+// Returns { at: 'YYYY-MM-DDTHH:MM', mins } or {}. "11:30am-12:00pm" gives mins 30.
 function timeIn(text) {
   const M = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
-  const now = new Date(Date.now() + 11 * 3600000);
-  for (const m of text.matchAll(/(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[^\d]{0,40}?(\d{1,2})[:.](\d{2})\s*(am|pm)/gi)) {
+  const now = new Date(Date.now() + 11 * 3600000); let past = null;
+  for (const m of text.matchAll(/(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[^\d]{0,40}?(\d{1,2})[:.](\d{2})\s*(am|pm)(?:\s*(?:-|–|to)\s*(\d{1,2})[:.](\d{2})\s*(am|pm))?/gi)) {
     const mo = M[m[2].toLowerCase()]; let y = now.getUTCFullYear(); if (mo < now.getUTCMonth()) y++;
     const h = +m[3] % 12 + (/pm/i.test(m[5]) ? 12 : 0), when = Date.UTC(y, mo - 1, +m[1], h, +m[4]);
-    if (when > now.getTime()) return y + '-' + String(mo).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0') + 'T' + String(h).padStart(2, '0') + ':' + m[4];
+    const at = y + '-' + String(mo).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0') + 'T' + String(h).padStart(2, '0') + ':' + m[4];
+    const mins = m[6] ? ((+m[6] % 12 + (/pm/i.test(m[8]) ? 12 : 0)) * 60 + +m[7]) - (h * 60 + +m[4]) : 0;
+    const r = { at, mins: mins > 0 && mins <= 180 ? mins : 15 };
+    if (when > now.getTime()) return r;
+    if (now.getTime() - when < 31 * 864e5 && (!past || at > past.at)) past = r;
   }
-  return '';
+  return past || {};
 }
 const plainText = html => html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#36;|&dollar;/g, '$').replace(/&#8211;|&ndash;/g, '–').replace(/\s+/g, ' ');
 async function listingsIn(text) {
@@ -528,9 +534,9 @@ async function listingsIn(text) {
   const pick = {};
   const claim = (kind, re, val) => { for (const m of flat.matchAll(re)) { const u = near(m.index); if (!u) continue; const k = u + kind, d = Math.min(...pos.filter(p => p[1] === u).map(p => Math.abs(p[0] - m.index))), v = val(m); if (v && (!pick[k] || d < pick[k].d)) pick[k] = { v, d }; } };
   claim('p', new RegExp('(?:(?:reserve price|price guide|auction guide|offers (?:over|above|from)|buyers? (?:range|guide)|guide|price|from)\\s*:?\\s*)?' + PRICE_RE + '|\\b(?:auction(?: [a-z]{3}[a-z]* \\d{1,2} [a-z]{3}[a-z]*)?|contact agent|price on application|expressions of interest|by negotiation|offers invited)\\b', 'gi'), m => m[0].replace(/\s+/g, ' ').trim().replace(/^./, c => c.toUpperCase()).slice(0, 90));
-  claim('t', /\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[^\d<]{0,40}?\d{1,2}[:.]\d{2}\s*(?:am|pm)/gi, m => timeIn(m[0]));
+  claim('t', /\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[^\d<]{0,40}?\d{1,2}[:.]\d{2}\s*(?:am|pm)(?:\s*(?:-|–|to)\s*\d{1,2}[:.]\d{2}\s*(?:am|pm))?/gi, m => { const t = timeIn(m[0]); return t.at ? t : null; });
   const order = [...new Set(pos.map(p => p[1]))];
-  return order.concat([...found.keys()].filter(u => !order.includes(u))).slice(0, 25).map(url => ({ url, addr: found.get(url) || '', price: (pick[url + 'p'] || {}).v || '', at: (pick[url + 't'] || {}).v || '' }));
+  return order.concat([...found.keys()].filter(u => !order.includes(u))).slice(0, 25).map(url => ({ url, addr: found.get(url) || '', price: (pick[url + 'p'] || {}).v || '', at: ((pick[url + 't'] || {}).v || {}).at || '', mins: ((pick[url + 't'] || {}).v || {}).mins || 15 }));
 }
 // Read a listing page for its address, price guide (kept as written, e.g. "$650,000 - $700,000" or "Auction: guide $1.1m")
 // and next inspection. The sites may refuse automated reads; then we return what we have (nothing), and the person types it.
@@ -553,8 +559,8 @@ async function readListing(url) {
   }
   const text = plainText(html);
   if (!price) price = priceIn(text);
-  const at = timeIn(text);
-  return { got: true, status, addr: /\d|,/.test(addr) && !/realestate\.com\.au|domain\.com\.au/i.test(addr) ? addr : '', price, at };
+  const t = timeIn(text), at = t.at || '', mins = t.mins || 15;
+  return { got: true, status, mins, addr: /\d|,/.test(addr) && !/realestate\.com\.au|domain\.com\.au/i.test(addr) ? addr : '', price, at };
 }
 async function emailIn(message, env) {
   const from = normEmail(message.from), u = from && await getUser(env, from);
@@ -567,7 +573,7 @@ async function emailIn(message, env) {
   const k = 'firsthome:' + u.uid, cur = await env.EB_KV.get(k), rec = cur ? JSON.parse(cur) : { data: {} };
   const d = rec.data || {}, ins = d.inspect = d.inspect || { homes: [] }, inbox = ins.inbox = Array.isArray(ins.inbox) ? ins.inbox : [];
   const have = new Set([...(ins.homes || []), ...inbox].map(h => h.url)), now = new Date().toISOString();
-  let n = 0; for (const h of homes) if (!have.has(h.url)) { inbox.push({ id: 'm' + Date.now().toString(36) + n, url: h.url, addr: h.addr, price: h.price, at: h.at, got: now }); n++; }
+  let n = 0; for (const h of homes) if (!have.has(h.url)) { inbox.push({ id: 'm' + Date.now().toString(36) + n, url: h.url, addr: h.addr, price: h.price, at: h.at, mins: h.mins, got: now }); n++; }
   ins.inbox = inbox.slice(-40); d.at = now; rec.data = d; rec.savedAt = now;
   await env.EB_KV.put(k, JSON.stringify(rec));
 }
