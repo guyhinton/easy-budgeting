@@ -691,7 +691,7 @@ async function emailIn(message, env) {
   const d = rec.data || {}, ins = d.inspect = d.inspect || { homes: [] }, inbox = ins.inbox = Array.isArray(ins.inbox) ? ins.inbox : [];
   const have = new Set([...(ins.homes || []), ...inbox].map(h => h.url)), now = new Date().toISOString();
   let n = 0; for (const h of homes) if (!have.has(h.url)) { inbox.push({ id: 'm' + Date.now().toString(36) + n, url: h.url, addr: h.addr, price: h.price, at: h.at, mins: h.mins, got: now }); n++; }
-  ins.inbox = inbox.slice(-40); d.at = now; rec.data = d; rec.savedAt = now;
+  ins.inbox = inbox.slice(-40); ins.mailAt = now; d.at = now; rec.data = d; rec.savedAt = now;
   await env.EB_KV.put(k, JSON.stringify(rec));
 }
 
