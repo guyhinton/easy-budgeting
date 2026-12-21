@@ -41,15 +41,20 @@
 .summary{background:var(--inc-soft);border-radius:14px;padding:14px 16px;margin:14px 0 6px;font-weight:600}
 .navrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0}
 .wide{max-width:1240px}
+.sect{margin-left:10px;padding:3px 12px;border-radius:999px;background:var(--soft);color:var(--brand-d);font-size:15px;font-weight:800}
+.hb{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:16px 22px;margin:22px 0}
+.nav .btn{white-space:nowrap}
+@media (max-width:480px){.bt{display:none}.sect{margin-left:0}}
+.hb ul{margin:8px 0 0;padding-left:20px}.hb li{margin:0 0 8px}
 @media (min-width:1000px){.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}.cols>.calcbox{margin-top:18px}
-  .where{position:sticky;top:12px}#map{height:calc(100vh - 330px);min-height:420px}}
+  #map{height:560px}}
 .leaflet-container{font-family:Figtree,system-ui,sans-serif}
 .leaflet-tile-pane{filter:saturate(.35) brightness(1.06)}
 </style>
 </head>
 <body>
-<header class="wrap nav">
-  <a class="brand" href="/" aria-label="Easy Budgeting home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="8" y="9" width="24" height="22" rx="4" fill="#fff"/><rect x="11.5" y="21" width="4" height="7" rx="1.2" fill="#18845A"/><rect x="18" y="17" width="4" height="11" rx="1.2" fill="#18845A"/><rect x="24.5" y="13" width="4" height="15" rx="1.2" fill="#E0605A"/><path d="M8 13.5h24" stroke="#F6C9C4" stroke-width="1.6"/></svg>Easy Budgeting</a>
+<header class="wrap nav wide">
+  <a class="brand" href="/" aria-label="Easy Budgeting home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="8" y="9" width="24" height="22" rx="4" fill="#fff"/><rect x="11.5" y="21" width="4" height="7" rx="1.2" fill="#18845A"/><rect x="18" y="17" width="4" height="11" rx="1.2" fill="#18845A"/><rect x="24.5" y="13" width="4" height="15" rx="1.2" fill="#E0605A"/><path d="M8 13.5h24" stroke="#F6C9C4" stroke-width="1.6"/></svg><span class="bt">Easy Budgeting</span><span class="sect">First Home</span></a>
   <a class="btn sm" href="/app/">My budget</a>
 </header>
 <main class="article calc wide">

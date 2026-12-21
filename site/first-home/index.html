@@ -34,16 +34,22 @@
 .jobs{border-radius:14px;padding:12px 14px;margin:4px 0 12px;background:var(--inc-soft);font-size:15px}.jobs b{display:flex;gap:6px;align-items:center}.jobs i{font-size:20px;color:var(--inc)}
 .jobs.warn{background:#FFF1D6}.jobs.warn i{color:#B7791F}.jobs ul{margin:6px 0 0;padding-left:20px}.jobs li{margin:2px 0}
 .wide{max-width:1240px}
+.sect{margin-left:10px;padding:3px 12px;border-radius:999px;background:var(--soft);color:var(--brand-d);font-size:15px;font-weight:800}
+.hb{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:16px 22px;margin:22px 0}
+.nav .btn{white-space:nowrap}
+@media (max-width:480px){.bt{display:none}.sect{margin-left:0}}
+.hb ul{margin:8px 0 0;padding-left:20px}.hb li{margin:0 0 8px}
 @media (min-width:1000px){.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}.cols>.calcbox{margin-top:18px}
-  .side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding-right:2px}.side .calcbox:first-child{margin-top:18px}}
+  .side .calcbox:first-child{margin-top:18px}
+  #helpbox ul{columns:2;column-gap:36px}#helpbox li{break-inside:avoid}}
 .res:empty{display:none}
 .more summary{cursor:pointer;font-weight:700;color:var(--brand-d);min-height:44px;display:flex;align-items:center}
 @media (max-width:600px){.cmp{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
-<header class="wrap nav">
-  <a class="brand" href="/" aria-label="Easy Budgeting home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="8" y="9" width="24" height="22" rx="4" fill="#fff"/><rect x="11.5" y="21" width="4" height="7" rx="1.2" fill="#18845A"/><rect x="18" y="17" width="4" height="11" rx="1.2" fill="#18845A"/><rect x="24.5" y="13" width="4" height="15" rx="1.2" fill="#E0605A"/><path d="M8 13.5h24" stroke="#F6C9C4" stroke-width="1.6"/></svg>Easy Budgeting</a>
+<header class="wrap nav wide">
+  <a class="brand" href="/" aria-label="Easy Budgeting home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="8" y="9" width="24" height="22" rx="4" fill="#fff"/><rect x="11.5" y="21" width="4" height="7" rx="1.2" fill="#18845A"/><rect x="18" y="17" width="4" height="11" rx="1.2" fill="#18845A"/><rect x="24.5" y="13" width="4" height="15" rx="1.2" fill="#E0605A"/><path d="M8 13.5h24" stroke="#F6C9C4" stroke-width="1.6"/></svg><span class="bt">Easy Budgeting</span><span class="sect">First Home</span></a>
   <a class="btn sm" href="/app/">My budget</a>
 </header>
 <main class="article calc wide">
@@ -130,7 +136,7 @@
 
   <p class="note2" id="syncnote"></p>
   <div style="display:flex;justify-content:flex-end;margin:18px 0"><a class="btn" href="/first-home/wants/">Next: what I want <i class="ph ph-arrow-right"></i></a></div>
-  <div class="article box" id="helpbox"></div>
+  <div class="box hb" id="helpbox"></div>
   <p class="meta">General information only, not financial or credit advice. It's an estimate: each lender works it out differently. Rent from rooms is taxable income. Rules checked December 2026 with each state's revenue office. Grants and duty rules change often, so check yours before you sign.</p>
 </main>
 <script src="/calc.js"></script>
