@@ -13,6 +13,7 @@ import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so 
 //   GET  /app/api/budget          { budget, savedAt } (budget is null when none is saved yet)
 //   PUT  /app/api/budget          { budget, base }   saves; 409 with the saved copy if another device saved since `base`
 //   POST /app/api/account/delete  deletes the account and its saved budget (and unlinks any partner)
+//   GET  /app/api/market?st=     latest housing market headlines (Google News RSS, cached 6h in KV mkt:<state>) for First Home's When to buy page
 //   GET  /app/api/geo?q=         an address's latitude/longitude (Nominatim, cached in KV geo:<hash>), for the First Home map
 //   GET  /app/api/listing?url=    signed in: address, price guide and next inspection read from a realestate.com.au/Domain listing (when the site allows)
 //   GET|PUT /app/api/firsthome    the first home buyer pages' own data (afford, wants, alerts, inspect), per person, so it follows them across devices;
@@ -178,6 +179,30 @@ async function api(req, env, path) {
   if (m === 'GET' && path === '/config') return json({ ok: true, email: !!env.RESEND_API_KEY, google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), apple: false });
 
   // Where an address is, for the First Home map: OpenStreetMap's Nominatim, Australia only, cached for 6 months so each address is looked up once.
+  // Latest housing market news for the First Home "When to buy" page: Google News headlines (AU), cached for 6 hours per state.
+  if (m === 'GET' && path === '/market') {
+    const CITY = { NSW: 'Sydney', VIC: 'Melbourne', QLD: 'Brisbane', WA: 'Perth', SA: 'Adelaide', TAS: 'Hobart', ACT: 'Canberra', NT: 'Darwin' };
+    const st = String(new URL(req.url).searchParams.get('st') || '').toUpperCase(), city = CITY[st] || '';
+    const key = 'mkt:' + (city ? st : 'AU'), hit = await env.EB_KV.get(key);
+    if (hit) return json(Object.assign({ ok: true }, JSON.parse(hit)), 200, { 'Cache-Control': 'public, max-age=1800' });
+    const feed = async q => { try { const r = await fetch('https://news.google.com/rss/search?q=' + encodeURIComponent(q) + '&hl=en-AU&gl=AU&ceid=AU:en', { headers: { 'User-Agent': 'EasyBudgeting/1.0 (+https://easybudgeting.com.au)' } }); return r.ok ? await r.text() : ''; } catch (e) { return ''; } };
+    const un = t => t.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+    const items = [], seen = new Set();
+    for (const q of [(city ? city + ' ' : 'Australia ') + 'house prices outlook when:30d', 'Australian housing market forecast when:30d']) {
+      const x = await feed(q);
+      for (const it of x.split('<item>').slice(1)) {
+        const tag = n => { const mm = it.match(new RegExp('<' + n + '[^>]*>([\\s\\S]*?)</' + n + '>')); return mm ? un(mm[1]) : ''; };
+        let title = tag('title'); const src = tag('source'), link = tag('link'), date = tag('pubDate');
+        if (src && title.endsWith(' - ' + src)) title = title.slice(0, -(src.length + 3));
+        const k = title.toLowerCase().slice(0, 60); if (!title || !/^https:\/\//.test(link) || seen.has(k)) continue; seen.add(k);
+        items.push({ title: title.slice(0, 200), src: src.slice(0, 60), link, at: date ? new Date(date).toISOString() : '' });
+      }
+    }
+    items.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+    const rec = { items: items.slice(0, 8), fetched: new Date().toISOString() };
+    if (rec.items.length) await env.EB_KV.put(key, JSON.stringify(rec), { expirationTtl: 6 * 3600 });
+    return json(Object.assign({ ok: true }, rec), 200, { 'Cache-Control': 'public, max-age=1800' });
+  }
   if (m === 'GET' && path === '/geo') {
     const q = String(new URL(req.url).searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 160);
     if (q.length < 4) return json({ ok: false, error: 'Address too short.' }, 400);
