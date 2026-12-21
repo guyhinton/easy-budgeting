@@ -26,7 +26,7 @@
 .navrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0}
 .rt{width:100%;border-collapse:collapse}.rt td,.rt th{padding:7px 6px;border-bottom:1px solid var(--line)}
 .rt tr.sub th,.rt tr.sub td{font-weight:800;border-top:2px solid var(--ink)}
-.bvt th,.bvt td{text-align:right}.bvt td small{display:block;color:var(--muted);font-size:12px;font-weight:400}.bvt tbody th{text-align:left;white-space:normal}
+.bvt th,.bvt td{text-align:right}.bvt.add td{white-space:nowrap;padding-left:6px;padding-right:6px}.bvt.add tbody th{white-space:normal}.bvt.add tr.g td{color:#18845A}.bvt td small{display:block;color:var(--muted);font-size:12px;font-weight:400}.bvt tbody th{text-align:left;white-space:normal}
 .rt td.bad{color:#C0392B;font-weight:700}.rt td.g,.rt .g{color:var(--inc);font-weight:700}
 .bvt tbody th{white-space:nowrap}
 .key{display:none;font-size:13px;color:var(--muted);margin:4px 0 0}
@@ -69,7 +69,7 @@
       <label class="fl"><span>Savings earn if invested, % a year</span><input id="ir" type="number" step="0.5" value="7"></label>
       <label class="tick pcw" hidden><input id="pc" type="checkbox" checked> <span>Count the promised stamp duty changes</span></label>
     </div>
-    <h3>Over 5, 10 and 15 years, counting the rise in value</h3>
+    <h3>How owning adds up over the years</h3>
     <div id="long"></div>
   </div>
   </div>
@@ -149,11 +149,25 @@
     const mr = Math.pow(1 + ir, 1 / 12) - 1, earn = n => { let b = cashNow; for (let m = 0; m < n * 12; m++) b = b * (1 + mr) + saveM; return b - cashNow - saveM * n * 12; };
     const long = [1, 2, 3, 5, 10, 15].map(n => { const own = upto(n, 'own') + buy, lost = upto(n, 'lost'), rise = x.p * (Math.pow(1 + hg, n) - 1), rent = upto(n, 'rent'); return { n, own, lost, rise, rent, d: rent - (own + lost - rise), later: x.p * Math.pow(1 + hg, n), sv: earn(n), dutyUp: n <= 5 ? FHR.costsAt(BY, x.p * Math.pow(1 + hg, n), new Date(now.getFullYear() + n, now.getMonth(), now.getDate()), promise && g('pc').checked).net - costNow : 0 }; });
     const L3 = long.filter(r => r.n >= 5), W = long.filter(r => r.n <= 5);
-    g('long').innerHTML = `<div class="scroll"><table class="rt bvt"><thead><tr><th></th>${ph ? '<th>Owning costs + lost earnings</th>' : '<th>Owning costs</th><th>Lost earnings</th>'}<th>Value rise</th><th>Rent</th><th>Owning is</th></tr></thead><tbody>
-      ${L3.map(r => `<tr><th>${r.n}&nbsp;yrs</th>${ph ? `<td>${$k(r.own + r.lost)}</td>` : `<td>${$k(r.own)}</td><td>${$k(r.lost)}</td>`}<td class="g">−${$k(r.rise)}</td><td>${$k(r.rent)}</td>${cell(r.d, $k)}</tr>`).join('')}
+    // Each total built up line by line, so every figure can be traced: what owning costs, less what it gives back, against rent.
+    const N = ph ? [5, 10, 15] : [3, 5, 10, 15], sumN = k => N.map(n => upto(n, k)), riseN = N.map(n => x.p * (Math.pow(1 + hg, n) - 1));
+    const netN = N.map((n, i) => upto(n, 'own') + buy + upto(n, 'lost') - riseN[i]), rentN = sumN('rent');
+    const line = (label, vals, sign, cls = '') => `<tr class="${cls}"><th>${label}</th>${vals.map(v => `<td>${sign && v ? sign : ''}${$k(Math.abs(v))}</td>`).join('')}</tr>`;
+    g('long').innerHTML = `<div class="scroll"><table class="rt bvt add"><thead><tr><th>Owning, in total</th>${N.map(n => `<th>${n}&nbsp;yrs</th>`).join('')}</tr></thead><tbody>
+      ${line('Loan interest', sumN('int'), '+')}
+      ${line(ph ? 'Rates, water, insurance' : 'Rates, water and insurance', sumN('rates'), '+')}
+      ${line('Repairs and upkeep', sumN('keep'), '+')}
+      ${strata ? line('Strata', sumN('other'), '+') : ''}
+      ${x.rooms ? line('Room rent you collect', sumN('rooms'), '−', 'g') : ''}
+      ${line(ph ? 'Duty and buying costs' : `Stamp duty and buying costs${x.grant ? ', less grant' : ''} (once)`, N.map(() => buy), '+')}
+      ${U && ir ? line('Lost earnings on savings', sumN('lost'), '+') : ''}
+      ${line('Rise in the home\'s value', riseN, '−', 'g')}
+      <tr class="sub"><th>Owning costs you, overall</th>${netN.map(v => `<td>${v < 0 ? '−' : ''}${$k(Math.abs(v))}</td>`).join('')}</tr>
+      <tr class="sub"><th>Renting costs you</th>${rentN.map(v => `<td>${$k(v)}</td>`).join('')}</tr>
+      <tr class="sub"><th>Owning is</th>${N.map((n, i) => cell(rentN[i] - netN[i], $k)).join('')}</tr>
       </tbody></table></div>
       <p class="key">Green: owning is cheaper by that much. Red: dearer.</p>
-      <p class="note2"><b>Owning is</b> rent minus (owning costs plus lost earnings, less the rise in value). Owning costs include stamp duty and buying costs. <b>Lost earnings</b> is what the ${$m(U)} of savings used to buy could have earned invested at ${+(ir * 100).toFixed(1)}% a year, compounding. Selling costs (about 2–3% if you ever sell) aren't counted.</p>
+      <p class="note2">Each column is the total from today. <b>Loan interest</b> is on the ${$m(x.loan)} loan at ${x.rate}%; the part of each repayment that pays the loan off isn't a cost, because you keep it as part of the home. <b>Rates, water and insurance</b> and <b>repairs</b> are the owner-only costs below, rising each year. ${x.rooms ? '<b>Room rent</b> is what housemates pay you, from Budget. ' : ''}<b>Stamp duty and buying costs</b> are paid once, when you buy. ${U && ir ? `<b>Lost earnings</b> is what the ${$m(U)} of savings used to buy could have earned invested at ${+(ir * 100).toFixed(1)}% a year. ` : ''}<b>Rise in the home's value</b> is ${$m(x.p)} growing ${+(hg * 100).toFixed(1)}% a year, which you'd get back if you sold. <b>Renting</b> is your share of the rent, rising ${+(gr * 100).toFixed(1)}% a year. Selling costs (about 2–3% if you ever sell) aren't counted.</p>
       <h3>The cost of waiting</h3>
       <div class="scroll"><table class="rt bvt"><thead><tr><th>If you wait</th><th>Price rise</th>${ph ? '' : '<th>Duty and grants</th>'}<th>Rent vs owning costs</th><th>Savings earn</th><th>Waiting is</th></tr></thead><tbody>
       ${W.map(r => { const up = r.later - x.p, rise = up + r.dutyUp, gap = (r.own - buy) - r.rent, net = r.sv + gap - rise, sg = v => `<td class="${v <= 0 ? 'g' : 'bad'}">${v <= 0 ? '+' : '−'}${$k(Math.abs(v))}</td>`;

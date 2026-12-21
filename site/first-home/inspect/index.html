@@ -79,6 +79,16 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .irow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
 .irow a{font-weight:700}.irow .btn.sm{min-height:34px;padding:0 12px}
 .linkbtn{border:0;background:none;color:var(--brand-d);font:700 14px Figtree,system-ui,sans-serif;cursor:pointer;padding:6px 0}
+.aibox{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:12px 0;background:var(--card)}
+.aisw{display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:700;font-size:15px}
+.aisw input{position:absolute;opacity:0;width:1px;height:1px}
+.aisw .trk{flex:none;width:46px;height:26px;border-radius:999px;background:#D9CFCE;position:relative;transition:background .15s}
+.aisw .trk::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.aisw input:checked+.trk{background:#18845A}.aisw input:checked+.trk::after{left:23px}
+.aisw input:focus-visible+.trk{outline:2px solid var(--brand);outline-offset:2px}
+#ai-status{margin:6px 0 0}
+.aisteps{margin:10px 0 2px;padding-left:20px;font-size:15px}.aisteps li{margin:0 0 10px}
+.aiprompt{width:100%;min-height:210px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);margin:6px 0}
 .bm{cursor:grab}
 @media (hover:none){.desk{display:none}}
 @media (hover:hover){.phone{display:none}}
@@ -125,6 +135,21 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
       <p class="desk"><b>On a computer:</b> drag this button to your bookmarks bar: <a class="btn sm bm" id="bm" href="#">+ First Home</a> Then, on any listing, click it once. It adds the home with its address, price and next inspection time.</p>
       <p class="phone"><b>On your phone, with the price filled in:</b> tap <button class="btn sm" type="button" id="bmcopy">Copy button</button>, then bookmark any page and edit the bookmark: name it <b>First Home</b> and paste over its address. On a listing, open your bookmarks and tap <b>First Home</b> (in Chrome on Android, type "First Home" in the address bar and tap it). Works in your phone's browser, not inside the realestate.com.au or Domain apps.</p>
     </details>
+    <div class="aibox" id="aibox">
+      <label class="aisw"><input type="checkbox" id="ai"><span class="trk"></span><span>Daily email check by your AI assistant</span></label>
+      <p class="hint" id="ai-status"></p>
+      <div id="ai-steps" hidden>
+        <ol class="aisteps">
+          <li><b>Use Claude</b> (a paid plan, on the web or in the app) and turn on its <b>Gmail</b> connector for <span class="aime">the email address you sign in here with</span>. Homes are only accepted from that address.</li>
+          <li><b>Make a scheduled task</b> that runs <b>daily</b>, early in the morning, and paste in these instructions. They're written from your saved search, so copy them again if you change it.
+            <textarea class="aiprompt" id="ai-prompt" readonly></textarea>
+            <button class="btn sm" type="button" id="ai-copy"><i class="ph ph-copy"></i> Copy instructions</button></li>
+          <li><b>Let it send without asking</b> in the task's settings, or it will wait for your OK each morning.</li>
+          <li><b>Run it once now.</b> New homes appear above your list under "From your emails", for you to keep or skip.</li>
+        </ol>
+        <p class="hint">ChatGPT and Gemini can read your Gmail, but in December 2026 they can't reliably send email from a scheduled task. Use Claude for this, or forward alert emails yourself.</p>
+      </div>
+    </div>
     <div id="inbox"></div>
     <div id="homes"></div>
     <div class="fhmap" id="hmap" hidden></div><p class="hint" id="hmapnote" hidden></p>
@@ -415,9 +440,46 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   function alert0() { g('bm').textContent = 'Drag me to your bookmarks bar'; setTimeout(() => g('bm').textContent = '+ First Home', 2500); }
   const qs = new URLSearchParams(location.search);
   if (qs.get('add')) { const u = qs.get('add'); history.replaceState(null, '', location.pathname); if (/^https:\/\//.test(u)) quickAdd(u, { addr: (qs.get('addr') || '').trim(), price: qs.get('price') || '', at: /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(qs.get('at') || '') ? qs.get('at') : '' }); }
-  fetch('/app/api/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.email) g('me').innerHTML = '<b>' + esc(j.email) + '</b>'; }).catch(() => { });
+  // Daily email check: the person's AI assistant (Claude with Gmail, on a daily schedule) reads their alert emails and
+  // sends matching homes to homes@, which the Worker puts in "From your emails". The switch only shows the set-up and
+  // remembers that it's on; the Worker notes when the last email arrived (mailAt).
+  const ago = iso => { const d = Math.floor((Date.now() - new Date(iso)) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'; };
+  async function aiPrompt() {
+    const T = { house: 'houses', town: 'townhouses', unit: 'units' }, types = (P.type || ['house', 'town']).map(t => T[t]).filter(Boolean);
+    const kinds = types.length > 1 ? types.slice(0, -1).join(', ') + ' or ' + types[types.length - 1] : (types[0] || 'homes');
+    const A = load('eb.firsthome.alerts.v1'), off = A.off || [], pcs = P.pcs || [];
+    let where = pcs.length ? 'postcodes ' + pcs.join(', ') : 'my chosen suburbs';
+    try {
+      const gj = await fetch('/first-home/pc/' + String(P.st || ST).toLowerCase() + '.json').then(r => r.json());
+      const subs = []; gj.features.forEach(f => { if (pcs.includes(f.properties.pc)) (f.properties.s ? f.properties.s.split(', ') : []).forEach(n => { if (!off.includes(f.properties.pc + ':' + n)) subs.push(n + ' ' + f.properties.pc); }); });
+      if (subs.length) where = subs.join(', ');
+    } catch (e) { }
+    return `Every day, check my Gmail for emails from the last 24 hours about homes for sale: alerts from realestate.com.au and domain.com.au, and emails from real estate agents (new listings, "just listed", open homes).
 
-  drawAll(); drawRemind();
+Pick out the homes that match my search:
+- ${kinds}${P.beds ? ', ' + P.beds + ' or more bedrooms' : ''}${P.max ? ', priced up to ' + money(P.max) : ''}
+- in ${where}
+
+Then send ONE plain-text email from this Gmail account to homes@easybudgeting.com.au with the subject "New homes". Put each home in its own paragraph:
+- the full listing link (realestate.com.au/property-... or domain.com.au/...) on its own line
+- the address
+- the price guide, as written
+- the next inspection, written like "Sat 27 Dec 11:00am - 11:30am"
+
+Leave out homes that don't match. If nothing matches, don't send anything. Don't reply to, delete or change any other email.`;
+  }
+  async function drawAi() {
+    g('ai').checked = !!I.ai; g('ai-steps').hidden = !I.ai;
+    g('ai-status').innerHTML = !I.ai ? 'Off. Your AI assistant can read your alert emails each morning and send new homes here.'
+      : I.mailAt ? `<i class="ph ph-check-circle" style="color:#18845A"></i> On. Last homes from your email: ${ago(I.mailAt)}.${Date.now() - new Date(I.mailAt) > 3 * 864e5 ? ' Nothing for a few days: check the task is still running.' : ''}`
+      : 'On. Nothing has arrived yet: set it up with the steps below.';
+    if (I.ai && !g('ai-prompt').value) g('ai-prompt').value = await aiPrompt();
+  }
+  g('ai').onchange = () => { I.ai = g('ai').checked; save(); drawAi(); };
+  g('ai-copy').onclick = async () => { const b = g('ai-copy'); try { await navigator.clipboard.writeText(g('ai-prompt').value); } catch (e) { g('ai-prompt').select(); document.execCommand('copy'); } b.innerHTML = '<i class="ph ph-check"></i> Copied'; setTimeout(() => b.innerHTML = '<i class="ph ph-copy"></i> Copy instructions', 2500); };
+  fetch('/app/api/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.email) { g('me').innerHTML = '<b>' + esc(j.email) + '</b>'; document.querySelectorAll('.aime').forEach(e => e.innerHTML = '<b>' + esc(j.email) + '</b>'); } }).catch(() => { });
+
+  drawAll(); drawRemind(); drawAi();
 })();
 </script>
 <script src="/eb-a.js" defer></script>
