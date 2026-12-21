@@ -91,13 +91,13 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 </header>
 <main class="article calc wide">
   <h1>Your first home: inspect</h1>
-  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li><a href="/first-home/wants/">2 What I want</a></li><li><a href="/first-home/alerts/">3 Set up alerts</a></li><li class="on"><span>4 Inspect</span></li><li><a href="/first-home/buy/">5 Buy</a></li><li><a href="/first-home/rent/">6 Buy vs rent</a></li></ol>
+  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">Budget</a></li><li><a href="/first-home/wants/">Homes</a></li><li><a href="/first-home/alerts/">Alerts</a></li><li class="on"><span>Inspect</span></li><li><a href="/first-home/buy/">Buy</a></li><li><a href="/first-home/rent/">Buy vs rent</a></li></ol>
   <p class="meta">Your shortlist and Saturday's inspection plan.</p>
 
   <div class="cols">
   <div>
   <div class="calcbox">
-    <h3 style="margin-top:0">1. Homes I like</h3>
+    <h3 style="margin-top:0">Homes I like</h3>
     <p class="hint">Paste a listing link anywhere on this page and it's added straight away, with its address and price guide where the site allows.</p>
     <div class="addrow"><input id="url" type="text" inputmode="url" placeholder="Paste a realestate.com.au or Domain link" aria-label="Listing link"><button class="btn" type="button" id="add"><i class="ph ph-plus"></i> Add</button></div>
     <details class="more" id="quick" style="margin-top:6px"><summary>Quicker ways to add homes</summary>
@@ -112,7 +112,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 
   </div>
   <div class="calcbox">
-    <h3 id="plan-h" style="margin-top:0">2. Saturday inspection plan</h3>
+    <h3 id="plan-h" style="margin-top:0">Saturday inspection plan</h3>
     <div class="chips" id="days"></div>
     <div id="plan"></div>
     <label class="tick"><input id="remind" type="checkbox"> Email me the plan on Fridays</label>
@@ -135,7 +135,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   </div>
 
   <div class="calcbox" data-more="When to buy" data-icon="ph-calendar-check">
-    <h3 style="margin-top:0">3. When to buy</h3>
+    <h3 style="margin-top:0">When to buy</h3>
     <p class="hint">Waiting means a bigger deposit, but prices can move too. Try your own numbers.</p>
     <div class="row2">
       <label class="fl"><span>Price you're looking at</span><input id="wp" class="money" type="text" inputmode="numeric"></label>
@@ -292,7 +292,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   function drawPlan() {
     const days = [...new Set(I.homes.filter(h => h.at && h.status !== 'no' && h.at.slice(0, 10) >= today).map(h => h.at.slice(0, 10)))].sort();
     if (!days.includes(I.day)) I.day = days[0] || nextSat();
-    g('plan-h').textContent = '2. ' + (new Date(I.day + 'T12:00').getDay() === 6 ? 'Saturday inspection plan' : 'Inspection plan');
+    g('plan-h').textContent = (new Date(I.day + 'T12:00').getDay() === 6 ? 'Saturday inspection plan' : 'Inspection plan');
     g('days').innerHTML = days.map(d => `<button type="button" class="chip${d === I.day ? ' on' : ''}" data-day="${d}">${dayName(d)}</button>`).join('');
     g('days').querySelectorAll('[data-day]').forEach(b => b.onclick = () => { I.day = b.dataset.day; save(); drawPlan(); });
     const list = I.homes.filter(h => h.at && h.status !== 'no' && h.at.slice(0, 10) === I.day).sort((a, b) => a.at < b.at ? -1 : 1);

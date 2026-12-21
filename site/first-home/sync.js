@@ -44,8 +44,8 @@ addEventListener('DOMContentLoaded', () => {
     set(!phone || h.dataset.fold === 'open');
     const flip = () => set(body.hidden); h.onclick = flip; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
   });
-  const S = [['/first-home/', 'ph-calculator', 'Budget', '1 What I can afford'], ['/first-home/wants/', 'ph-heart', 'Homes', '2 What I want'], ['/first-home/alerts/', 'ph-bell-ringing', 'Alerts', '3 Set up alerts'],
-    ['/first-home/inspect/', 'ph-binoculars', 'Inspect', '4 Inspect'], ['/first-home/buy/', 'ph-handshake', 'Buy', 'Buy'], ['/first-home/rent/', 'ph-scales', 'Buy vs rent', 'Buy vs rent']];
+  const S = [['/first-home/', 'ph-calculator', 'Budget', 'Budget'], ['/first-home/wants/', 'ph-heart', 'Homes', 'Homes'], ['/first-home/alerts/', 'ph-bell-ringing', 'Alerts', 'Alerts'],
+    ['/first-home/inspect/', 'ph-binoculars', 'Inspect', 'Inspect'], ['/first-home/buy/', 'ph-handshake', 'Buy', 'Buy'], ['/first-home/rent/', 'ph-scales', 'Buy vs rent', 'Buy vs rent']];
   const here = location.pathname.replace(/index\.html$/, ''), on = u => here === u;
   const extras = phone ? [...document.querySelectorAll('[data-more]')] : [];
   const more = S.slice(4).concat([['/app/', 'ph-wallet', 'My budget', 'My budget'], ['/', 'ph-house', 'Easy Budgeting home', 'Easy Budgeting home']]);

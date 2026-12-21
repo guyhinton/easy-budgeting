@@ -60,7 +60,7 @@
 </header>
 <main class="article calc wide">
   <h1>Your first home: what you want</h1>
-  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li class="on"><span>2 What I want</span></li><li><a href="/first-home/alerts/">3 Set up alerts</a></li><li><a href="/first-home/inspect/">4 Inspect</a></li><li><a href="/first-home/buy/">5 Buy</a></li><li><a href="/first-home/rent/">6 Buy vs rent</a></li></ol>
+  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">Budget</a></li><li class="on"><span>Homes</span></li><li><a href="/first-home/alerts/">Alerts</a></li><li><a href="/first-home/inspect/">Inspect</a></li><li><a href="/first-home/buy/">Buy</a></li><li><a href="/first-home/rent/">Buy vs rent</a></li></ol>
   <p class="meta">Pick where you'd like to live and what the home needs. You can change this any time.</p>
 
   <div class="cols">
@@ -121,8 +121,8 @@
     mx.value = raw ? money(raw) : ''; let i = 0, n = 0; while (i < mx.value.length && n < before) { if (/\d/.test(mx.value[i])) n++; i++; } try { mx.setSelectionRange(i, i); } catch (x) { }
     P.max = val(raw); P.maxAuto = false; save(); summary(); maxNote(); });
   function maxNote() {
-    g('maxnote').innerHTML = !aff.top ? 'Work this out in step 1 first, or type a price.' : P.max === aff.top ? `From step 1, you could look up to about ${money(aff.top)}.`
-      : `Step 1 says about ${money(aff.top)}. <a href="#" id="usetop">Use that</a>`;
+    g('maxnote').innerHTML = !aff.top ? 'Work this out on the <a href="/first-home/">Budget</a> page first, or type a price.' : P.max === aff.top ? `From your Budget, you could look up to about ${money(aff.top)}.`
+      : `Your Budget says about ${money(aff.top)}. <a href="#" id="usetop">Use that</a>`;
     const u = g('usetop'); if (u) u.onclick = e => { e.preventDefault(); P.max = aff.top; P.maxAuto = true; mx.value = money(P.max); save(); summary(); maxNote(); };
   }
   maxNote();

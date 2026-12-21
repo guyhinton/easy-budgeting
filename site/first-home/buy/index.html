@@ -73,23 +73,23 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 </header>
 <main class="article calc wide">
   <h1>Your first home: buy</h1>
-  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li><a href="/first-home/wants/">2 What I want</a></li><li><a href="/first-home/alerts/">3 Set up alerts</a></li><li><a href="/first-home/inspect/">4 Inspect</a></li><li class="on"><span>5 Buy</span></li><li><a href="/first-home/rent/">6 Buy vs rent</a></li></ol>
+  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">Budget</a></li><li><a href="/first-home/wants/">Homes</a></li><li><a href="/first-home/alerts/">Alerts</a></li><li><a href="/first-home/inspect/">Inspect</a></li><li class="on"><span>Buy</span></li><li><a href="/first-home/rent/">Buy vs rent</a></li></ol>
   <p class="meta">Tick off each step as you go. Do the first three before you find the one.</p>
 
   <div class="cols">
   <div class="calcbox">
-    <h3 style="margin-top:0">1. The home</h3>
+    <h3 style="margin-top:0">The home</h3>
     <div id="pick"></div>
-    <h3 style="margin-top:0">2. Buying, step by step</h3>
+    <h3 style="margin-top:0">Buying, step by step</h3>
     <p class="hint" id="steps-h"></p>
     <ol class="bsteps" id="steps"></ol>
   </div>
 
   <div class="calcbox" data-more="Auction and offer tips" data-icon="ph-gavel">
-    <h3 style="margin-top:0">3. Buying at auction</h3>
+    <h3 style="margin-top:0">Buying at auction</h3>
       <ul>
         <li><b>Do the homework first.</b> At auction there's no cooling-off and no finance clause. Have the contract checked, a building report done and your loan approved before the day.</li>
-        <li><b>Set your limit at home</b> and write it down. Use your top price from <a href="/first-home/">step 1</a>, less anything the building report found.</li>
+        <li><b>Set your limit at home</b> and write it down. Use your top price from <a href="/first-home/">Budget</a>, less anything the building report found.</li>
         <li><b>Watch two or three auctions</b> in your suburbs before bidding at your own.</li>
         <li><b>Check what similar homes sold for.</b> Price guides are often low, so look up recent sales on both sites.</li>
         <li><b>Ask if they'll take an offer before auction.</b> Sometimes a strong early offer wins it.</li>
@@ -99,7 +99,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
         <li><b>Bring the deposit.</b> It's usually 10% on the day; ask the agent how they want it, or if 5% is OK.</li>
       </ul>
 
-    <h3>4. Buying by private sale</h3>
+    <h3>Buying by private sale</h3>
     <ul class="tips">
       <li><b>Ask the agent</b> what other offers have come in, and what the seller is hoping for.</li>
       <li><b>Check recent sales</b> of similar homes nearby, so your offer is backed by evidence.</li>
@@ -132,7 +132,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   // The homes he's making an offer on or bidding for (marked "Offer / auction" in step 4).
   const offer = I.homes.filter(h => h.status === 'offer');
   g('pick').innerHTML = offer.length ? '<ul class="tips">' + offer.map(h => `<li>${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.addr || 'Listing')}</a>` : esc(h.addr)}${h.price ? ' <span class="hint">' + esc(h.price) + '</span>' : ''}</li>`).join('') + '</ul>'
-    : '<p class="hint">No home marked yet. In <a href="/first-home/inspect/">step 4</a>, tap <b>Offer / auction</b> on the home you want, and it shows here.</p>';
+    : '<p class="hint">No home marked yet. In <a href="/first-home/inspect/">Inspect</a>, tap <b>Offer / auction</b> on the home you want, and it shows here.</p>';
 
   // State rules for the buying steps (checked Dec 2026).
   const COOL = { NSW: ['5 business days', '0.25% of the price'], VIC: ['3 clear business days', '$100 or 0.2% of the price, whichever is more'], QLD: ['5 business days', 'up to 0.25% of the price'], SA: ['2 clear business days', 'up to $100'], NT: ['4 business days', 'nothing'], ACT: ['5 working days', '0.25% of the price'] };
@@ -142,7 +142,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     ['pre', 'Get loan pre-approval', 'Do this before you get serious about inspecting. Talk to a mortgage broker or two lenders, and say you\'re a first home buyer so they check the 5% Deposit Scheme and grants. Pre-approval usually lasts 3 to 6 months. Don\'t apply to lots of lenders: each application shows on your credit file.'],
     ['conv', 'Choose a conveyancer or property lawyer', 'Pick one now (usually $1,000 to $2,500) so they can check a contract within a day when you find a home.'],
     ['dep', 'Have your deposit ready to pay', 'A deposit (often 10%, sometimes 5%) is paid when you sign. Keep it where you can transfer it the same day.'],
-    ['look', 'Inspect and shortlist', 'Use the list in <a href="/first-home/inspect/">step 4</a>. Go back a second time to any home you\'re serious about.'],
+    ['look', 'Inspect and shortlist', 'Use the list in <a href="/first-home/inspect/">Inspect</a>. Go back a second time to any home you\'re serious about.'],
     ['doc', 'Get the ' + DOC + ' early', 'Ask the agent for it at the inspection and send it to your conveyancer before you offer or bid.' + (ST === 'ACT' ? ' In the ACT the seller must include building and pest reports.' : '')],
     ['bp', 'Building and pest inspection', 'Usually $400 to $700. For a unit or townhouse, also get the owners corporation (strata) report.'],
     ['offer', 'Make an offer or bid', 'In a private sale, offer in writing "subject to finance" and "subject to building inspection". At auction there are no conditions, so do all the steps above first.'],
