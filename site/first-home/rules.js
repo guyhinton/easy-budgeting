@@ -65,7 +65,8 @@ window.FHR = (() => {
     TAS: [{ from: '2027-07-01', grant: () => 0, note: 'the $20,000 grant ends (nothing announced after 30 June 2027)' }],
     NT: [{ from: '2027-10-01', grant: () => 0, note: 'the $50,000 HomeGrown grant ends (contracts after 30 September 2027)' }],
   };
-  const iso = d => d.toISOString().slice(0, 10);
+  // The date as YYYY-MM-DD in the person's own time zone (toISOString would give UTC, the day before in Australia).
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   // The rules in force on a date: today's, with any later changes up to that date laid over them.
   function at(st, date, promised) {
     const r = Object.assign({}, RULES[st] || RULES.VIC), day = iso(date), used = [];
