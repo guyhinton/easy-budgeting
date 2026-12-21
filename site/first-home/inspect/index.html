@@ -128,14 +128,14 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   <div>
   <div class="calcbox">
     <h3 style="margin-top:0">Homes I like</h3>
-    <p class="hint">Paste a listing link anywhere on this page and it's added straight away, with its address and price guide where the site allows.</p>
+    <p class="hint phone-hide">Paste a listing link anywhere on this page and it's added straight away, with its address and price guide where the site allows.</p>
     <div class="addrow"><input id="url" type="text" inputmode="url" placeholder="Paste a realestate.com.au or Domain link" aria-label="Listing link"><button class="btn" type="button" id="add"><i class="ph ph-plus"></i> Add</button></div>
-    <details class="more" id="quick" style="margin-top:6px"><summary>Quicker ways to add homes</summary>
+    <div data-more="Quicker ways to add homes" data-icon="ph-lightning"><details class="more dsk" id="quick" style="margin-top:6px"><summary>Quicker ways to add homes</summary>
       <p><b>From your email or phone:</b> forward a listing or an alert email to <a href="mailto:homes@easybudgeting.com.au">homes@easybudgeting.com.au</a> from <span id="me">the email address you sign in with</span>. In the realestate.com.au or Domain app, tap <b>Share</b>, then <b>Mail</b>. The homes appear here under "From your emails" for you to keep or skip.</p>
       <p class="desk"><b>On a computer:</b> drag this button to your bookmarks bar: <a class="btn sm bm" id="bm" href="#">+ First Home</a> Then, on any listing, click it once. It adds the home with its address, price and next inspection time.</p>
       <p class="phone"><b>On your phone, with the price filled in:</b> tap <button class="btn sm" type="button" id="bmcopy">Copy button</button>, then bookmark any page and edit the bookmark: name it <b>First Home</b> and paste over its address. On a listing, open your bookmarks and tap <b>First Home</b> (in Chrome on Android, type "First Home" in the address bar and tap it). Works in your phone's browser, not inside the realestate.com.au or Domain apps.</p>
-    </details>
-    <div class="aibox" id="aibox">
+    </details></div>
+    <div class="aibox" id="aibox" data-more="Daily email check by AI" data-icon="ph-robot" data-more-all>
       <label class="aisw"><input type="checkbox" id="ai"><span class="trk"></span><span>Daily email check by your AI assistant</span></label>
       <p class="hint" id="ai-status"></p>
       <div id="ai-steps" hidden>
