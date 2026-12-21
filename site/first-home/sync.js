@@ -31,18 +31,32 @@ window.FH = (() => {
   addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); timer = null; push(); } });
   return { pull, touch, signed: () => signed };
 })();
-// Phones: a bottom bar like the main app (4 steps + More) instead of the sideways-scrolling step pills.
+// Phones: a bottom bar like the main app (4 steps + More) instead of the step pills.
+// Page extras: [data-more="Label"] (with data-icon) moves into the More menu on phones;
+// h3[data-fold] makes the content up to the next h3 fold away (closed on phones unless data-fold="open").
 addEventListener('DOMContentLoaded', () => {
-  const S = [['/first-home/', 'ph-calculator', 'Afford', '1 What I can afford'], ['/first-home/wants/', 'ph-heart', 'Wants', '2 What I want'], ['/first-home/alerts/', 'ph-bell-ringing', 'Alerts', '3 Set up alerts'],
-    ['/first-home/inspect/', 'ph-binoculars', 'Inspect', '4 Inspect'], ['/first-home/buy/', 'ph-handshake', 'Buy', '5 Buy'], ['/first-home/rent/', 'ph-scales', 'Buy or rent?', '6 Buy or rent?']];
-  const here = location.pathname.replace(/index\.html$/, ''), on = u => here === u, more = S.slice(4).concat([['/app/', 'ph-wallet', 'My budget', 'My budget'], ['/', 'ph-house', 'Easy Budgeting home', 'Easy Budgeting home']]);
+  const phone = matchMedia('(max-width:600px)').matches;
+  document.querySelectorAll('h3[data-fold]').forEach(h => {
+    const body = document.createElement('div'); body.className = 'fbody';
+    let n = h.nextElementSibling; while (n && n.tagName !== 'H3') { const nx = n.nextElementSibling; body.appendChild(n); n = nx; }
+    h.after(body); h.classList.add('fold'); h.tabIndex = 0; h.setAttribute('role', 'button');
+    const set = open => { h.classList.toggle('shut', !open); body.hidden = !open; h.setAttribute('aria-expanded', open); };
+    set(!phone || h.dataset.fold === 'open');
+    const flip = () => set(body.hidden); h.onclick = flip; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
+  });
+  const S = [['/first-home/', 'ph-calculator', 'Budget', '1 What I can afford'], ['/first-home/wants/', 'ph-heart', 'Homes', '2 What I want'], ['/first-home/alerts/', 'ph-bell-ringing', 'Alerts', '3 Set up alerts'],
+    ['/first-home/inspect/', 'ph-binoculars', 'Inspect', '4 Inspect'], ['/first-home/buy/', 'ph-handshake', 'Buy', 'Buy'], ['/first-home/rent/', 'ph-scales', 'Buy vs rent', 'Buy vs rent']];
+  const here = location.pathname.replace(/index\.html$/, ''), on = u => here === u;
+  const extras = phone ? [...document.querySelectorAll('[data-more]')] : [];
+  const more = S.slice(4).concat([['/app/', 'ph-wallet', 'My budget', 'My budget'], ['/', 'ph-house', 'Easy Budgeting home', 'Easy Budgeting home']]);
   const nav = document.createElement('nav'); nav.className = 'fhbar'; nav.setAttribute('aria-label', 'Steps');
   nav.innerHTML = S.slice(0, 4).map(s => `<a href="${s[0]}"${on(s[0]) ? ' class="on" aria-current="page"' : ''}><i class="ph ${s[1]}"></i>${s[2]}</a>`).join('')
     + `<button type="button"${more.some(s => on(s[0])) ? ' class="on"' : ''}><i class="ph ph-dots-three-outline"></i>More</button>`;
-  const sh = document.createElement('div'); sh.className = 'fhsheet'; sh.hidden = true;
-  sh.innerHTML = `<div class="fhs"><div class="fhh"><b>More</b><button type="button" aria-label="Close"><i class="ph ph-x"></i></button></div>${more.map(s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`).join('')}</div>`;
-  document.body.append(nav, sh);
-  nav.querySelector('button').onclick = () => { sh.hidden = false; };
-  sh.onclick = e => { if (e.target === sh || e.target.closest('.fhh button')) sh.hidden = true; };
-  addEventListener('keydown', e => { if (e.key === 'Escape') sh.hidden = true; });
+  const sheet = (title, inner) => { const d = document.createElement('div'); d.className = 'fhsheet'; d.hidden = true; d.innerHTML = `<div class="fhs"><div class="fhh"><b>${title}</b><button type="button" aria-label="Close"><i class="ph ph-x"></i></button></div><div class="fhb"></div></div>`; if (inner) d.querySelector('.fhb').innerHTML = inner; d.onclick = e => { if (e.target === d || e.target.closest('.fhh button')) d.hidden = true; }; document.body.appendChild(d); return d; };
+  const panels = extras.map(el => { const p = sheet(el.dataset.more); el.querySelectorAll('details.dsk').forEach(d => d.open = true); p.querySelector('.fhb').appendChild(el); return p; });
+  const main = sheet('More', extras.map((el, i) => `<button type="button" data-x="${i}"><i class="ph ${el.dataset.icon || 'ph-info'}"></i>${el.dataset.more}</button>`).join('') + more.map(s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`).join(''));
+  main.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { main.hidden = true; panels[+b.dataset.x].hidden = false; });
+  document.body.appendChild(nav);
+  nav.querySelector('button').onclick = () => { main.hidden = false; };
+  addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.fhsheet').forEach(d => d.hidden = true); });
 });

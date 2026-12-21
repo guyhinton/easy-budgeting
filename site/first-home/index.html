@@ -58,14 +58,14 @@
 </header>
 <main class="article calc wide">
   <h1>Your first home: what can you afford?</h1>
-  <ol class="stepper" aria-label="Steps"><li class="on"><span>1 What I can afford</span></li><li><a href="/first-home/wants/">2 What I want</a></li><li><a href="/first-home/alerts/">3 Set up alerts</a></li><li><a href="/first-home/inspect/">4 Inspect</a></li><li><a href="/first-home/buy/">5 Buy</a></li><li><a href="/first-home/rent/">6 Buy or rent?</a></li></ol>
+  <ol class="stepper" aria-label="Steps"><li class="on"><span>1 What I can afford</span></li><li><a href="/first-home/wants/">2 What I want</a></li><li><a href="/first-home/alerts/">3 Set up alerts</a></li><li><a href="/first-home/inspect/">4 Inspect</a></li><li><a href="/first-home/buy/">5 Buy</a></li><li><a href="/first-home/rent/">6 Buy vs rent</a></li></ol>
   <p class="meta">We start from your Easy Budgeting budget, then work out a price range the way a bank would, using your state's stamp duty and first home buyer help.</p>
 
   <div class="cols">
   <div class="calcbox">
     <div id="src" class="src off"><i class="ph ph-hourglass"></i><p>Looking for your budget…</p></div>
 
-    <h3>About you</h3>
+    <h3 data-fold>About you</h3>
     <div class="row2">
       <label class="fl"><span>State or territory</span><select id="state"><option value="NSW">New South Wales</option><option value="VIC" selected>Victoria</option><option value="QLD">Queensland</option><option value="WA">Western Australia</option><option value="SA">South Australia</option><option value="TAS">Tasmania</option><option value="ACT">Australian Capital Territory</option><option value="NT">Northern Territory</option></select></label>
       <label class="fl"><span>Buying in</span><select id="area"><option value="metro">A capital city or regional centre</option><option value="reg">A smaller town</option></select></label>
@@ -89,7 +89,7 @@
       </div>
     </div>
 
-    <h3>Income from your budget</h3>
+    <h3 data-fold>Income from your budget</h3>
     <div id="sals" class="sals"></div>
     <div class="row2">
       <label class="fl"><span>Other regular income counted (a year)</span><input id="oth" class="money" type="text" inputmode="numeric" autocomplete="off" value="$0"></label>
@@ -102,7 +102,7 @@
     </div>
     <label class="tick"><input id="help" type="checkbox"> <span id="helpl">A HELP (student) debt</span></label>
 
-    <h3>Your savings and the home</h3>
+    <h3 data-fold>Your savings and the home</h3>
     <div class="row2">
       <label class="fl"><span>Savings for the purchase</span><input id="cash" class="money" type="text" inputmode="numeric" autocomplete="off" value="$60,000"></label>
       <label class="fl"><span>Buying</span><select id="kind"><option value="est">An established home</option><option value="new">A brand new home</option></select></label>
@@ -138,13 +138,13 @@
     <div id="tryout"></div>
   </div>
 
-  <a class="calcbox golink" href="/first-home/rent/"><i class="ph ph-scales"></i><span><b>Buy or rent?</b> Compare owning costs with rent over 1 to 15 years, and see the cost of waiting.</span><i class="ph ph-arrow-right"></i></a>
+  <a class="calcbox golink" href="/first-home/rent/"><i class="ph ph-scales"></i><span><b>Buy vs rent</b> Owning costs against rent, and the cost of waiting.</span><i class="ph ph-arrow-right"></i></a>
   </aside>
   </div>
 
   <p class="note2" id="syncnote"></p>
-  <div style="display:flex;justify-content:flex-end;margin:18px 0"><a class="btn" href="/first-home/wants/">Next: what I want <i class="ph ph-arrow-right"></i></a></div>
-  <div class="box hb" id="helpbox"></div>
+  <div class="nextrow" style="display:flex;justify-content:flex-end;margin:18px 0"><a class="btn" href="/first-home/wants/">Next: what I want <i class="ph ph-arrow-right"></i></a></div>
+  <div class="box hb" id="helpbox" data-more="Help for first home buyers" data-icon="ph-hand-heart"></div>
   <p class="meta">General information only, not financial or credit advice. It's an estimate: each lender works it out differently. Rent from rooms is taxable income. Rules checked December 2026 with each state's revenue office. Grants and duty rules change often, so check yours before you sign.</p>
 </main>
 <script src="/calc.js"></script>
@@ -349,7 +349,7 @@
 
   async function load() {
     const synced = await FH.pull();
-    g('syncnote').innerHTML = synced ? '<i class="ph ph-cloud-check"></i> Saved to your account, so it\'s the same on your phone and computer.' : '<i class="ph ph-device-mobile"></i> Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
+    g('syncnote').innerHTML = synced ? '<i class="ph ph-cloud-check"></i> Saved to your account, on every device.' : '<i class="ph ph-device-mobile"></i> Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
     let B = null, signed = false;
     try { const r = await fetch('/app/api/budget', { credentials: 'same-origin' }); if (r.ok) { signed = true; const j = await r.json(); B = j.budget; } } catch (e) { }
     if (!B) { try { const loc = JSON.parse(localStorage.getItem('eb.budget.v1') || 'null'); if (loc && Array.isArray(loc.lines)) B = loc; } catch (e) { } }

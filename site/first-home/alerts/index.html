@@ -52,8 +52,8 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 </header>
 <main class="article calc wide">
   <h1>Your first home: set up alerts</h1>
-  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li><a href="/first-home/wants/">2 What I want</a></li><li class="on"><span>3 Set up alerts</span></li><li><a href="/first-home/inspect/">4 Inspect</a></li><li><a href="/first-home/buy/">5 Buy</a></li><li><a href="/first-home/rent/">6 Buy or rent?</a></li></ol>
-  <p class="meta">Let the listing sites and local agents email you as soon as something fits. We fill in your search for you, and tell you when it needs updating.</p>
+  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li><a href="/first-home/wants/">2 What I want</a></li><li class="on"><span>3 Set up alerts</span></li><li><a href="/first-home/inspect/">4 Inspect</a></li><li><a href="/first-home/buy/">5 Buy</a></li><li><a href="/first-home/rent/">6 Buy vs rent</a></li></ol>
+  <p class="meta">Get new listings emailed to you. We fill in the searches for you.</p>
 
   <div id="none" class="empty" hidden>Pick some areas in <a href="/first-home/wants/">step 2</a> first, then come back here.</div>
 
@@ -81,7 +81,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     <p class="hint">Agents often email their buyer list before a home is advertised. Open the rankings for each suburb, pick the 3 to 5 agencies with the most recent sales, and register as a buyer on their website. Look for "Register", "Subscribe" or "Join our buyer list".</p>
     <ul class="agents" id="agents"></ul>
 
-    <h3>Your buyer brief</h3>
+    <h3 data-fold>Your buyer brief</h3>
     <p class="hint">Paste this into agents' forms or emails. Add your name and phone first.</p>
     <div class="row2">
       <label class="fl"><span>Your name</span><input id="nm" type="text" autocomplete="name"></label>
@@ -91,7 +91,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     <textarea id="brief" readonly aria-label="Your buyer brief"></textarea>
     <div class="btnrow" style="margin-top:8px"><button class="btn" type="button" id="copy"><i class="ph ph-copy"></i> Copy brief</button></div>
 
-    <h3>Agencies I've joined</h3>
+    <h3 data-fold>Agencies I've joined</h3>
     <p class="hint">Keep a note so you don't sign up twice.</p>
     <textarea id="joined" style="min-height:90px" placeholder="e.g. Nelson Alexander Brunswick, Jellis Craig Northcote"></textarea>
   </div>
@@ -114,7 +114,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   const P = Object.assign({ st: 'VIC', pcs: [], type: ['house', 'town'], beds: '', baths: '1', cars: '0', max: 0 }, load('eb.firsthome.prefs.v1'));
   const A = Object.assign({ off: [], rea: null, dom: null, nm: '', ph: '', pre: false, joined: '' }, load(KEY));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) { } FH.touch(); };
-  g('saved').innerHTML = synced ? '<i class="ph ph-cloud-check"></i> Saved to your account, so it\'s the same on your phone and computer.' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
+  g('saved').innerHTML = synced ? '<i class="ph ph-cloud-check"></i> Saved to your account, on every device.' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
   if (!P.pcs.length) { g('none').hidden = false; g('main').hidden = true; return; }
 
   // Suburb names for the chosen postcodes come from the same file as the step 2 map.

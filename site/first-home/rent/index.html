@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/icons/phosphor.css">
 <link rel="stylesheet" href="/site.css">
-<title>First home: buy or rent? | Easy Budgeting</title>
+<title>First home: buy vs rent | Easy Budgeting</title>
 <style>
 .stepper{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;padding:0;list-style:none}
 .stepper li a,.stepper li span{display:block;font-size:14px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted);text-decoration:none}
@@ -44,8 +44,8 @@
   <a class="btn sm" href="/app/">My budget</a>
 </header>
 <main class="article calc wide">
-  <h1>Your first home: buy or rent?</h1>
-  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li><a href="/first-home/wants/">2 What I want</a></li><li><a href="/first-home/alerts/">3 Set up alerts</a></li><li><a href="/first-home/inspect/">4 Inspect</a></li><li><a href="/first-home/buy/">5 Buy</a></li><li class="on"><span>6 Buy or rent?</span></li></ol>
+  <h1>Your first home: buy vs rent</h1>
+  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li><a href="/first-home/wants/">2 What I want</a></li><li><a href="/first-home/alerts/">3 Set up alerts</a></li><li><a href="/first-home/inspect/">4 Inspect</a></li><li><a href="/first-home/buy/">5 Buy</a></li><li class="on"><span>6 Buy vs rent</span></li></ol>
   <p class="meta">What owning would cost you compared with renting, year by year, and over 5, 10 and 15 years once the home's value rises.</p>
 
   <div class="cols">
@@ -69,7 +69,7 @@
   </div>
 
   <div class="calcbox">
-    <h3 style="margin-top:0">Costs only an owner pays <span class="ocs" id="ocsum"></span></h3>
+    <h3 style="margin-top:0" data-fold>Costs only an owner pays <span class="ocs" id="ocsum"></span></h3>
     <div class="ocg">
       <p class="note2">A landlord pays these for renters, so they count against owning. Typical Melbourne figures: change them to suit the home.</p>
       
@@ -84,7 +84,7 @@
     </div>
   </div>
 
-  <div class="calcbox">
+  <div class="calcbox" data-more="What these figures assume" data-icon="ph-info">
     <h3 style="margin-top:0">What these figures assume</h3>
     <ul class="asm" id="asm"></ul>
   </div>
