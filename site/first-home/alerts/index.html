@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#E0605A">
+<!-- Preview: kept out of search engines until it launches. -->
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="/app/icon-192.png"><link rel="apple-touch-icon" href="/app/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/icons/phosphor.css">
+<link rel="stylesheet" href="/site.css">
+<title>First home: set up alerts | Easy Budgeting</title>
+<style>
+.stepper{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;padding:0;list-style:none}
+.stepper li a,.stepper li span{display:block;font-size:14px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted);text-decoration:none}
+.stepper li.on span{background:var(--brand);border-color:var(--brand);color:#fff}
+.wide{max-width:1240px}
+.sect{margin-left:10px;padding:3px 12px;border-radius:999px;background:var(--soft);color:var(--brand-d);font-size:15px;font-weight:800}
+.nav .btn{white-space:nowrap}
+@media (max-width:480px){.bt{display:none}.sect{margin-left:0}}
+@media (min-width:1000px){.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}.cols .calcbox{margin-top:18px}}
+.summary{background:var(--inc-soft);border-radius:14px;padding:14px 16px;margin:10px 0;font-weight:600}
+.summary a{font-weight:700}
+.hint{font-size:14px;color:var(--muted);margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font:600 15px Figtree,system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.pcg{margin:0 0 6px}.pcg b{font-size:14px;color:var(--muted)}
+.site{border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;background:var(--bg)}
+.site h4{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.st{font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--brand-d)}
+.st.ok{background:var(--inc-soft);color:var(--inc)}.st.old{background:#FFF1D6;color:#8A5A00}
+.site ol{margin:8px 0 12px;padding-left:20px;font-size:15px}.site li{margin:3px 0}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap}
+.btn.ghost{background:var(--card)}
+.agents{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.agents li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.agents a{font-weight:700;white-space:nowrap}
+textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:12px;padding:12px;font:15px/1.5 Figtree,system-ui,sans-serif;background:var(--bg);color:var(--ink);resize:vertical}
+.fl input{width:100%}
+.navrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0}
+.empty{background:var(--soft);border-radius:14px;padding:14px 16px;font-weight:600}
+</style>
+</head>
+<body>
+<header class="wrap nav wide">
+  <a class="brand" href="/" aria-label="Easy Budgeting home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="8" y="9" width="24" height="22" rx="4" fill="#fff"/><rect x="11.5" y="21" width="4" height="7" rx="1.2" fill="#18845A"/><rect x="18" y="17" width="4" height="11" rx="1.2" fill="#18845A"/><rect x="24.5" y="13" width="4" height="15" rx="1.2" fill="#E0605A"/><path d="M8 13.5h24" stroke="#F6C9C4" stroke-width="1.6"/></svg><span class="bt">Easy Budgeting</span><span class="sect">First Home</span></a>
+  <a class="btn sm" href="/app/">My budget</a>
+</header>
+<main class="article calc wide">
+  <h1>Your first home: set up alerts</h1>
+  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li><a href="/first-home/wants/">2 What I want</a></li><li class="on"><span>3 Set up alerts</span></li><li><span>4 Inspect and buy</span></li></ol>
+  <p class="meta">Let the listing sites and local agents email you as soon as something fits. We fill in your search for you, and tell you when it needs updating.</p>
+
+  <div id="none" class="empty" hidden>Pick some areas in <a href="/first-home/wants/">step 2</a> first, then come back here.</div>
+
+  <div id="main">
+  <div class="summary" id="sum"></div>
+
+  <div class="cols">
+  <div class="calcbox">
+    <h3 style="margin-top:0">1. Suburbs to watch</h3>
+    <p class="hint">Each postcode can cover several suburbs. Untick any you don't want.</p>
+    <div id="subs"></div>
+
+    <h3>2. Save your search on both big sites</h3>
+    <p class="hint">Most homes for sale are on both, but some agents only use one. Both send free emails.</p>
+    <div class="site" id="rea"></div>
+    <div class="site" id="dom"></div>
+    <div class="site">
+      <h4><i class="ph ph-heart"></i> Tip: shortlist homes you like</h4>
+      <p class="hint" style="margin:0">Tap the heart on any listing. Both sites then email you when its price or inspection times change.</p>
+    </div>
+  </div>
+
+  <div class="calcbox">
+    <h3 style="margin-top:0">3. Join local agents' buyer lists</h3>
+    <p class="hint">Agents often email their buyer list before a home is advertised. Open the rankings for each suburb, pick the 3 to 5 agencies with the most recent sales, and register as a buyer on their website. Look for "Register", "Subscribe" or "Join our buyer list".</p>
+    <ul class="agents" id="agents"></ul>
+
+    <h3>Your buyer brief</h3>
+    <p class="hint">Paste this into agents' forms or emails. Add your name and phone first.</p>
+    <div class="row2">
+      <label class="fl"><span>Your name</span><input id="nm" type="text" autocomplete="name"></label>
+      <label class="fl"><span>Your phone</span><input id="ph" type="tel" autocomplete="tel"></label>
+    </div>
+    <label class="tick"><input id="pre" type="checkbox"> I have loan pre-approval</label>
+    <textarea id="brief" readonly aria-label="Your buyer brief"></textarea>
+    <div class="btnrow" style="margin-top:8px"><button class="btn" type="button" id="copy"><i class="ph ph-copy"></i> Copy brief</button></div>
+
+    <h3>Agencies I've joined</h3>
+    <p class="hint">Keep a note so you don't sign up twice.</p>
+    <textarea id="joined" style="min-height:90px" placeholder="e.g. Nelson Alexander Brunswick, Jellis Craig Northcote"></textarea>
+  </div>
+  </div>
+  </div>
+
+  <p class="note2" id="saved"></p>
+  <div class="navrow"><a class="btn ghost" href="/first-home/wants/"><i class="ph ph-arrow-left"></i> What I want</a><span class="btn" aria-disabled="true" style="opacity:.55;cursor:default">Next: inspect and buy (coming soon)</span></div>
+  <p class="meta">realestate.com.au, Domain and RateMyAgent are separate sites. We only build links to them; nothing is sent to them from here.</p>
+</main>
+<script src="/first-home/sync.js"></script>
+<script>
+(async () => {
+  const synced = await FH.pull();
+  const g = id => document.getElementById(id);
+  const load = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const money = v => '$' + Math.round(+v || 0).toLocaleString('en-AU');
+  const KEY = 'eb.firsthome.alerts.v1';
+  const P = Object.assign({ st: 'VIC', pcs: [], type: ['house', 'town'], beds: '', baths: '1', cars: '0', max: 0 }, load('eb.firsthome.prefs.v1'));
+  const A = Object.assign({ off: [], rea: null, dom: null, nm: '', ph: '', pre: false, joined: '' }, load(KEY));
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) { } FH.touch(); };
+  g('saved').innerHTML = synced ? '<i class="ph ph-cloud-check"></i> Saved to your account, so it\'s the same on your phone and computer.' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
+  if (!P.pcs.length) { g('none').hidden = false; g('main').hidden = true; return; }
+
+  // Suburb names for the chosen postcodes come from the same file as the step 2 map.
+  const gj = await fetch('/first-home/pc/' + P.st.toLowerCase() + '.json').then(r => r.json()).catch(() => ({ features: [] }));
+  const names = {}; gj.features.forEach(f => { if (P.pcs.includes(f.properties.pc)) names[f.properties.pc] = f.properties.s ? f.properties.s.split(', ') : []; });
+  const st = P.st.toLowerCase();
+  const chosen = () => P.pcs.flatMap(pc => (names[pc] || []).filter(s => !A.off.includes(pc + ':' + s)).map(s => ({ s, pc })));
+
+  // The search, in plain words and as each site's link.
+  const T = { house: 'house', town: 'townhouse', unit: 'unit' };
+  const kinds = () => { const t = P.type.map(x => T[x]); return t.length ? t.slice(0, -1).join(', ') + (t.length > 1 ? ' or ' : '') + t.slice(-1) : 'home'; };
+  const beds = () => +P.beds || 1;
+  const sig = () => JSON.stringify([chosen().map(x => x.pc + x.s), P.type, P.beds, P.baths, P.cars, P.max]);
+  function reaUrl() {
+    const types = P.type.map(x => ({ house: 'house', town: 'townhouse', unit: 'unit+apartment' }[x])).join('-') || 'house';
+    const where = chosen().map(x => `${x.s.toLowerCase().replace(/ /g, '+')},+${st}+${x.pc}`).join('%3b+');
+    return `https://www.realestate.com.au/buy/property-${types}-with-${beds()}-bedrooms${P.max ? '-between-0-' + Math.round(P.max) : ''}-in-${where}/list-1?includeSurrounding=false`;
+  }
+  function domUrl() {
+    const q = new URLSearchParams();
+    q.set('suburb', chosen().map(x => `${x.s.toLowerCase().replace(/ /g, '-')}-${st}-${x.pc}`).join(','));
+    const pt = P.type.map(x => ({ house: 'house', town: 'town-house', unit: 'apartment-unit-flat' }[x])).join(','); if (pt) q.set('ptype', pt);
+    q.set('bedrooms', beds() + '-any'); q.set('bathrooms', (+P.baths || 1) + '-any'); if (+P.cars) q.set('carspaces', P.cars + '-any');
+    if (P.max) q.set('price', '0-' + Math.round(P.max)); q.set('excludeunderoffer', '1'); q.set('ssubs', '0');
+    return 'https://www.domain.com.au/sale/?' + q.toString().replace(/%2C/g, ',');
+  }
+
+  function drawSummary() {
+    const sub = chosen();
+    g('sum').innerHTML = `<i class="ph ph-magnifying-glass"></i> Your search: ${P.beds ? P.beds + '+ bedroom ' : ''}${kinds()}${P.max ? ' up to ' + money(P.max) : ''} in ${sub.length} suburb${sub.length === 1 ? '' : 's'} (${P.pcs.join(', ')}). <a href="/first-home/wants/">Change</a>`;
+  }
+  function drawSubs() {
+    g('subs').innerHTML = P.pcs.map(pc => `<div class="pcg"><b>${pc}</b><div class="chips">${(names[pc] || []).map(s => `<button type="button" class="chip${A.off.includes(pc + ':' + s) ? '' : ' on'}" data-k="${esc(pc + ':' + s)}" aria-pressed="${!A.off.includes(pc + ':' + s)}">${esc(s)}</button>`).join('') || '<span class="hint">No suburb names found</span>'}</div></div>`).join('');
+    g('subs').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; A.off = A.off.includes(k) ? A.off.filter(x => x !== k) : A.off.concat(k); save(); drawAll(); });
+  }
+  // Each site: open the ready-made search, then mark it saved. If the search changes later, it shows as out of date.
+  function drawSite(id, name, url) {
+    const s = A[id], now = sig(), state = !s ? 'none' : s.sig === now ? 'ok' : 'old';
+    const badge = state === 'ok' ? `<span class="st ok">Saved ${new Date(s.at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}</span>` : state === 'old' ? '<span class="st old">Out of date: your search changed</span>' : '<span class="st">Not set up yet</span>';
+    g(id).innerHTML = `<h4>${name} ${badge}</h4>
+      <ol><li>Open your search${state === 'old' ? ' (it has your new choices)' : ''} and check the results look right.</li>
+      <li>${state === 'old' ? 'Delete the old saved search on the site, then tap <b>Save search</b> on this one.' : 'Tap <b>Save search</b>. Sign up free if asked.'}</li>
+      <li>Choose to get emails <b>instantly</b> (or daily).</li></ol>
+      <div class="btnrow"><a class="btn" href="${url}" target="_blank" rel="noopener"><i class="ph ph-arrow-square-out"></i> Open my search</a>
+      <button class="btn ghost" type="button" data-done="${id}">${state === 'ok' ? 'Saved ✓' : 'I\'ve saved it'}</button></div>`;
+    g(id).querySelector('[data-done]').onclick = () => { A[id] = { at: new Date().toISOString(), sig: now }; save(); drawAll(); };
+  }
+  function drawAgents() {
+    const seen = {};
+    g('agents').innerHTML = chosen().filter(x => !seen[x.s] && (seen[x.s] = 1)).map(x => {
+      const slug = `${x.s.toLowerCase().replace(/ /g, '-')}-${st}-${x.pc}`;
+      return `<li><span>${esc(x.s)} <small class="hint">${x.pc}</small></span><a href="https://www.ratemyagent.com.au/real-estate-profile/sales/${slug}/agencies" target="_blank" rel="noopener">Top agencies <i class="ph ph-arrow-square-out"></i></a></li>`;
+    }).join('');
+  }
+  function drawBrief() {
+    const sub = [...new Set(chosen().map(x => x.s))], list = sub.length > 1 ? sub.slice(0, -1).join(', ') + ' or ' + sub.slice(-1) : sub[0] || '';
+    const extra = []; if (+P.baths > 1) extra.push(P.baths + '+ bathrooms'); if (+P.cars) extra.push(P.cars + '+ car space' + (+P.cars > 1 ? 's' : ''));
+    g('brief').value = `Hi,\n\nI'm a first home buyer looking in ${list}. I'm after a ${P.beds ? P.beds + '+ bedroom ' : ''}${kinds()}${extra.length ? ' with ' + extra.join(' and ') : ''}${P.max ? ', up to ' + money(P.max) : ''}.\n\n${A.pre ? 'I have loan pre-approval and can move quickly.' : 'I\'m arranging my loan pre-approval now.'} Please add me to your buyer list and let me know about anything suitable, including homes before they're advertised.\n\nThanks,\n${A.nm || '[your name]'}\n${A.ph || '[your phone]'}`;
+  }
+  function drawAll() { drawSummary(); drawSubs(); drawSite('rea', 'realestate.com.au', reaUrl()); drawSite('dom', 'Domain', domUrl()); drawAgents(); drawBrief(); }
+
+  g('nm').value = A.nm; g('ph').value = A.ph; g('pre').checked = A.pre; g('joined').value = A.joined;
+  g('nm').oninput = () => { A.nm = g('nm').value; save(); drawBrief(); };
+  g('ph').oninput = () => { A.ph = g('ph').value; save(); drawBrief(); };
+  g('pre').onchange = () => { A.pre = g('pre').checked; save(); drawBrief(); };
+  g('joined').oninput = () => { A.joined = g('joined').value; save(); };
+  g('copy').onclick = async () => { try { await navigator.clipboard.writeText(g('brief').value); g('copy').innerHTML = '<i class="ph ph-check"></i> Copied'; } catch (e) { g('brief').select(); } setTimeout(() => g('copy').innerHTML = '<i class="ph ph-copy"></i> Copy brief', 2000); };
+  drawAll();
+})();
+</script>
+</body>
+</html>
