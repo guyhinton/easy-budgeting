@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/icons/phosphor.css">
 <link rel="stylesheet" href="/site.css">
-<title>First home: inspect and buy | Easy Budgeting</title>
+<title>First home: inspect | Easy Budgeting</title>
 <style>
 .stepper{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;padding:0;list-style:none}
 .stepper li a,.stepper li span{display:block;font-size:14px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted);text-decoration:none}
@@ -50,6 +50,14 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .chips.sm{margin:8px 0 4px}.chips.sm .chip{min-height:34px;padding:0 12px;font-size:14px}
 .home details summary,.more summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--brand-d);padding:6px 0}
 .home textarea{min-height:80px}
+.needt{color:#8A5A00}
+.inbox{border:1px dashed var(--brand);border-radius:14px;padding:10px 14px;margin:12px 0;background:var(--soft)}
+.inbox h4{margin:2px 0 6px;font-size:16px}
+.irow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.irow a{font-weight:700}.irow .btn.sm{min-height:34px;padding:0 12px}
+.linkbtn{border:0;background:none;color:var(--brand-d);font:700 14px Figtree,system-ui,sans-serif;cursor:pointer;padding:6px 0}
+.bm{cursor:grab}
+@media (hover:none){.desk{display:none}}
 .more{margin:14px 0 4px;border-top:1px solid var(--line);padding-top:8px}.more ul{padding-left:20px;font-size:15px}.more li{margin:6px 0}
 .plan{list-style:none;padding:0;margin:8px 0 12px;display:grid;gap:6px}
 .plan li{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
@@ -67,14 +75,14 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   <a class="btn sm" href="/app/">My budget</a>
 </header>
 <main class="article calc wide">
-  <h1>Your first home: inspect and buy</h1>
-  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li><a href="/first-home/wants/">2 What I want</a></li><li><a href="/first-home/alerts/">3 Set up alerts</a></li><li class="on"><span>4 Inspect and buy</span></li></ol>
-  <p class="meta">Keep the homes you like in one list, plan Saturday's inspections in the right order, and work through buying one step at a time.</p>
+  <h1>Your first home: inspect</h1>
+  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li><a href="/first-home/wants/">2 What I want</a></li><li><a href="/first-home/alerts/">3 Set up alerts</a></li><li class="on"><span>4 Inspect</span></li><li><a href="/first-home/buy/">5 Buy</a></li></ol>
+  <p class="meta">Keep the homes you like in one list, and plan Saturday's inspections in the right order. When you've found the one, go to step 5.</p>
 
   <div class="cols">
   <div class="calcbox">
     <h3 style="margin-top:0">1. Homes I like</h3>
-    <p class="hint">When an alert email shows a home you like, paste its link here with the inspection time. We fill in what we can from the link.</p>
+    <p class="hint">When an alert email shows a home you like, copy its link and paste it anywhere on this page. It’s added straight away; then add the inspection time.</p>
     <label class="fl"><span>Listing link</span><input id="url" type="url" inputmode="url" placeholder="Paste a realestate.com.au or Domain link"></label>
     <label class="fl"><span>Address</span><input id="addr" type="text" placeholder="e.g. 4/12 Smith Street, Ivanhoe"></label>
     <div class="row2">
@@ -82,9 +90,18 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
       <label class="fl"><span>Price guide</span><input id="price" type="text" placeholder="e.g. $620,000 - $680,000"></label>
     </div>
     <div class="btnrow"><button class="btn" type="button" id="add"><i class="ph ph-plus"></i> Add home</button></div>
+    <details class="more" id="quick" style="margin-top:6px"><summary>Quicker ways to add homes</summary>
+      <p><b>From your email or phone:</b> forward a listing or an alert email to <a href="mailto:homes@easybudgeting.com.au">homes@easybudgeting.com.au</a> from <span id="me">the email address you sign in with</span>. In the realestate.com.au or Domain app, tap <b>Share</b>, then <b>Mail</b>. The homes appear here under "From your emails" for you to keep or skip.</p>
+      <p class="desk"><b>On a computer:</b> drag this button to your bookmarks bar: <a class="btn sm bm" id="bm" href="#">+ First Home</a> Then, on any listing, click it once. It adds the home with its address, price and next inspection time.</p>
+    </details>
+    <div id="inbox"></div>
     <div id="homes"></div>
 
-    <h3 id="plan-h">2. Saturday plan</h3>
+
+  </div>
+
+  <div class="calcbox">
+    <h3 id="plan-h" style="margin-top:0">2. Saturday plan</h3>
     <div class="chips" id="days"></div>
     <div id="plan"></div>
     <label class="tick"><input id="remind" type="checkbox"> Email me on Fridays at about 5pm with tomorrow's plan</label>
@@ -103,28 +120,8 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
         <li><b>Ask the agent:</b> the price guide, why they're selling, any offers so far, if the contract is ready, and settlement terms they'd like.</li>
       </ul>
     </details>
-  </div>
 
-  <div class="calcbox">
-    <h3 style="margin-top:0">3. Buying, step by step</h3>
-    <p class="hint" id="steps-h"></p>
-    <ol class="bsteps" id="steps"></ol>
-
-    <details class="more"><summary>Auction tips</summary>
-      <ul>
-        <li><b>Do the homework first.</b> At auction there's no cooling-off and no finance clause. Have the contract checked, a building report done and your loan approved before the day.</li>
-        <li><b>Set your limit at home</b> and write it down. Use your top price from <a href="/first-home/">step 1</a>, less anything the building report found.</li>
-        <li><b>Watch two or three auctions</b> in your suburbs before bidding at your own.</li>
-        <li><b>Check what similar homes sold for.</b> Price guides are often low, so look up recent sales on both sites.</li>
-        <li><b>Ask if they'll take an offer before auction.</b> Sometimes a strong early offer wins it.</li>
-        <li><b>Register to bid</b> with photo ID. You can also bid by phone or have someone bid for you.</li>
-        <li><b>Bid clearly and calmly,</b> in round amounts. Stand where you can see the other bidders.</li>
-        <li><b>Be the top bidder if it "passes in".</b> If it doesn't reach the reserve, the highest bidder usually gets to negotiate first.</li>
-        <li><b>Bring the deposit.</b> It's usually 10% on the day; ask the agent how they want it, or if 5% is OK.</li>
-      </ul>
-    </details>
-
-    <h3>4. When to buy</h3>
+    <h3>3. When to buy</h3>
     <p class="hint">Waiting means a bigger deposit, but prices can move too. Try your own numbers.</p>
     <div class="row2">
       <label class="fl"><span>Price you're looking at</span><input id="wp" class="money" type="text" inputmode="numeric"></label>
@@ -146,7 +143,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   </div>
 
   <p class="note2" id="saved"></p>
-  <div class="navrow"><a class="btn ghost" href="/first-home/alerts/"><i class="ph ph-arrow-left"></i> Set up alerts</a><a class="btn ghost" href="/first-home/">Back to what I can afford</a></div>
+  <div class="navrow"><a class="btn ghost" href="/first-home/alerts/"><i class="ph ph-arrow-left"></i> Set up alerts</a><a class="btn" href="/first-home/buy/">Next: buy <i class="ph ph-arrow-right"></i></a></div>
   <p class="meta">General information only, not legal or financial advice. Rules differ by state and change over time, so check with your conveyancer and lender.</p>
 </main>
 <script src="/first-home/sync.js"></script>
@@ -196,6 +193,32 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     g('url').value = g('addr').value = g('price').value = ''; save(); drawAll();
   };
 
+  // Paste a listing link anywhere on the page (outside the other boxes) and it's added straight away; then set the time.
+  let openId = '';
+  function quickAdd(url, x) {
+    x = x || {};
+    const same = url && I.homes.find(h => h.url === url); if (same) { openId = same.id; drawAll(); return; }
+    const h = { id: Date.now().toString(36), url, addr: x.addr || fromLink(url), at: x.at || '', mins: 15, price: x.price || '', status: 'watch', stars: 0, notes: '' };
+    if (h.at) I.day = h.at.slice(0, 10);
+    I.homes.push(h); openId = h.id; g('url').value = ''; save(); drawAll();
+    const el = document.querySelector(`[data-id="${h.id}"]`); if (el) { el.scrollIntoView({ block: 'center' }); const t = el.querySelector('[data-f="at"]'); if (t) t.focus(); }
+  }
+  document.addEventListener('paste', e => {
+    const t = e.target, txt = (e.clipboardData && e.clipboardData.getData('text') || '').trim();
+    if (!/^https?:\/\/\S+$/.test(txt) || (t !== g('url') && t.closest && t.closest('input,textarea,select'))) return;
+    e.preventDefault(); quickAdd(txt);
+  });
+  // Homes forwarded by email (the Worker puts them in I.inbox): keep moves one to the list, skip drops it.
+  function drawInbox() {
+    const box = I.inbox || [];
+    g('inbox').innerHTML = box.length ? `<div class="inbox"><h4><i class="ph ph-envelope-simple"></i> From your emails <span class="hint">(${box.length})</span></h4>` + box.map(h => `<div class="irow" data-in="${h.id}"><span>${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.addr || fromLink(h.url) || 'Listing')}</a>` : esc(h.addr)}</span><span class="btnrow"><button class="btn sm" type="button" data-keep>Keep</button><button class="btn ghost sm" type="button" data-skip>Skip</button></span></div>`).join('') + (box.length > 1 ? '<button class="linkbtn" type="button" id="skipall">Skip all</button>' : '') + '</div>' : '';
+    g('inbox').querySelectorAll('[data-in]').forEach(el => {
+      const h = box.find(x => x.id === el.dataset.in);
+      el.querySelector('[data-keep]').onclick = () => { I.inbox = box.filter(x => x !== h); quickAdd(h.url, { addr: h.addr || fromLink(h.url) }); };
+      el.querySelector('[data-skip]').onclick = () => { I.inbox = box.filter(x => x !== h); save(); drawAll(); };
+    });
+    if (g('skipall')) g('skipall').onclick = () => { I.inbox = []; save(); drawAll(); };
+  }
   const STATUS = { watch: 'Watching', seen: 'Seen it', offer: 'Offer / auction', no: 'Not for me' };
   function drawHomes() {
     const list = I.homes.slice().sort((a, b) => (a.status === 'no') - (b.status === 'no') || ((a.at || '9') < (b.at || '9') ? -1 : 1));
@@ -204,7 +227,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
         <div class="hint" style="margin:2px 0 0">${h.at ? dayName(h.at.slice(0, 10)) + ', ' + tm(h.at) : 'No inspection time'}${h.price ? ' · ' + esc(h.price) : ''}</div></div>
         <span class="stars" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" aria-label="${n} star${n > 1 ? 's' : ''}" class="${n <= h.stars ? 'on' : ''}">★</button>`).join('')}</span></div>
       <div class="chips sm">${Object.keys(STATUS).map(k => `<button type="button" class="chip${h.status === k ? ' on' : ''}" data-st="${k}">${STATUS[k]}</button>`).join('')}</div>
-      <details><summary>Edit time, price and notes</summary>
+      <details${h.id === openId || !h.at ? ' open' : ''}><summary>${h.at ? 'Edit time, price and notes' : '<span class="needt">Add the inspection time</span>'}</summary>
         <div class="row2"><label class="fl"><span>Inspection</span><input type="datetime-local" step="300" data-f="at" value="${esc(h.at)}"></label>
         <label class="fl"><span>Price guide</span><input type="text" data-f="price" value="${esc(h.price)}"></label></div>
         <label class="fl"><span>Address</span><input type="text" data-f="addr" value="${esc(h.addr)}"></label>
@@ -245,31 +268,6 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     };
   }
 
-  // State rules for the buying steps (checked Dec 2026).
-  const COOL = { NSW: ['5 business days', '0.25% of the price'], VIC: ['3 clear business days', '$100 or 0.2% of the price, whichever is more'], QLD: ['5 business days', 'up to 0.25% of the price'], SA: ['2 clear business days', 'up to $100'], NT: ['4 business days', 'nothing'], ACT: ['5 working days', '0.25% of the price'] };
-  const DOC = { VIC: 'Section 32 (vendor statement)', QLD: 'Seller Disclosure Statement', SA: 'Form 1 (vendor statement)' }[ST] || 'contract of sale';
-  const cool = COOL[ST];
-  const STEPS = [
-    ['pre', 'Get loan pre-approval', 'Do this before you get serious about inspecting. Talk to a mortgage broker or two lenders, and say you\'re a first home buyer so they check the 5% Deposit Scheme and grants. Pre-approval usually lasts 3 to 6 months. Don\'t apply to lots of lenders: each application shows on your credit file.'],
-    ['conv', 'Choose a conveyancer or property lawyer', 'Pick one now (usually $1,000 to $2,500) so they can check a contract within a day when you find a home.'],
-    ['dep', 'Have your deposit ready to pay', 'A deposit (often 10%, sometimes 5%) is paid when you sign. Keep it where you can transfer it the same day.'],
-    ['look', 'Inspect and shortlist', 'Use the list on this page. Go back a second time to any home you\'re serious about.'],
-    ['doc', 'Get the ' + DOC + ' early', 'Ask the agent for it at the inspection and send it to your conveyancer before you offer or bid.' + (ST === 'ACT' ? ' In the ACT the seller must include building and pest reports.' : '')],
-    ['bp', 'Building and pest inspection', 'Usually $400 to $700. For a unit or townhouse, also get the owners corporation (strata) report.'],
-    ['offer', 'Make an offer or bid', 'In a private sale, offer in writing "subject to finance" and "subject to building inspection". At auction there are no conditions, so do all the steps above first.'],
-    ['cool', cool ? 'Cooling-off: ' + cool[0] : 'No cooling-off in ' + ST, cool ? `After a private sale you can still pull out within ${cool[0]}, but it costs ${cool[1]}. There's no cooling-off at auction.` : 'Once you sign, you\'re committed, so put your conditions (finance, building inspection) in the contract.'],
-    ['fin', 'Formal loan approval', 'Send the signed contract to your lender or broker straight away. They\'ll value the home. Finance clauses are often 14 to 21 days, so don\'t let it slip.'],
-    ['ins', 'Insure the home', 'Ask your conveyancer when the risk passes to you; your lender will want building insurance by settlement.'],
-    ['settle', 'Final inspection and settlement', 'Usually 30 to 90 days after signing. Check everything still works, then your conveyancer settles. Grants are usually paid at settlement.'],
-    ['move', 'Move in and update your budget', 'Swap rent for your loan repayments in <a href="/app/">your budget</a>, and add room rent if you\'re taking in housemates.']
-  ];
-  function drawSteps() {
-    const n = STEPS.filter(s => I.done.includes(s[0])).length;
-    g('steps-h').textContent = `For buying in ${ST}. ${n} of ${STEPS.length} done.`;
-    g('steps').innerHTML = STEPS.map(([id, h, p]) => `<li class="${I.done.includes(id) ? 'done' : ''}"><label class="tick"><input type="checkbox" data-step="${id}"${I.done.includes(id) ? ' checked' : ''}> <b>${h}</b></label><p>${p}</p></li>`).join('');
-    g('steps').querySelectorAll('[data-step]').forEach(c => c.onchange = () => { const id = c.dataset.step; I.done = c.checked ? I.done.concat(id) : I.done.filter(x => x !== id); save(); drawSteps(); });
-  }
-
   // Waiting: price change against extra savings.
   const setM = (el, v) => el.value = v ? money(v) : '';
   document.querySelectorAll('input.money').forEach(el => el.addEventListener('input', () => { const v = num(el.value); const pos = el.value.length - el.selectionStart; el.value = v ? money(v) : ''; const p = Math.max(0, el.value.length - pos); el.setSelectionRange(p, p); }));
@@ -288,8 +286,25 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   g('remind').onchange = () => { I.remind = g('remind').checked; save(); drawRemind(); };
   function drawRemind() { g('remind-note').innerHTML = FH.signed() ? (I.remind ? 'We\'ll email the address you signed in with. Untick to stop.' : '') : '<a href="/app/">Sign in</a> first so we know where to send it.'; g('remind').disabled = !FH.signed() && !I.remind; }
 
-  function drawAll() { drawHomes(); drawPlan(); }
-  drawAll(); drawSteps(); drawWait(); drawRemind();
+  function drawAll() { drawInbox(); drawHomes(); drawPlan(); }
+  // Desktop bookmark: on a listing page it reads the address, price and next inspection, then opens this page with ?add=.
+  const BM = function () {
+    var d = document, t = d.body.innerText, q = function (s) { var e = d.querySelector(s); return e ? e.textContent.trim() : ''; };
+    var a = q('h1') || (d.querySelector('meta[property="og:title"]') || {}).content || d.title;
+    var p = (t.match(/^\s*(\$[\d,.]+[kKmM]?(\s*(-|to|–)\s*\$[\d,.]+[kKmM]?)?)\s*$/m) || [])[1] || '';
+    var M = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 }, at = '', now = new Date();
+    var r = /(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[^\d]{0,40}?(\d{1,2})[:.](\d{2})\s*(am|pm)/gi, m;
+    while ((m = r.exec(t))) { var mo = M[m[2].toLowerCase()], y = now.getFullYear(); if (mo < now.getMonth() + 1 - 1) y++; var h = +m[3] % 12 + (/pm/i.test(m[5]) ? 12 : 0); var x = new Date(y, mo - 1, +m[1], h, +m[4]); if (x > now) { at = y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + m[1]).slice(-2) + 'T' + ('0' + h).slice(-2) + ':' + m[4]; break; } }
+    open('https://easybudgeting.com.au/first-home/inspect/?add=' + encodeURIComponent(location.href.split('?')[0]) + '&addr=' + encodeURIComponent(a.slice(0, 120)) + '&price=' + encodeURIComponent(p) + '&at=' + encodeURIComponent(at));
+  };
+  g('bm').href = 'javascript:' + encodeURIComponent('(' + BM.toString().replace(/\n\s*/g, ' ') + ')()');
+  g('bm').onclick = e => { e.preventDefault(); alert0(); };
+  function alert0() { g('bm').textContent = 'Drag me to your bookmarks bar'; setTimeout(() => g('bm').textContent = '+ First Home', 2500); }
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('add')) { const u = qs.get('add'); history.replaceState(null, '', location.pathname); if (/^https:\/\//.test(u)) quickAdd(u, { addr: (qs.get('addr') || '').trim(), price: qs.get('price') || '', at: /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(qs.get('at') || '') ? qs.get('at') : '' }); }
+  fetch('/app/api/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.email) g('me').innerHTML = '<b>' + esc(j.email) + '</b>'; }).catch(() => { });
+
+  drawAll(); drawWait(); drawRemind();
 })();
 </script>
 </body>

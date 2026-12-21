@@ -14,6 +14,7 @@ import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so 
 //   PUT  /app/api/budget          { budget, base }   saves; 409 with the saved copy if another device saved since `base`
 //   POST /app/api/account/delete  deletes the account and its saved budget (and unlinks any partner)
 //   GET|PUT /app/api/firsthome    the first home buyer pages' own data (afford, wants, alerts, inspect), per person, so it follows them across devices;
+//                                 email to homes@ (email(), Cloudflare Email Routing) adds listing links to inspect.inbox;
 //                                 inspect.remind keeps a fhremind:<uid> marker for the Friday inspection email (scheduled(), cron in wrangler.toml)
 //   GET  /app/api/partner/invite?t=  who sent an invite and to whom (public: the token is the secret)
 //   POST /app/api/partner/invite  { email }  emails a partner a join link (14 days); one partner per budget
@@ -443,8 +444,67 @@ async function fridayReminders(env) {
   } while (cursor);
 }
 
+// Forwarded listings (Cloudflare Email Routing: homes@easybudgeting.com.au -> this Worker). The sender must be the email address
+// the person signs in with. Listing links found in the email go into "From your emails" on /first-home/inspect/ to keep or skip.
+// Alert emails usually wrap links in tracking redirects: those are followed (no more than 3 hops) only when the link text looks like
+// a home or "view", never for unsubscribe/settings links.
+function mimeText(raw) {
+  const out = [];
+  const qp = t => t.replace(/=\r?\n/g, '').replace(/(=[0-9A-F]{2})+/gi, m => { try { return new TextDecoder().decode(new Uint8Array(m.slice(1).split('=').map(h => parseInt(h, 16)))); } catch (e) { return m; } });
+  const b64 = t => { try { return new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s+/g, '')), c => c.charCodeAt(0))); } catch (e) { return ''; } };
+  (function part(text, depth) {
+    const cut = text.search(/\r?\n\r?\n/); if (cut < 0 || depth > 6) { out.push(text); return; }
+    const head = text.slice(0, cut).replace(/\r?\n[ \t]+/g, ' '), body = text.slice(cut).replace(/^\r?\n\r?\n/, '');
+    const bd = head.match(/boundary="?([^";\r\n]+)"?/i);
+    if (/content-type:\s*multipart\//i.test(head) && bd) { body.split('--' + bd[1]).slice(1).forEach(x => { if (!x.startsWith('--')) part(x.replace(/^\r?\n/, ''), depth + 1); }); return; }
+    if (/content-type:\s*(image|application|audio|video)\//i.test(head)) return;
+    const enc = (head.match(/content-transfer-encoding:\s*([\w-]+)/i) || [])[1] || '';
+    out.push(/base64/i.test(enc) ? b64(body) : /quoted/i.test(enc) ? qp(body) : body);
+  })(raw, 0);
+  return out.join('\n').replace(/&amp;/g, '&');
+}
+const LISTING = /^https:\/\/(www\.)?(realestate\.com\.au\/property-[a-z0-9+-]+-\d{6,}|domain\.com\.au\/[a-z0-9-]+-\d{7,})/i;
+const cleanListing = u => { const m = u.match(LISTING); return m ? m[0].replace(/^https:\/\/(?!www\.)/, 'https://www.') : ''; };
+async function listingsIn(text) {
+  const found = new Map();
+  for (const m of text.matchAll(/https:\/\/[^\s"'<>)]+/g)) { const u = cleanListing(m[0]); if (u && !found.has(u)) found.set(u, ''); }
+  // Anchors: the text tells us the address, and lets us follow tracking links that point at a home.
+  const tracked = [];
+  for (const m of text.matchAll(/<a\b[^>]*href="(https:\/\/[^"]+)"[^>]*>([\s\S]{0,400}?)<\/a>/gi)) {
+    const href = m[1], label = m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), u = cleanListing(href);
+    const addrLike = /^\d+[a-z]?(\/\d+[a-z]?)?\s+\S+.*\b(st|street|rd|road|ave|avenue|ct|court|pde|parade|cres|crescent|dr|drive|pl|place|gr|grove|tce|terrace|way|lane|ln|cl|close|bvd|boulevard|hwy)\b/i.test(label) || /,\s*[A-Za-z ]+\b(VIC|NSW|QLD|WA|SA|TAS|ACT|NT)\b/.test(label);
+    if (u) { if (addrLike && !found.get(u)) found.set(u, label.slice(0, 120)); continue; }
+    if (/unsub|preference|manage|privacy|setting|optout|opt-out|login|account/i.test(href + ' ' + label)) continue;
+    if (addrLike || /^(view|see)\b.*\b(property|listing|home|details)/i.test(label)) tracked.push([href, addrLike ? label.slice(0, 120) : '']);
+  }
+  for (const [href, label] of tracked.slice(0, 15)) {
+    let u = href;
+    for (let i = 0; i < 3 && !cleanListing(u); i++) {
+      const r = await fetch(u, { method: 'GET', redirect: 'manual' }).catch(() => null); const loc = r && r.headers.get('Location'); if (!loc) break; u = new URL(loc, u).href;
+    }
+    const c = cleanListing(u); if (c && !found.get(c)) found.set(c, label);
+  }
+  return [...found].slice(0, 25).map(([url, addr]) => ({ url, addr }));
+}
+async function emailIn(message, env) {
+  const from = normEmail(message.from), u = from && await getUser(env, from);
+  const reply = async (subject, text) => { if (env.RESEND_API_KEY && from) await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: env.MAIL_FROM || 'Easy Budgeting <hello@easybudgeting.com.au>', to: [from], subject, text }) }).catch(() => {}); };
+  if (!u) { message.setReject('Forward from the email address you use to sign in to Easy Budgeting.'); return; }
+  if (await limited(env, 'fhmail', u.uid, 60, 3600)) return;
+  const raw = await new Response(message.raw).text();
+  const homes = await listingsIn(mimeText(raw.slice(0, 3000000)));
+  if (!homes.length) { await reply('No homes found in that email', `We couldn't find a realestate.com.au or Domain listing link in the email you forwarded.\n\nTip: open the listing, tap Share, and email it to homes@easybudgeting.com.au. Or copy the link and paste it on https://easybudgeting.com.au/first-home/inspect/\n\nEasy Budgeting`); return; }
+  const k = 'firsthome:' + u.uid, cur = await env.EB_KV.get(k), rec = cur ? JSON.parse(cur) : { data: {} };
+  const d = rec.data || {}, ins = d.inspect = d.inspect || { homes: [] }, inbox = ins.inbox = Array.isArray(ins.inbox) ? ins.inbox : [];
+  const have = new Set([...(ins.homes || []), ...inbox].map(h => h.url)), now = new Date().toISOString();
+  let n = 0; for (const h of homes) if (!have.has(h.url)) { inbox.push({ id: 'm' + Date.now().toString(36) + n, url: h.url, addr: h.addr, got: now }); n++; }
+  ins.inbox = inbox.slice(-40); d.at = now; rec.data = d; rec.savedAt = now;
+  await env.EB_KV.put(k, JSON.stringify(rec));
+}
+
 export default {
   async scheduled(event, env, ctx) { ctx.waitUntil(fridayReminders(env)); },
+  async email(message, env, ctx) { await emailIn(message, env); },
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.hostname.startsWith('www.')) { url.hostname = url.hostname.slice(4); return Response.redirect(url.href, 301); }   // one address for search engines
