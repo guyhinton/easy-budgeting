@@ -38,6 +38,8 @@
 @media (max-width:999px){.ocg{grid-template-columns:1fr 1fr}}
 .for{background:var(--soft);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:600}
 .news{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.news li{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}.news a{font-weight:700;color:var(--ink);text-decoration:none}.news a:hover{text-decoration:underline}.news small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.pcw[hidden]{display:none}
+.chg{margin:6px 0 10px;padding-left:20px}.chg li{margin:0 0 8px}.chg .tag{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px;margin-right:6px;background:var(--soft);color:var(--brand-d)}.chg .tag.law{background:#E8F5EE;color:var(--inc)}.chg b.st{display:block;margin-top:4px}
 .srcs{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.srcs li{display:flex;gap:10px;align-items:flex-start}.srcs i{font-size:20px;color:var(--brand-d);margin-top:2px}.srcs a{font-weight:700}.srcs span{display:block;color:var(--muted);font-size:14px}
 .summary{background:var(--inc-soft);border-radius:14px;padding:14px 16px;margin:10px 0}
 .summary p{margin:0 0 8px}.summary p:last-child{margin:0}.summary .g{color:var(--inc)}.summary .bad{color:#C0392B}
@@ -70,6 +72,12 @@
       <li><i class="ph ph-percent"></i><div><a href="https://www.rba.gov.au/monetary-policy/int-rate-decisions/" target="_blank" rel="noopener">Reserve Bank interest rate decisions</a><span>Every rate change and what the Reserve Bank expects next. Rates drive both your borrowing and prices.</span></div></li>
     </ul>
   </div>
+  <div class="calcbox">
+    <h3 style="margin-top:0" id="chh">Changes coming for first home buyers</h3>
+    <ul class="chg" id="chg"></ul>
+    <details class="more"><summary>Other states and territories</summary><ul class="chg" id="chgo"></ul></details>
+    <p class="note2">Checked 21 December 2026. Promises can change before they become law, so check your state's revenue office before you sign.</p>
+  </div>
   </div>
   <div>
   <div class="calcbox">
@@ -83,6 +91,7 @@
       <label class="fl"><span>Savings earn a year (%)</span><input id="ir" type="number" step="0.5" value="7"></label>
       <label class="fl"><span>Prices change a year (%)</span><input id="wg" type="number" step="0.5" value="4"></label>
     </div>
+    <label class="tick pcw" hidden><input id="pc" type="checkbox" checked> <span>Count the promised stamp duty changes</span></label>
     <p class="note2" id="wfrom"></p>
     <div class="summary" id="wait"></div>
     <p class="note2">Not sure what to put for prices? The reports on this page give each city's change over the last year, and forecasts for the next.</p>
@@ -104,6 +113,7 @@
   <p class="meta">General information only, not financial, credit or legal advice, and it doesn't consider your personal circumstances. Easy Budgeting isn't a lender, mortgage broker or financial adviser: talk to a licensed broker or lender and a conveyancer before you buy. Headlines link to their publishers; we don't write or check them (see our <a href="/terms#first-home">terms</a>). Home values and rents can fall as well as rise, and past growth doesn't mean future growth.</p>
 </main>
 <script src="/first-home/sync.js"></script>
+<script src="/first-home/rules.js"></script>
 <script>
 (async () => {
   await FH.pull();
@@ -117,7 +127,7 @@
   const I = Object.assign({ wp: 0, wm: 12, wg: 3 }, load(KEY));
   if (I.wc == null) I.wc = num(aff.cash); if (I.ws == null || (I.ws === 1000 && !I.wsSet && aff.saveM)) I.ws = aff.saveM || 0;
   I.ir = RS.ir != null ? +RS.ir : 7; I.wg = RS.hg != null && RS.hg !== '' ? +RS.hg : 4;
-  const save = () => { const o = load(KEY); Object.assign(o, { wp: I.wp, wm: I.wm, wg: I.wg, ws: I.ws, wc: I.wc, wsSet: true }); const r = load(RK); r.ir = I.ir; r.hg = I.wg;
+  const save = () => { const o = load(KEY); Object.assign(o, { wp: I.wp, wm: I.wm, wg: I.wg, ws: I.ws, wc: I.wc, wsSet: true }); const r = load(RK); r.ir = I.ir; r.hg = I.wg; r.pc = g('pc').checked;
     try { localStorage.setItem(KEY, JSON.stringify(o)); localStorage.setItem(RK, JSON.stringify(r)); } catch (e) { } FH.touch(); };
   // Waiting: price change against extra savings.
   const setM = (el, v) => el.value = v ? money(v) : '';
@@ -126,6 +136,7 @@
   setM(g('wp'), I.wp); g('wm').value = I.wm; g('wg').value = I.wg; setM(g('ws'), I.ws); setM(g('wc'), I.wc); g('ir').value = I.ir;
   g('wfrom').innerHTML = aff.saveM ? 'Savings now and the monthly amount start from <a href="/first-home/">Budget</a> and the Savings rows of <a href="/app/">your budget</a>.' : 'Tip: add a Savings row to <a href="/app/">your budget</a> and the monthly amount fills in here.';
   // Rent from Buy vs rent (or your budget); loan, rate and costs from Budget; owner-only costs from Buy vs rent's settings.
+  const BY = FHR.buyer(aff), promise = FHR.hasPromise(BY.st); if (RS.pc === false) g('pc').checked = false; document.querySelector('.pcw').hidden = !promise;
   const X = aff.bv || null, rentW = +RS.rent || (X && +X.rent) || 0;
   function drawWait() {
     I.wp = num(g('wp').value); I.wm = Math.min(60, Math.max(1, +g('wm').value || 12)); I.wg = +g('wg').value || 0; I.ws = num(g('ws').value); I.wc = num(g('wc').value); I.ir = +g('ir').value || 0;
@@ -134,8 +145,13 @@
     let bal = I.wc; for (let m = 0; m < I.wm; m++) bal = bal * (1 + mr) + I.ws;
     const earned = bal - I.wc - I.ws * I.wm;
     // The higher price, plus stamp duty and costs growing with it.
-    const up = I.wp * (Math.pow(1 + I.wg / 100, t) - 1), costUp = X && X.p ? X.costs / X.p * up : 0, rise = up + costUp;
-    let html = `<p>In ${mo}, a ${money(I.wp)} home ${up >= 0 ? `would cost about <b>${money(rise)} more</b>${costUp ? `, counting the extra stamp duty` : ''}` : `would cost about <b>${money(-rise)} less</b>`}.</p>`;
+    // The higher price, and stamp duty, buying costs and grants under the rules in force when you'd buy (shared rules, with dates).
+    const up = I.wp * (Math.pow(1 + I.wg / 100, t) - 1), when = new Date(); when.setMonth(when.getMonth() + I.wm);
+    const pcOn = promise && g('pc').checked, cNow = FHR.costsAt(BY, I.wp, new Date(), false), cLater = FHR.costsAt(BY, I.wp + up, when, pcOn), dc = cLater.net - cNow.net, rise = up + dc;
+    const dd = c => new Date(c.from + 'T00:00').toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+    let html = `<p>In ${mo}, a ${money(I.wp)} home ${up >= 0 ? `would cost about <b>${money(up)} more</b>` : `would cost about <b>${money(-up)} less</b>`}.`
+      + ` Stamp duty and buying costs${cNow.grant || cLater.grant ? ', less grants,' : ''} would be ${money(cLater.net)} instead of ${money(cNow.net)} now: <b class="${dc <= 0 ? 'g' : 'bad'}">${money(Math.abs(dc))} ${dc <= 0 ? 'less' : 'more'}</b>.</p>`
+      + (cLater.used.length ? `<p class="note2">Counted: from ${cLater.used.map(c => `${dd(c)}, ${c.note}${c.promised ? ' (promised, not law yet)' : ''}`).join('; ')}.</p>` : '');
     let gap = 0;
     if (X && X.p && rentW) {
       // Buying now: interest on the loan, plus rates, water, insurance and repairs, less room rent. Waiting: the rent.
@@ -152,10 +168,40 @@
     if (I.ws) html += `<p class="note2">What you put away each month isn't counted as a gain itself: if you bought, it would pay the loan down instead.</p>`;
     g('wait').innerHTML = html;
   }
-  ['wp', 'wm', 'wg', 'ws', 'wc', 'ir'].forEach(id => g(id).addEventListener('input', () => { drawWait(); save(); }));
+  ['wp', 'wm', 'wg', 'ws', 'wc', 'ir', 'pc'].forEach(id => g(id).addEventListener(id === 'pc' ? 'change' : 'input', () => { drawWait(); save(); }));
   drawWait();
   // Headlines: fetched by our server from Google News and kept for a few hours, so they stay current without slowing the page.
   const st = aff.state || P.st || '';
+  // Announced and promised changes to first home buyer help, by state (checked 21 December 2026). Update when they become law or lapse.
+  const PROMISE = '<span class="tag">Promised, not law yet</span>', LAW = '<span class="tag law">In place</span>', DATE = '<span class="tag">Deadline</span>';
+  const CHG = {
+    VIC: ['Victoria', [
+      PROMISE + 'The new government (elected 28 November 2026) has promised no stamp duty for first home buyers up to <b>$700,000 from 1 July 2027</b>, then $800,000 in 2028, $900,000 in 2029 and <b>$1 million from 1 July 2030</b>. Today it\'s $600,000, with less duty up to $750,000.',
+      PROMISE + 'The same plan <b>scraps the $10,000 First Home Owner Grant</b> for new homes. It\'s still paid today.',
+      'It needs a law passed by both houses of Parliament, and the government doesn\'t control the upper house. It isn\'t clear yet whether a contract signed before 1 July 2027 that settles after it gets the new rules.',
+      'Worth knowing: if you\'re looking between $600,000 and $700,000, waiting until 1 July 2027 could save all the stamp duty, if the law passes. A brand new home bought now still gets the $10,000 grant.']],
+    NSW: ['New South Wales', [
+      'No changes announced. First home buyers pay no stamp duty up to $800,000, and less up to $1 million.',
+      'These limits weren\'t raised when other duty bands rose on 1 July 2026, so as prices rise, fewer homes fall under them.']],
+    QLD: ['Queensland', [
+      'No changes announced. No stamp duty on a brand new home; established homes have no duty up to $700,000 and less up to $800,000.',
+      LAW + 'Since 1 August 2026, the home and first home concessions need you to be an Australian citizen or permanent resident.']],
+    WA: ['Western Australia', [
+      LAW + 'Raised from 7 May 2026: no stamp duty up to <b>$600,000</b> (was $500,000) and less duty up to <b>$800,000</b> (was $700,000).',
+      LAW + 'The $10,000 First Home Owner Grant now covers homes up to $800,000 south of the 26th parallel, including Perth ($1 million further north).']],
+    SA: ['South Australia', ['No changes announced. No stamp duty on a brand new home, at any price, and a $15,000 grant.']],
+    TAS: ['Tasmania', [
+      LAW + 'The stamp duty exemption for established homes ended on 30 June 2026.',
+      DATE + 'The First Home Owner Grant for new homes is <b>$20,000 until 30 June 2027</b> (it was $30,000). Nothing is announced after that.']],
+    ACT: ['the ACT', [LAW + 'Since 1 July 2026, first home buyers pay no stamp duty at any price, with no income test.']],
+    NT: ['the Northern Territory', [DATE + 'The $50,000 HomeGrown Territory Grant for brand new homes is for contracts signed by <b>30 September 2027</b>.']],
+  };
+  const ALL = ['<b>Everywhere:</b> the federal 5% Deposit Scheme has no limit on places and higher price caps since 1 October 2025. No changes announced.'];
+  const li = a => a.map(t => `<li>${t}</li>`).join('');
+  const mine = CHG[st] ? st : 'VIC';
+  g('chh').textContent = 'Changes coming in ' + CHG[mine][0];
+  g('chg').innerHTML = li(CHG[mine][1].concat(ALL));
+  g('chgo').innerHTML = Object.keys(CHG).filter(k => k !== mine).map(k => `<li><b class="st">${CHG[k][0].replace(/^the /, 'The ')}</b><ul class="chg">${li(CHG[k][1])}</ul></li>`).join('');
   try {
     const r = await fetch('/app/api/market?st=' + encodeURIComponent(st)), j = r.ok ? await r.json() : null;
     if (!j || !j.items || !j.items.length) throw 0;
