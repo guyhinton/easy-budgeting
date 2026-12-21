@@ -129,7 +129,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   const ST = aff.state || P.st || 'VIC';
   const I = Object.assign({ homes: [], done: [] }, load(KEY));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(I)); } catch (e) { } FH.touch(); };
-  g('saved').innerHTML = synced ? '<i class="ph ph-cloud-check"></i> Saved to your account, on every device.' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
+  g('saved').innerHTML = synced ? '' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
 
   // The homes he's making an offer on or bidding for (marked "Offer / auction" in step 4).
   const offer = I.homes.filter(h => h.status === 'offer');

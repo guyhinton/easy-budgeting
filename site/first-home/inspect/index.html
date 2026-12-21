@@ -175,7 +175,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   const ST = aff.state || P.st || 'VIC';
   const I = Object.assign({ homes: [], done: [], remind: false, day: '', wp: 0, wm: 6, wg: 3, ws: 1000 }, load(KEY));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(I)); } catch (e) { } FH.touch(); };
-  g('saved').innerHTML = synced ? '<i class="ph ph-cloud-check"></i> Saved to your account, on every device.' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
+  g('saved').innerHTML = synced ? '' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
 
   // Dates: local "YYYY-MM-DD", inspections as "YYYY-MM-DDTHH:MM" (local time).
   const pad = n => String(n).padStart(2, '0');

@@ -114,7 +114,7 @@
   if (aff.top && (!P.max || P.maxAuto !== false)) { P.max = aff.top; P.maxAuto = true; }   // follows step 1 until typed over
   if (!P.beds) P.beds = String(Math.min(5, 1 + (+aff.rooms || 0)));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } FH.touch(); };
-  g('saved').innerHTML = synced ? 'Saved to your account, on every device.' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
+  g('saved').innerHTML = synced ? '' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
 
   // ── Money box
   const mx = g('max'); mx.value = P.max ? money(P.max) : '';
