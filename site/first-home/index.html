@@ -50,6 +50,12 @@
 .res:empty{display:none}
 .more summary{cursor:pointer;font-weight:700;color:var(--brand-d);min-height:44px;display:flex;align-items:center}
 @media (max-width:600px){.cmp{grid-template-columns:1fr 1fr 1fr;gap:6px}.cmp div{padding:10px}.cmp b{font-size:19px}.cmp span{font-size:12px}.cmp small{font-size:11px}}
+.calcbar{margin:18px 0 4px}.calcbar .btn{width:100%;justify-content:center;font-size:17px;min-height:52px;display:inline-flex;align-items:center;gap:8px}
+.ph-hold{border:2px dashed #E9CFCB;border-radius:16px;padding:26px 22px;text-align:center;color:var(--muted);background:#FFFBFA}.ph-hold i{font-size:34px;color:var(--brand-d);display:block;margin-bottom:6px}.ph-hold b{display:block;color:var(--ink);font-size:19px;margin-bottom:4px}
+.calcbox.stale{position:relative}.calcbox.stale>*:not(.stalebar){opacity:.35;filter:grayscale(.6);pointer-events:none}
+.stalebar{position:sticky;top:76px;z-index:5;margin:0 0 10px;background:#2A1A1B;color:#fff;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}.stalebar button{margin-left:auto;border:0;border-radius:999px;background:#fff;color:#2A1A1B;font:800 14px Figtree,system-ui,sans-serif;padding:7px 14px;cursor:pointer}
+.tryrow{display:flex;gap:8px;align-items:flex-end}.tryrow .fl{flex:1;margin:0}.tryrow .btn{min-height:46px;display:inline-flex;align-items:center;gap:6px}
+@media (max-width:600px){.calcbar{position:fixed;left:12px;right:12px;bottom:76px;z-index:60;margin:0}.calcbar .btn{box-shadow:0 6px 18px rgba(0,0,0,.2)}.calcbar.fresh{display:none}main{padding-bottom:70px}}
 </style>
 <link rel="stylesheet" href="/first-home/fh.css">
 </head>
@@ -130,13 +136,14 @@
       <p class="note2">Banks test whether you could still pay if rates rose by the buffer (3% is the APRA guide). They count about 80% of rent from rooms and use the higher of your living costs or a benchmark.</p>
     </details>
 
+    <div class="calcbar" id="calcbar"><button class="btn" type="button" id="calc"><i class="ph ph-calculator"></i> Work out my price</button></div>
   </div>
   <aside class="side">
   <div class="calcbox res"><div id="out"></div></div>
 
   <div class="calcbox">
     <h3 style="margin-top:0">Try a price</h3>
-    <label class="fl"><span>Purchase price</span><input id="try" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="Your top price"></label>
+    <div class="tryrow"><label class="fl"><span>Purchase price</span><input id="try" class="money" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="go" placeholder="Your top price"></label><button class="btn ghost" type="button" id="trygo"><i class="ph ph-arrow-right"></i> Show</button></div>
     <div id="tryout"></div>
   </div>
 
@@ -322,6 +329,31 @@
       <li><b>5% Deposit Scheme:</b> buy with a 5% deposit and no lenders mortgage insurance, ${caps}. No income limit.</li>
       <li>You must <b>live in the home</b>, usually for 6 to 12 months from moving in. Renting out spare rooms while you live there is usually fine, but check with your lender.</li></ul>`;
   }
+  // Nothing is worked out until "Work out my price" is pressed. Changing a detail afterwards greys the result until it's worked out again.
+  const HOLD = '<div class="ph-hold"><i class="ph ph-house-line"></i><b>Your price range</b>Check your details, then press <b>Work out my price</b></div>';
+  let shown = false, tryShown = false;
+  const outBox = () => g('out').closest('.calcbox'), tryBox = () => g('tryout').closest('.calcbox');
+  function stale(box, on, msg, again) {
+    box.classList.toggle('stale', on); let b = box.querySelector(':scope>.stalebar');
+    if (!on) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.className = 'stalebar'; box.prepend(b); }
+    b.innerHTML = `<i class="ph ph-warning-circle"></i> ${msg}<button type="button">${again}</button>`; b.querySelector('button').onclick = () => work(again === 'Show');
+  }
+  function keep(fromTry) {
+    labels(); if (g('who').value === '2' && !sal.length && !g('g1')) drawSals();
+    const o = saved(); save();
+    if (fromTry) { if (tryShown) stale(tryBox(), true, 'New price', 'Show'); return; }
+    if (o.done) { try { const n = saved(); n.done = false; localStorage.setItem(KEY, JSON.stringify(n)); } catch (e) { } }
+    if (shown) stale(outBox(), true, 'You changed your details', 'Work it out again');
+    if (tryShown) stale(tryBox(), true, 'You changed your details', 'Work it out again');
+    g('calcbar').classList.remove('fresh');
+  }
+  function work(tryOnly) {
+    if (!tryOnly) { shown = true; stale(outBox(), false); g('calcbar').classList.add('fresh'); }
+    if (g('try').value) tryShown = true;
+    stale(tryBox(), false); run();
+    if (!tryOnly) try { const n = saved(); n.done = true; localStorage.setItem(KEY, JSON.stringify(n)); } catch (e) { }
+  }
   function run() {
     labels(); if (g('who').value === '2' && !sal.length && !g('g1')) drawSals();
     const I = inputs(), L = lend(I), top = topPrice(I, L);
@@ -337,7 +369,8 @@
     const bp = tp || top, bx = bp ? at(bp, I, L) : null;
     try { const o = saved(); o.top = top || 0; o.bv = bx ? { p: bx.p, loan: bx.loan, costs: bx.costs, grant: bx.grant || 0, rate: I.rate, term: I.term, own: I.own, rooms: I.roomRent, rent: Math.round(rentNow), tried: !!tp } : null; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { }
     FH.touch();
-    g('tryout').innerHTML = tp ? table(at(tp, I, L), I) : '<p class="note2">Type a price to see the costs, deposit and repayments for it.</p>';
+    if (!shown) g('out').innerHTML = HOLD;
+    g('tryout').innerHTML = tp && tryShown ? table(at(tp, I, L), I) : '<p class="note2">Type a price and press <b>Show</b> to see the costs, deposit and repayments for it.</p>';
   }
 
 
@@ -347,7 +380,7 @@
         + (g('who').value === '2' ? `<label class="fl"><span>Second applicant's salary before tax (a year)</span><input id="g1" class="money" type="text" inputmode="numeric" autocomplete="off" value="${money(saved().g1)}"></label>` : '');
     g('sals').querySelectorAll('[data-s]').forEach(b => b.onchange = () => { sal[+b.dataset.s].on = b.checked; run(); });
   }
-  function save() { const o = {}; document.querySelectorAll('.calcbox input,.calcbox select').forEach(e => { if (e.id) o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } }
+  function save() { const p = saved(), o = { top: p.top, bv: p.bv, done: p.done }; document.querySelectorAll('.calcbox input,.calcbox select').forEach(e => { if (e.id) o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } }
   function saved() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
   function restore(skip) { const o = saved(); Object.keys(o).forEach(k => { const e = g(k); if (!e || skip[k]) return; e.type === 'checkbox' ? e.checked = o[k] : e.value = e.classList.contains('money') && o[k] !== '' ? money(o[k]) : o[k]; }); }
 
@@ -372,10 +405,16 @@
     const has = B && B.lines && B.lines.some(l => l.salary && +l.amount > 0);
     if (has) { restore({ oth: 1, liv: 1, loans: 1, help: 1 }); fromBudget(B); g('src').className = 'src'; g('src').innerHTML = `<i class="ph ph-check-circle"></i><p>Using ${B.name ? "<b>" + B.name.replace(/[<>&]/g, "") + "</b>" : "your budget"}. Change anything below to try it another way. <a href="/app/">Edit my budget</a></p>`; }
     else { restore({}); g('src').innerHTML = `<i class="ph ph-info"></i><div><p>${signed ? 'Your budget has no salary yet.' : 'Start with your budget: it sets your income and living costs here.'} You can also type figures in below.</p><a class="btn sm" href="/app/">${signed ? 'Add my salary' : 'Build or open my budget'}</a></div>`; }
-    drawSals(); run();
+    drawSals();
+    if (saved().done) { tryShown = !!g('try').value; work(); } else { labels(); g('out').innerHTML = HOLD; g('tryout').innerHTML = '<p class="note2">Type a price and press <b>Show</b> to see the costs, deposit and repayments for it.</p>'; const I = inputs(), top = topPrice(I, lend(I)); g('try').placeholder = top ? 'Your top price: ' + $m(top) : 'Type a price'; }
   }
-  document.addEventListener('input', e => { if (e.target.closest('.calcbox')) run(); });
-  document.addEventListener('change', e => { if (e.target.id === 'who' && !sal.length) drawSals(); if (e.target.closest('.calcbox')) run(); });
+  document.addEventListener('input', e => { if (e.target.closest('.calcbox')) keep(e.target.id === 'try'); });
+  document.addEventListener('change', e => { if (e.target.id === 'who' && !sal.length) drawSals(); if (e.target.closest('.calcbox') && e.target.id !== 'try') keep(false); });
+  // On phones the button floats above the bottom bar, so it can't sit inside a folded section.
+  if (matchMedia('(max-width:600px)').matches) document.body.appendChild(g('calcbar'));
+  g('calc').onclick = () => { work(); if (matchMedia('(max-width:600px)').matches || outBox().getBoundingClientRect().top < 0) outBox().scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  g('trygo').onclick = () => { if (!g('try').value) { g('try').focus(); return; } tryShown = true; work(true); };
+  g('try').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); g('trygo').click(); } });
   load();
 }
 </script>
