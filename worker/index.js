@@ -496,12 +496,12 @@ async function listingsIn(text) {
 // Read a listing page for its address, price guide (kept as written, e.g. "$650,000 - $700,000" or "Auction: guide $1.1m")
 // and next inspection. The sites may refuse automated reads; then we return what we have (nothing), and the person types it.
 async function readListing(url) {
-  let html = '';
+  let html = '', status = 0;
   try {
     const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', Accept: 'text/html', 'Accept-Language': 'en-AU,en;q=0.9' }, redirect: 'follow' });
-    if (r.ok) html = (await r.text()).slice(0, 3000000);
-  } catch (e) { }
-  if (!html) return { got: false };
+    status = r.status; if (r.ok) html = (await r.text()).slice(0, 3000000);
+  } catch (e) { status = -1; }
+  if (!html) return { got: false, status };
   const str = q => { try { return JSON.parse('"' + q + '"'); } catch (e) { return q; } };
   const og = (html.match(/<meta[^>]+property="og:title"[^>]+content="([^"]+)"/i) || html.match(/<title>([^<]+)<\/title>/i) || [])[1] || '';
   const addr = og.replace(/&amp;/g, '&').replace(/&#x27;|&#39;/g, "'").split(/\s+[-|–]\s+/)[0].trim().slice(0, 120);
@@ -510,7 +510,11 @@ async function readListing(url) {
     const v = str(m[2]).trim();
     if (/\$\s?\d|auction|contact agent|offers|price on application|expressions of interest|by negotiation/i.test(v) && !/^https?:/i.test(v)) { price = v; break; }
   }
-  const text = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const text = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#36;|&dollar;/g, '$').replace(/\s+/g, ' ');
+  // Fallback: the price as shown on the page, e.g. "Reserve Price: $950,000", "Auction guide $1.05m - $1.15m", "$650,000 - $700,000".
+  const $re = '\\$\\s?[\\d,.]+\\s*[km]?(?:\\s*(?:-|–|to)\\s*\\$\\s?[\\d,.]+\\s*[km]?)?';
+  if (!price) { const m = text.match(new RegExp('(?:reserve price|price guide|auction guide|offers (?:over|above|from)|buyers? (?:range|guide)|guide|price)\\s*:?\\s*' + $re, 'i')); if (m) price = m[0].trim(); }
+  if (!price) { const m = text.match(/\$\s?[\d,.]+\s*[km]?(?:\s*(?:-|–|to)\s*\$\s?[\d,.]+\s*[km]?)?(?:\s*(?:plus|\+))?/i); if (m) price = m[0].trim(); }
   const M = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
   const now = new Date(Date.now() + 11 * 3600000); let at = '';
   for (const m of text.matchAll(/(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[^\d]{0,40}?(\d{1,2})[:.](\d{2})\s*(am|pm)/gi)) {
@@ -518,7 +522,7 @@ async function readListing(url) {
     const h = +m[3] % 12 + (/pm/i.test(m[5]) ? 12 : 0), when = Date.UTC(y, mo - 1, +m[1], h, +m[4]);
     if (when > now.getTime()) { at = y + '-' + String(mo).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0') + 'T' + String(h).padStart(2, '0') + ':' + m[4]; break; }
   }
-  return { got: true, addr: /\d|,/.test(addr) && !/realestate\.com\.au|domain\.com\.au/i.test(addr) ? addr : '', price, at };
+  return { got: true, status, addr: /\d|,/.test(addr) && !/realestate\.com\.au|domain\.com\.au/i.test(addr) ? addr : '', price, at };
 }
 async function emailIn(message, env) {
   const from = normEmail(message.from), u = from && await getUser(env, from);

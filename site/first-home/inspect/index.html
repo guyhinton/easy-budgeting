@@ -208,6 +208,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     try {
       const r = await fetch('/app/api/listing?url=' + encodeURIComponent(h.url), { credentials: 'same-origin' }), j = r.ok ? await r.json() : {};
       if (j.price && !h.price) h.price = j.price;
+      h.nolook = !j.price && !h.price;
       if (j.addr && (!h.addr || h.addr === fromLink(h.url))) h.addr = j.addr;
       if (j.at && !h.at) { h.at = j.at; I.day = j.at.slice(0, 10); }
     } catch (e) { }
@@ -244,7 +245,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     g('homes').innerHTML = (list.length || hid) ? list.map(h => `<div class="home${h.status === 'no' ? ' dim' : ''}" data-id="${h.id}">
       <div class="hrow"><span class="ha">${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.addr || 'Listing')}</a>` : esc(h.addr)}${h.notes ? ' <i class="ph ph-note" title="Has notes"></i>' : ''}</span>
         <span class="stars" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" aria-label="${n} star${n > 1 ? 's' : ''}" class="${n <= h.stars ? 'on' : ''}">★</button>`).join('')}</span></div>
-      <div class="hrow2">${h.url ? src(h.url) : ''}${h.busy ? '<span class="hint">Reading the listing…</span>' : h.price ? `<span class="pr">${esc(h.price)}</span>` : ''}
+      <div class="hrow2">${h.url ? src(h.url) : ''}${h.busy ? '<span class="hint">Reading the listing…</span>' : h.price ? `<span class="pr">${esc(h.price)}</span>` : h.nolook ? '<span class="hint" style="margin:0">No price found: add it under Edit</span>' : ''}
         ${h.at ? `<span class="when">${dayName(h.at.slice(0, 10))}, ${tm(h.at)}</span>` : `<label class="settime"><span class="needt">Inspection</span><input type="datetime-local" step="300" data-f="at"></label>`}
         <select data-f="status" aria-label="Status">${Object.keys(STATUS).map(k => `<option value="${k}"${h.status === k ? ' selected' : ''}>${STATUS[k]}</option>`).join('')}</select>
         <button type="button" class="linkbtn" data-edit aria-expanded="${h.id === openId}">${h.id === openId ? 'Close' : 'Edit'}</button></div>
