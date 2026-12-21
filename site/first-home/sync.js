@@ -83,6 +83,9 @@ addEventListener('DOMContentLoaded', () => {
   const sheet = (title, inner) => { const d = document.createElement('div'); d.className = 'fhsheet'; d.hidden = true; d.innerHTML = `<div class="fhs"><div class="fhh"><b>${title}</b><button type="button" aria-label="Close"><i class="ph ph-x"></i></button></div><div class="fhb"></div></div>`; if (inner) d.querySelector('.fhb').innerHTML = inner; d.onclick = e => { if (e.target === d || e.target.closest('.fhh button')) d.hidden = true; }; document.body.appendChild(d); return d; };
   const panels = extras.map(el => { const p = sheet(el.dataset.more); el.querySelectorAll('details.dsk').forEach(d => d.open = true); p.querySelector('.fhb').appendChild(el); return p; });
   const main = sheet('More', extras.map((el, i) => `<button type="button" data-x="${i}"><i class="ph ${el.dataset.icon || 'ph-info'}"></i>${el.dataset.more}</button>`).join('') + more.map(s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`).join(''));
+  // Phones: the not-advice disclaimer sits at the bottom of the More sheet, not under each page.
+  const disc = phone && mainEl && [...mainEl.querySelectorAll(':scope>p.meta')].find(p => /isn't a lender/.test(p.textContent));
+  if (disc) { disc.classList.add('fhdisc'); main.querySelector('.fhb').appendChild(disc); }
   main.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { main.hidden = true; panels[+b.dataset.x].hidden = false; });
   document.body.appendChild(nav);
   nav.querySelector('button').onclick = () => { main.hidden = false; };
