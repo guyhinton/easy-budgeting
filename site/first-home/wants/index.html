@@ -60,7 +60,7 @@
 </header>
 <main class="article calc wide">
   <h1>Your first home: what you want</h1>
-  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li class="on"><span>2 What I want</span></li><li><a href="/first-home/alerts/">3 Set up alerts</a></li><li><a href="/first-home/inspect/">4 Inspect</a></li><li><a href="/first-home/buy/">5 Buy</a></li><li><a href="/first-home/rent/">6 Buy or rent?</a></li></ol>
+  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li class="on"><span>2 What I want</span></li><li><a href="/first-home/alerts/">3 Set up alerts</a></li><li><a href="/first-home/inspect/">4 Inspect</a></li><li><a href="/first-home/buy/">5 Buy</a></li><li><a href="/first-home/rent/">6 Buy vs rent</a></li></ol>
   <p class="meta">Pick where you'd like to live and what the home needs. You can change this any time.</p>
 
   <div class="cols">
@@ -113,7 +113,7 @@
   if (aff.top && (!P.max || P.maxAuto !== false)) { P.max = aff.top; P.maxAuto = true; }   // follows step 1 until typed over
   if (!P.beds) P.beds = String(Math.min(5, 1 + (+aff.rooms || 0)));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } FH.touch(); };
-  g('saved').innerHTML = synced ? 'Saved to your account, so it\'s the same on your phone and computer.' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
+  g('saved').innerHTML = synced ? 'Saved to your account, on every device.' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
 
   // ── Money box
   const mx = g('max'); mx.value = P.max ? money(P.max) : '';

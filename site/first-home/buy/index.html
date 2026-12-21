@@ -59,6 +59,8 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .bsteps{list-style:none;padding:0;margin:8px 0;counter-reset:s}
 .bsteps li{border-left:3px solid var(--line);padding:2px 0 6px 12px;margin:0 0 8px}
 .bsteps li.done{border-color:var(--inc)}.bsteps li.done b{text-decoration:line-through;color:var(--muted)}
+.bsteps .sr{display:flex;align-items:flex-start;gap:6px}.bsteps .sr .tick{flex:1}.why{display:none;border:0;background:none;min-width:40px;min-height:36px;color:var(--brand-d);font-size:18px}.bsteps li.open .why i{transform:rotate(180deg)}
+@media (max-width:600px){.why{display:block}.bsteps li:not(.open) p{display:none}.bsteps li{margin-bottom:4px}}
 .bsteps .tick{min-height:36px}.bsteps p{margin:0 0 4px 30px;font-size:14px;color:var(--muted)}
 .tips{padding-left:20px;font-size:15px}.tips li{margin:6px 0}
 </style>
@@ -71,8 +73,8 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 </header>
 <main class="article calc wide">
   <h1>Your first home: buy</h1>
-  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li><a href="/first-home/wants/">2 What I want</a></li><li><a href="/first-home/alerts/">3 Set up alerts</a></li><li><a href="/first-home/inspect/">4 Inspect</a></li><li class="on"><span>5 Buy</span></li><li><a href="/first-home/rent/">6 Buy or rent?</a></li></ol>
-  <p class="meta">Found one you love? Work through these steps in order, ticking them off as you go. The first three are worth doing now, before you find it.</p>
+  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li><a href="/first-home/wants/">2 What I want</a></li><li><a href="/first-home/alerts/">3 Set up alerts</a></li><li><a href="/first-home/inspect/">4 Inspect</a></li><li class="on"><span>5 Buy</span></li><li><a href="/first-home/rent/">6 Buy vs rent</a></li></ol>
+  <p class="meta">Tick off each step as you go. Do the first three before you find the one.</p>
 
   <div class="cols">
   <div class="calcbox">
@@ -83,7 +85,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     <ol class="bsteps" id="steps"></ol>
   </div>
 
-  <div class="calcbox">
+  <div class="calcbox" data-more="Auction and offer tips" data-icon="ph-gavel">
     <h3 style="margin-top:0">3. Buying at auction</h3>
       <ul>
         <li><b>Do the homework first.</b> At auction there's no cooling-off and no finance clause. Have the contract checked, a building report done and your loan approved before the day.</li>
@@ -110,7 +112,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   </div>
 
   <p class="note2" id="saved"></p>
-  <div class="navrow"><a class="btn ghost" href="/first-home/inspect/"><i class="ph ph-arrow-left"></i> Back to inspecting</a><a class="btn" href="/first-home/rent/">Next: buy or rent? <i class="ph ph-arrow-right"></i></a></div>
+  <div class="navrow"><a class="btn ghost" href="/first-home/inspect/"><i class="ph ph-arrow-left"></i> Back to inspecting</a><a class="btn" href="/first-home/rent/">Next: buy vs rent <i class="ph ph-arrow-right"></i></a></div>
   <p class="meta">General information only, not legal or financial advice. Rules differ by state and change over time, so check with your conveyancer and lender.</p>
 </main>
 <script src="/first-home/sync.js"></script>
@@ -125,7 +127,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   const ST = aff.state || P.st || 'VIC';
   const I = Object.assign({ homes: [], done: [] }, load(KEY));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(I)); } catch (e) { } FH.touch(); };
-  g('saved').innerHTML = synced ? '<i class="ph ph-cloud-check"></i> Saved to your account, so it\'s the same on your phone and computer.' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
+  g('saved').innerHTML = synced ? '<i class="ph ph-cloud-check"></i> Saved to your account, on every device.' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
 
   // The homes he's making an offer on or bidding for (marked "Offer / auction" in step 4).
   const offer = I.homes.filter(h => h.status === 'offer');
@@ -150,10 +152,13 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     ['settle', 'Final inspection and settlement', 'Usually 30 to 90 days after signing. Check everything still works, then your conveyancer settles. Grants are usually paid at settlement.'],
     ['move', 'Move in and update your budget', 'Swap rent for your loan repayments in <a href="/app/">your budget</a>, and add room rent if you\'re taking in housemates.']
   ];
+  const open = new Set();
   function drawSteps() {
     const n = STEPS.filter(s => I.done.includes(s[0])).length;
     g('steps-h').textContent = `For buying in ${ST}. ${n} of ${STEPS.length} done.`;
-    g('steps').innerHTML = STEPS.map(([id, h, p]) => `<li class="${I.done.includes(id) ? 'done' : ''}"><label class="tick"><input type="checkbox" data-step="${id}"${I.done.includes(id) ? ' checked' : ''}> <b>${h}</b></label><p>${p}</p></li>`).join('');
+    const nx = (STEPS.find(s => !I.done.includes(s[0])) || [])[0];
+    g('steps').innerHTML = STEPS.map(([id, h, p]) => `<li class="${I.done.includes(id) ? 'done' : ''}${id === nx || open.has(id) ? ' open' : ''}"><div class="sr"><label class="tick"><input type="checkbox" data-step="${id}"${I.done.includes(id) ? ' checked' : ''}> <b>${h}</b></label><button type="button" class="why" data-why="${id}" aria-label="More about this step"><i class="ph ph-caret-down"></i></button></div><p>${p}</p></li>`).join('');
+    g('steps').querySelectorAll('[data-why]').forEach(b => b.onclick = () => { const id = b.dataset.why; open.has(id) ? open.delete(id) : open.add(id); drawSteps(); });
     g('steps').querySelectorAll('[data-step]').forEach(c => c.onchange = () => { const id = c.dataset.step; I.done = c.checked ? I.done.concat(id) : I.done.filter(x => x !== id); save(); drawSteps(); });
   }
 
