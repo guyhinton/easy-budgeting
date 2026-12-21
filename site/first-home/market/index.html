@@ -39,6 +39,7 @@
 .for{background:var(--soft);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:600}
 .news{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.news li{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}.news a{font-weight:700;color:var(--ink);text-decoration:none}.news a:hover{text-decoration:underline}.news small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 .pcw[hidden]{display:none}
+#help{scroll-margin-top:140px}
 .chg{margin:6px 0 10px;padding-left:20px}.chg li{margin:0 0 8px}.chg .tag{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px;margin-right:6px;background:var(--soft);color:var(--brand-d)}.chg .tag.law{background:#E8F5EE;color:var(--inc)}.chg b.st{display:block;margin-top:4px}
 .srcs{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.srcs li{display:flex;gap:10px;align-items:flex-start}.srcs i{font-size:20px;color:var(--brand-d);margin-top:2px}.srcs a{font-weight:700}.srcs span{display:block;color:var(--muted);font-size:14px}
 .summary{background:var(--inc-soft);border-radius:14px;padding:14px 16px;margin:10px 0}
@@ -71,6 +72,10 @@
       <li><i class="ph ph-bank"></i><div><a href="https://www.nab.com.au/business/insights/economic-commentary" target="_blank" rel="noopener">NAB economic commentary</a><span>A housing market update each quarter, with price forecasts by city.</span></div></li>
       <li><i class="ph ph-percent"></i><div><a href="https://www.rba.gov.au/monetary-policy/int-rate-decisions/" target="_blank" rel="noopener">Reserve Bank interest rate decisions</a><span>Every rate change and what the Reserve Bank expects next. Rates drive both your borrowing and prices.</span></div></li>
     </ul>
+  </div>
+  <div class="calcbox" id="help">
+    <h3 style="margin-top:0" id="hlh">Help for first home buyers</h3>
+    <ul class="chg" id="hl"></ul>
   </div>
   <div class="calcbox">
     <h3 style="margin-top:0" id="chh">Changes coming for first home buyers</h3>
@@ -206,6 +211,7 @@
   const ALL = ['<b>Everywhere:</b> the federal 5% Deposit Scheme has no limit on places and higher price caps since 1 October 2025. No changes announced.'];
   const li = a => a.map(t => `<li>${t}</li>`).join('');
   const mine = CHG[st] ? st : 'VIC';
+  const H = FHR.help(mine); g('hlh').textContent = H.title; g('hl').innerHTML = li(H.items);
   g('chh').textContent = 'Changes coming in ' + CHG[mine][0];
   g('chg').innerHTML = li(CHG[mine][1].concat(ALL));
   g('chgo').innerHTML = Object.keys(CHG).filter(k => k !== mine).map(k => `<li><b class="st">${CHG[k][0].replace(/^the /, 'The ')}</b><ul class="chg">${li(CHG[k][1])}</ul></li>`).join('');

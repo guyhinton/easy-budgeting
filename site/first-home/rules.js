@@ -82,5 +82,13 @@ window.FHR = (() => {
   // What Budget saved about the purchase: state, first home buyer, new or established, other buying costs.
   function buyer(saved) { const v = x => +String(x == null ? '' : x).replace(/[^\d.]/g, '') || 0;
     return { st: saved.state || 'VIC', fhb: saved.fhb !== false, isNew: saved.kind === 'new', fees: saved.fees != null ? v(saved.fees) : 3000 }; }
-  return { GEN, RULES, regFees, FUTURE, at, costsAt, hasPromise, buyer };
+  // Help for first home buyers in a state today: duty, grants, the 5% Deposit Scheme and living in the home.
+  const $m = n => '$' + Math.round(n).toLocaleString('en-AU');
+  function help(st) {
+    const r = RULES[st] || RULES.VIC, caps = r.cap[0] === r.cap[1] ? `up to ${$m(r.cap[0])}` : `up to ${$m(r.cap[0])} in ${r.city} and regional centres (${$m(r.cap[1])} elsewhere)`;
+    return { title: 'Help for first home buyers in ' + r.name, items: r.notes.concat([
+      `<b>5% Deposit Scheme:</b> buy with a 5% deposit and no lenders mortgage insurance, ${caps}. No income limit.`,
+      'You must <b>live in the home</b>, usually for 6 to 12 months from moving in. Renting out spare rooms while you live there is usually fine, but check with your lender.']) };
+  }
+  return { GEN, RULES, regFees, FUTURE, at, costsAt, hasPromise, buyer, help };
 })();
