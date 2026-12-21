@@ -31,6 +31,12 @@
 .pillset span.no{background:var(--exp-soft);color:var(--exp)}
 .cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
 .cmp div{background:var(--bg);border-radius:14px;padding:12px 14px}.cmp span{font-size:14px;font-weight:700;color:var(--muted);display:block}.cmp b{font-size:24px;display:block}.cmp small{color:var(--muted);font-size:13px}
+.jobs{border-radius:14px;padding:12px 14px;margin:4px 0 12px;background:var(--inc-soft);font-size:15px}.jobs b{display:flex;gap:6px;align-items:center}.jobs i{font-size:20px;color:var(--inc)}
+.jobs.warn{background:#FFF1D6}.jobs.warn i{color:#B7791F}.jobs ul{margin:6px 0 0;padding-left:20px}.jobs li{margin:2px 0}
+.wide{max-width:1240px}
+@media (min-width:1000px){.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}.cols>.calcbox{margin-top:18px}
+  .side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding-right:2px}.side .calcbox:first-child{margin-top:18px}}
+.res:empty{display:none}
 .more summary{cursor:pointer;font-weight:700;color:var(--brand-d);min-height:44px;display:flex;align-items:center}
 @media (max-width:600px){.cmp{grid-template-columns:1fr 1fr}}
 </style>
@@ -40,13 +46,38 @@
   <a class="brand" href="/" aria-label="Easy Budgeting home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="8" y="9" width="24" height="22" rx="4" fill="#fff"/><rect x="11.5" y="21" width="4" height="7" rx="1.2" fill="#18845A"/><rect x="18" y="17" width="4" height="11" rx="1.2" fill="#18845A"/><rect x="24.5" y="13" width="4" height="15" rx="1.2" fill="#E0605A"/><path d="M8 13.5h24" stroke="#F6C9C4" stroke-width="1.6"/></svg>Easy Budgeting</a>
   <a class="btn sm" href="/app/">My budget</a>
 </header>
-<main class="article calc">
+<main class="article calc wide">
   <h1>Your first home: what can you afford?</h1>
   <ol class="stepper" aria-label="Steps"><li class="on"><span>1 What I can afford</span></li><li><a href="/first-home/wants/">2 What I want</a></li><li><span>3 Set up alerts</span></li><li><span>4 Inspect and buy</span></li></ol>
-  <p class="meta">Victoria. We start from your Easy Budgeting budget, then work out a price range the way a bank would.</p>
+  <p class="meta">We start from your Easy Budgeting budget, then work out a price range the way a bank would, using your state's stamp duty and first home buyer help.</p>
 
+  <div class="cols">
   <div class="calcbox">
     <div id="src" class="src off"><i class="ph ph-hourglass"></i><p>Looking for your budget…</p></div>
+
+    <h3>About you</h3>
+    <div class="row2">
+      <label class="fl"><span>State or territory</span><select id="state"><option value="NSW">New South Wales</option><option value="VIC" selected>Victoria</option><option value="QLD">Queensland</option><option value="WA">Western Australia</option><option value="SA">South Australia</option><option value="TAS">Tasmania</option><option value="ACT">Australian Capital Territory</option><option value="NT">Northern Territory</option></select></label>
+      <label class="fl"><span>Buying in</span><select id="area"><option value="metro">A capital city or regional centre</option><option value="reg">A smaller town</option></select></label>
+    </div>
+    <div class="row2">
+      <label class="fl"><span>Who's applying</span><select id="who"><option value="1">Just me</option><option value="2">Two of us, jointly</option></select></label>
+      <label class="fl"><span id="age1l">Your age</span><input id="age1" type="number" inputmode="numeric" min="18" max="85" value="25"></label>
+    </div>
+    <div class="row2">
+      <label class="fl"><span id="job1l">Your work</span><select id="emp1"><option value="perm">Permanent (full or part time)</option><option value="casual">Casual</option><option value="contract">Contract</option><option value="self">Self-employed</option></select></label>
+      <label class="fl"><span>Time in this job</span><select id="ten1"><option value="u3">Under 3 months</option><option value="3">3 to 6 months</option><option value="6">6 to 12 months</option><option value="12">1 to 2 years</option><option value="24" selected>Over 2 years</option></select></label>
+    </div>
+    <div id="p2" hidden>
+      <div class="row2">
+        <label class="fl"><span>Second applicant's age</span><input id="age2" type="number" inputmode="numeric" min="18" max="85" value="25"></label>
+        <span></span>
+      </div>
+      <div class="row2">
+        <label class="fl"><span>Second applicant's work</span><select id="emp2"><option value="perm">Permanent (full or part time)</option><option value="casual">Casual</option><option value="contract">Contract</option><option value="self">Self-employed</option></select></label>
+        <label class="fl"><span>Time in this job</span><select id="ten2"><option value="u3">Under 3 months</option><option value="3">3 to 6 months</option><option value="6">6 to 12 months</option><option value="12">1 to 2 years</option><option value="24" selected>Over 2 years</option></select></label>
+      </div>
+    </div>
 
     <h3>Income from your budget</h3>
     <div id="sals" class="sals"></div>
@@ -59,7 +90,7 @@
       <label class="fl"><span>Loan repayments, e.g. car (a month)</span><input id="loans" class="money" type="text" inputmode="numeric" autocomplete="off" value="$0"></label>
       <label class="fl"><span>Credit card limits (total)</span><input id="cards" class="money" type="text" inputmode="numeric" autocomplete="off" value="$0"></label>
     </div>
-    <label class="tick"><input id="help" type="checkbox"> I have a HELP (student) debt</label>
+    <label class="tick"><input id="help" type="checkbox"> <span id="helpl">A HELP (student) debt</span></label>
 
     <h3>Your savings and the home</h3>
     <div class="row2">
@@ -67,10 +98,10 @@
       <label class="fl"><span>Buying</span><select id="kind"><option value="est">An established home</option><option value="new">A brand new home</option></select></label>
     </div>
     <div class="row2">
-      <label class="fl"><span>Spare rooms to rent out</span><select id="rooms"><option value="$0">None</option><option value="1">1 room</option><option value="2">2 rooms</option><option value="3">3 rooms</option></select></label>
+      <label class="fl"><span>Spare rooms to rent out</span><select id="rooms"><option value="0">None</option><option value="1">1 room</option><option value="2">2 rooms</option><option value="3">3 rooms</option></select></label>
       <label class="fl"><span>Rent per room (a week)</span><input id="rr" class="money" type="text" inputmode="numeric" autocomplete="off" value="$250"></label>
     </div>
-    <label class="tick"><input id="fhb" type="checkbox" checked> I've never owned a home in Australia</label>
+    <label class="tick"><input id="fhb" type="checkbox" checked> <span id="fhbl">I've never owned a home in Australia</span></label>
 
     <details class="more"><summary>Loan settings</summary>
       <div class="row3">
@@ -85,27 +116,22 @@
       <p class="note2">Banks test whether you could still pay if rates rose by the buffer (3% is the APRA guide). They count about 80% of rent from rooms and use the higher of your living costs or a benchmark.</p>
     </details>
 
-    <div id="out"></div>
   </div>
+  <aside class="side">
+  <div class="calcbox res"><div id="out"></div></div>
 
   <div class="calcbox">
     <h3 style="margin-top:0">Try a price</h3>
     <label class="fl"><span>Purchase price</span><input id="try" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="Your top price"></label>
     <div id="tryout"></div>
   </div>
+  </aside>
+  </div>
 
   <p class="note2" id="syncnote"></p>
   <div style="display:flex;justify-content:flex-end;margin:18px 0"><a class="btn" href="/first-home/wants/">Next: what I want <i class="ph ph-arrow-right"></i></a></div>
-  <div class="article box">
-    <b>Help for first home buyers in Victoria</b>
-    <ul>
-      <li><b>No stamp duty</b> up to $600,000, and less duty up to $750,000.</li>
-      <li><b>First Home Owner Grant:</b> $10,000 for a brand new home up to $750,000. Not for established homes.</li>
-      <li><b>5% Deposit Scheme:</b> buy with a 5% deposit and no lenders mortgage insurance, up to $950,000 in Melbourne ($650,000 in regional Victoria). No income limit.</li>
-      <li>For all three you must <b>live in the home</b>, usually for at least 12 months from moving in. Renting out spare rooms while you live there is usually fine, but check with your lender.</li>
-    </ul>
-  </div>
-  <p class="meta">General information only, not financial or credit advice. It's an estimate: each lender works it out differently. Rent from rooms is taxable income. Rules checked December 2026; changes promised at the Victorian election are not law yet.</p>
+  <div class="article box" id="helpbox"></div>
+  <p class="meta">General information only, not financial or credit advice. It's an estimate: each lender works it out differently. Rent from rooms is taxable income. Rules checked December 2026 with each state's revenue office. Grants and duty rules change often, so check yours before you sign.</p>
 </main>
 <script src="/calc.js"></script>
 <script src="/first-home/sync.js"></script>
@@ -128,49 +154,100 @@
   // Work back from take-home pay to the salary before tax.
   const grossOf = th => { let lo = 0, hi = 2e6; for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; EB_takeHome(mid, FY, false) < th ? lo = mid : hi = mid; } return lo; };
 
-  // Victorian land transfer duty: general rates, with the first home buyer exemption (to $600k) and sliding concession (to $750k).
-  function duty(p, fhb) {
-    let d = p <= 25000 ? p * .014 : p <= 130000 ? 350 + (p - 25000) * .024 : p <= 960000 ? 2870 + (p - 130000) * .06 : p <= 2e6 ? p * .055 : 110000 + (p - 2e6) * .065;
-    if (fhb) { if (p <= 600000) d = 0; else if (p < 750000) d = d * (p - 600000) / 150000; }
-    return d;
-  }
+  // ── Stamp duty and first home buyer help, by state (checked with each revenue office, December 2026).
+  // Each scale is [from, base, rate]: duty = base + rate × (value − from), for the highest "from" at or below the value.
+  const scale = rows => v => { let r = rows[0]; for (const x of rows) if (v > x[0]) r = x; return r[1] + r[2] * (v - r[0]); };
+  const per100 = (v, from) => Math.ceil(Math.max(0, v - from) / 100);
+  const GEN = {
+    NSW: scale([[0, 0, .0125], [18000, 225, .015], [38000, 525, .0175], [103000, 1662, .035], [387000, 11602, .045], [1290000, 52237, .055]]),
+    VIC: v => v <= 25000 ? v * .014 : v <= 130000 ? 350 + (v - 25000) * .024 : v <= 960000 ? 2870 + (v - 130000) * .06 : v <= 2e6 ? v * .055 : 110000 + (v - 2e6) * .065,
+    QLD: scale([[0, 0, 0], [5000, 0, .015], [75000, 1050, .035], [540000, 17325, .045], [1000000, 38025, .0575]]),
+    WA: scale([[0, 0, .019], [120000, 2280, .0285], [150000, 3135, .038], [360000, 11115, .0475], [725000, 28453, .0515]]),
+    SA: scale([[0, 0, .01], [12000, 120, .02], [30000, 480, .03], [50000, 1080, .035], [100000, 2830, .04], [200000, 6830, .0425], [250000, 8955, .0475], [300000, 11330, .05], [500000, 21330, .055]]),
+    TAS: v => v <= 3000 ? 50 : scale([[3000, 50, .0175], [25000, 435, .0225], [75000, 1560, .035], [200000, 5935, .04], [375000, 12935, .0425], [725000, 27810, .045]])(v),
+    ACT: v => v > 1455000 ? v * .0454 : scale([[0, 0, .0028], [260000, 728, .022], [300000, 1608, .034], [500000, 8408, .0432], [750000, 19208, .059], [1000000, 33958, .064]])(v),
+    NT: v => { const k = v / 1000; return v <= 525000 ? .06571441 * k * k + 15 * k : v <= 3e6 ? v * .0495 : v <= 5e6 ? v * .0575 : v * .0595; },
+  };
+  // Queensland home concession: 1% on the first $350,000, general rates above that.
+  const qldHome = v => v <= 350000 ? v * .01 : 3500 + GEN.QLD(v) - GEN.QLD(350000);
+  const RULES = {
+    NSW: { name: 'New South Wales', city: 'Sydney', cap: [1500000, 800000],
+      duty: (v, f, n) => !f ? GEN.NSW(v) : v <= 800000 ? 0 : v < 1e6 ? Math.max(0, GEN.NSW(v) - (1e6 - v) / 2e5 * GEN.NSW(800000)) : GEN.NSW(v),
+      grant: (v, n) => n && v <= 600000 ? 10000 : 0,
+      notes: ['<b>No stamp duty</b> up to $800,000, and less duty up to $1 million, for new and established homes.', '<b>First Home Owner Grant:</b> $10,000 for a brand new home up to $600,000 ($750,000 for house and land). Not for established homes.'] },
+    VIC: { name: 'Victoria', city: 'Melbourne', cap: [950000, 650000],
+      duty: (v, f) => !f ? GEN.VIC(v) : v <= 600000 ? 0 : v < 750000 ? GEN.VIC(v) * (v - 600000) / 150000 : GEN.VIC(v),
+      grant: (v, n) => n && v <= 750000 ? 10000 : 0,
+      notes: ['<b>No stamp duty</b> up to $600,000, and less duty up to $750,000, for new and established homes.', '<b>First Home Owner Grant:</b> $10,000 for a brand new home up to $750,000. Not for established homes.'] },
+    QLD: { name: 'Queensland', city: 'Brisbane', cap: [1000000, 700000],
+      duty: (v, f, n) => { if (f && n) return 0; const h = qldHome(v); if (!f || v >= 800000) return h; const ded = v < 710000 ? 17350 : 17350 - 1735 * Math.floor((v - 700000) / 10000); return Math.max(0, h - ded); },
+      grant: (v, n) => n && v < 750000 ? 30000 : 0,
+      notes: ['<b>No stamp duty on a brand new home</b>, at any price.', '<b>Established homes:</b> no stamp duty up to $700,000, and less duty up to $800,000.', '<b>First Home Owner Grant:</b> $30,000 for a brand new home under $750,000.'] },
+    WA: { name: 'Western Australia', city: 'Perth', cap: [850000, 600000],
+      duty: (v, f) => !f || v > 800000 ? GEN.WA(v) : v <= 600000 ? 0 : per100(v, 600000) * 16.15,
+      grant: (v, n) => n && v <= 750000 ? 10000 : 0,
+      notes: ['<b>No stamp duty</b> up to $600,000, and less duty up to $800,000.', '<b>First Home Owner Grant:</b> $10,000 for a brand new home (price limits apply). Not for established homes.'] },
+    SA: { name: 'South Australia', city: 'Adelaide', cap: [900000, 500000],
+      duty: (v, f, n) => f && n ? 0 : GEN.SA(v),
+      grant: (v, n) => n ? 15000 : 0,
+      notes: ['<b>No stamp duty on a brand new home</b>, at any price. No first home discount for established homes.', '<b>First Home Owner Grant:</b> $15,000 for a brand new home, no price limit.'] },
+    TAS: { name: 'Tasmania', city: 'Hobart', cap: [700000, 550000],
+      duty: v => GEN.TAS(v),
+      grant: (v, n) => n ? 20000 : 0,
+      notes: ['<b>Stamp duty:</b> the first home exemption ended on 30 June 2026, so full duty applies.', '<b>First Home Owner Grant:</b> $20,000 for a brand new home in 2026-27.'] },
+    ACT: { name: 'the ACT', city: 'Canberra', cap: [1000000, 1000000],
+      duty: (v, f) => f ? 0 : GEN.ACT(v),
+      grant: () => 0,
+      notes: ['<b>No stamp duty</b> for first home buyers, at any price and with no income test, from 1 July 2026.', 'There is no First Home Owner Grant in the ACT.'] },
+    NT: { name: 'the Northern Territory', city: 'Darwin', cap: [750000, 600000],
+      duty: v => GEN.NT(v),
+      grant: (v, n) => n ? 50000 : 0,
+      notes: ['<b>Stamp duty:</b> no first home discount, so full duty applies.', '<b>HomeGrown Territory Grant:</b> $50,000 for a brand new home, no price limit, for contracts signed by 30 September 2027.'] },
+  };
+  const R = () => RULES[g('state').value] || RULES.VIC;
   const regFees = p => Math.min(3800, 120 + p / 1000 * 2.46) + 140;   // transfer and mortgage registration (estimate)
   // Lenders' living cost benchmark for a single person with no children: a rough estimate that rises with income.
-  const hem = gross => { const t = [[0, 1450], [40000, 1450], [60000, 1600], [80000, 1750], [100000, 1900], [130000, 2100], [160000, 2300], [200000, 2500]];
+  const hem1 = gross => { const t = [[0, 1450], [40000, 1450], [60000, 1600], [80000, 1750], [100000, 1900], [130000, 2100], [160000, 2300], [200000, 2500]];
     for (let i = 1; i < t.length; i++) if (gross <= t[i][0]) return t[i - 1][1] + (t[i][1] - t[i - 1][1]) * (gross - t[i - 1][0]) / (t[i][0] - t[i - 1][0]); return 2500; };
+  const hem = (gross, two) => hem1(two ? gross / 2 : gross) * (two ? 1.45 : 1);   // couples: about 45% more than one person
   const pmt = (L, annual, yrs) => { const r = annual / 1200, n = yrs * 12; return r ? L * r / (1 - Math.pow(1 + r, -n)) : L / n; };
   const pv = (pay, annual, yrs) => { const r = annual / 1200, n = yrs * 12; return pay <= 0 ? 0 : r ? pay * (1 - Math.pow(1 + r, -n)) / r : pay * n; };
 
   function inputs() {
-    const g0 = g('g0'), gross = sal.length ? sal.filter(s => s.on).reduce((a, s) => a + s.gross, 0) : g0 ? Math.max(0, +g0.value || 0) : 0;
-    const help = g('help').checked, take = EB_takeHome(gross, FY, help);
+    const two = g('who').value === '2', help = g('help').checked;
+    // One person's jobs are taxed together; two applicants are taxed separately.
+    const pays = sal.length ? sal.filter(s => s.on).map(s => s.gross) : [num('g0')].concat(two ? [num('g1')] : []);
+    const gross = pays.reduce((a, b) => a + b, 0), take = two ? pays.reduce((a, b) => a + EB_takeHome(b, FY, help), 0) : EB_takeHome(gross, FY, help);
+    const ages = [num('age1') || 25].concat(two ? [num('age2') || 25] : []), oldest = Math.max(...ages), want = Math.min(30, Math.max(5, num('term') || 30));
+    const maxTerm = Math.max(5, Math.min(30, 70 - oldest)), term = Math.min(want, maxTerm);
+    const jobs = [[g('emp1').value, g('ten1').value]].concat(two ? [[g('emp2').value, g('ten2').value]] : []);
     const roomRent = +g('rooms').value * num('rr') * 52;
     return { gross, take, help, oth: num('oth'), liv: num('liv'), loans: num('loans'), cards: num('cards'), cash: num('cash'), isNew: g('kind').value === 'new', roomRent,
-      fhb: g('fhb').checked, rate: num('rate'), buf: num('buf'), term: Math.min(30, Math.max(5, num('term') || 30)), own: num('own'), fees: num('fees') };
+      fhb: g('fhb').checked, rate: num('rate'), buf: num('buf'), term, want, oldest, two, jobs, own: num('own'), fees: num('fees'), st: g('state').value, metro: g('area').value === 'metro' };
   }
   // What the bank might lend: monthly surplus at the tested rate, capped at 6 times gross income.
   function lend(I) {
-    const income = (I.take + I.oth + I.roomRent * .8) / 12, living = Math.max(I.liv, hem(I.gross)), commit = I.loans + I.cards * .038 + I.own;
+    const income = (I.take + I.oth + I.roomRent * .8) / 12, living = Math.max(I.liv, hem(I.gross, I.two)), commit = I.loans + I.cards * .038 + I.own;
     const surplus = income - living - commit, bySurplus = pv(surplus, I.rate + I.buf, I.term), byDti = 6 * (I.gross + I.oth + I.roomRent * .8);
     return { income, living, usedHem: living > I.liv, commit, surplus, bySurplus, byDti, max: Math.min(bySurplus, byDti) };
   }
   // Everything about buying at one price.
   function at(p, I, L) {
-    const metroCap = 950000, scheme = I.fhb && p <= metroCap, grant = I.fhb && I.isNew && p <= 750000 ? 10000 : 0;
-    const d = duty(p, I.fhb), costs = d + regFees(p) + I.fees, deposit = I.cash + grant - costs, loan = p - deposit;
+    const r = R(), cap = r.cap[I.metro ? 0 : 1], scheme = I.fhb && p <= cap, grant = I.fhb ? r.grant(p, I.isNew) : 0;
+    const d = r.duty(p, I.fhb, I.isNew), costs = d + regFees(p) + I.fees, deposit = I.cash + grant - costs, loan = p - deposit;
     const need = (scheme ? .05 : .20) * p, ok = deposit >= need && loan <= L.max + 1;
-    return { p, scheme, grant, d, dutyFull: duty(p, false), costs, deposit, loan: Math.max(0, loan), need, ok, depOk: deposit >= need, loanOk: loan <= L.max + 1 };
+    return { p, scheme, grant, d, dutyFull: r.duty(p, false, I.isNew), cap, costs, deposit, loan: Math.max(0, loan), need, ok, depOk: deposit >= need, loanOk: loan <= L.max + 1 };
   }
   function topPrice(I, L) { let lo = 0, hi = 3e6; if (!at(10000, I, L).ok) return null; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; at(m, I, L).ok ? lo = m : hi = m; } return Math.floor(lo / 5000) * 5000; }
 
   function table(x, I) {
     const rep = pmt(x.loan, I.rate, I.term), wk = rep * 12 / 52, net = wk + I.own * 12 / 52 - I.roomRent / 52;
-    return `<div class="pillset">${x.scheme ? '<span>5% Deposit Scheme: no LMI</span>' : I.fhb ? '<span class="no">Over the $950k scheme cap: 20% deposit needed</span>' : ''}${I.fhb && x.d === 0 ? '<span>No stamp duty</span>' : I.fhb && x.d < x.dutyFull ? '<span>Stamp duty discount</span>' : ''}${x.grant ? '<span>$10,000 grant</span>' : ''}</div>
+    return `<div class="pillset">${x.scheme ? '<span>5% Deposit Scheme: no LMI</span>' : I.fhb ? `<span class="no">Over the ${$k(x.cap)} scheme limit: 20% deposit needed</span>` : ''}${I.fhb && x.d === 0 ? '<span>No stamp duty</span>' : I.fhb && x.d < x.dutyFull ? '<span>Stamp duty discount</span>' : ''}${x.grant ? `<span>${$m(x.grant)} grant</span>` : ''}</div>
       <div class="scroll"><table class="rt"><tbody>
       <tr><th>Price</th><td>${$m(x.p)}</td></tr>
       <tr><th>Stamp duty${x.dutyFull > x.d ? ` <small class="g">(saves ${$m(x.dutyFull - x.d)})</small>` : ''}</th><td>${$m(x.d)}</td></tr>
       <tr><th>Registration and other buying costs</th><td>${$m(x.costs - x.d)}</td></tr>
-      ${x.grant ? `<tr><th>First Home Owner Grant</th><td class="g">+${$m(x.grant)}</td></tr>` : ''}
+      ${x.grant ? `<tr><th>${I.st === 'NT' ? 'HomeGrown Territory Grant' : 'First Home Owner Grant'}</th><td class="g">+${$m(x.grant)}</td></tr>` : ''}
       <tr><th>Your deposit after costs</th><td>${$m(x.deposit)} <small>(${x.p ? (x.deposit / x.p * 100).toFixed(1) : 0}%)</small></td></tr>
       <tr class="sub"><th>Home loan</th><td>${$m(x.loan)}</td></tr>
       <tr><th>Repayments at ${I.rate}%</th><td>${$m(rep)} a month</td></tr>
@@ -180,7 +257,34 @@
       ${!x.depOk ? `<p class="verdict">Your deposit after costs is short by ${$m(x.need - x.deposit)} at this price.</p>` : ''}${!x.loanOk ? `<p class="verdict">That loan is ${$m(x.loan - lend(I).max)} more than a bank is likely to lend.</p>` : ''}`;
   }
 
+  // What lenders usually want to see about each applicant's job.
+  function jobNotes(I) {
+    const who = i => I.two ? (i ? 'The second applicant' : 'The first applicant') : 'You', out = [];
+    I.jobs.forEach(([emp, ten], i) => {
+      const t = ten === 'u3' ? 0 : +ten;
+      if (emp === 'self' && t < 24) out.push(`${who(i)}: self-employed people usually need 2 years of tax returns.`);
+      else if (emp === 'casual' && t < 6) out.push(`${who(i)}: casual workers usually need 6 to 12 months in the job.`);
+      else if (emp === 'contract' && t < 12) out.push(`${who(i)}: contractors usually need 12 months of history or a contract that runs well past settlement.`);
+      else if (emp === 'perm' && t < 3) out.push(`${who(i)}: most lenders want you past probation, usually 3 to 6 months in.`);
+      else if (emp === 'perm' && t < 6) out.push(`${who(i)}: some lenders will go ahead now; more will after 6 months in the job.`);
+    });
+    if (I.term < I.want) out.push(`Loan term shortened to ${I.term} years: lenders like a loan to finish by about age 70, and ${I.two ? 'the older applicant is' : 'you are'} ${I.oldest}.`);
+    else if (I.oldest + I.term > 67) out.push(`This loan would run past ${I.two ? 'the older applicant\'s' : 'your'} retirement age, so lenders will ask how you'll pay it off.`);
+    return out.length ? `<div class="jobs warn"><b><i class="ph ph-warning-circle"></i> Before you apply</b><ul>${out.map(x => `<li>${x}</li>`).join('')}</ul></div>`
+      : `<div class="jobs"><b><i class="ph ph-check-circle"></i> Work history looks fine for most lenders.</b></div>`;
+  }
+  function labels() {
+    const two = g('who').value === '2', r = R();
+    g('p2').hidden = !two; g('age1l').textContent = two ? 'First applicant\'s age' : 'Your age'; g('job1l').textContent = two ? 'First applicant\'s work' : 'Your work';
+    g('fhbl').textContent = two ? 'Neither of us has owned a home in Australia' : 'I\'ve never owned a home in Australia';
+    const area = g('area'); area.options[0].text = `${r.city} or a regional city`;
+    const caps = r.cap[0] === r.cap[1] ? `up to ${$m(r.cap[0])}` : `up to ${$m(r.cap[0])} in ${r.city} and regional centres (${$m(r.cap[1])} elsewhere)`;
+    g('helpbox').innerHTML = `<b>Help for first home buyers in ${r.name}</b><ul>${r.notes.map(n => `<li>${n}</li>`).join('')}
+      <li><b>5% Deposit Scheme:</b> buy with a 5% deposit and no lenders mortgage insurance, ${caps}. No income limit.</li>
+      <li>You must <b>live in the home</b>, usually for 6 to 12 months from moving in. Renting out spare rooms while you live there is usually fine, but check with your lender.</li></ul>`;
+  }
   function run() {
+    labels(); if (g('who').value === '2' && !sal.length && !g('g1')) drawSals();
     const I = inputs(), L = lend(I), top = topPrice(I, L);
     save();
     if (!I.gross && !I.oth) { g('out').innerHTML = '<div class="big warn"><span>Your top price</span><b>Add your income</b><small>Tick a salary above, or sign in to bring your budget.</small></div>'; g('tryout').innerHTML = ''; return; }
@@ -188,7 +292,7 @@
     g('out').innerHTML = top === null ? `<div class="big warn"><span>Your top price</span><b>Not yet</b><small>${L.max < 10000 ? 'Your budget has no room for loan repayments at the tested rate.' : 'Your savings don\'t cover the deposit and costs yet.'}</small></div>`
       : `<div class="big"><span>You could look at homes up to about</span><b>${$k(top)}</b><small>A bank might lend about ${$m(L.max)}. ${lim}</small></div>
       <p class="limits">Counted: ${$m(L.income)} a month after tax${I.roomRent ? ' (incl. 80% of room rent)' : ''}, living costs ${$m(L.living)}${L.usedHem ? ' (the bank\'s benchmark, higher than your budget)' : ''}, other commitments ${$m(L.commit)}.</p>
-      <h3>At ${$k(top)}</h3>${table(at(top, I, L), I)}`;
+      ${jobNotes(I)}<h3>At ${$k(top)}</h3>${table(at(top, I, L), I)}`;
     const tp = num('try'); g('try').placeholder = top ? 'Your top price: ' + $m(top) : 'Type a price';
     try { const o = saved(); o.top = top || 0; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { }
     FH.touch();
@@ -196,8 +300,9 @@
   }
 
   function drawSals() {
-    g('sals').innerHTML = sal.length ? sal.map((s, i) => `<label class="tick"><input type="checkbox" data-s="${i}"${s.on ? ' checked' : ''}> ${s.name}: ${$m(s.gross)} a year before tax</label>`).join('') + '<p class="note2">Untick any income that isn’t from the people buying.</p>'
-      : `<label class="fl"><span>Salary before tax, all jobs (a year)</span><input id="g0" class="money" type="text" inputmode="numeric" autocomplete="off" value="${money(saved().g0)}"></label>`;
+    g('sals').innerHTML = sal.length ? sal.map((s, i) => `<label class="tick"><input type="checkbox" data-s="${i}"${s.on ? ' checked' : ''}> ${s.name}: ${$m(s.gross)} a year before tax</label>`).join('') + '<p class="note2">Untick any income that isn’t from the people applying.</p>'
+      : `<label class="fl"><span>${g('who').value === '2' ? 'First applicant\'s salary' : 'Salary'} before tax, all jobs (a year)</span><input id="g0" class="money" type="text" inputmode="numeric" autocomplete="off" value="${money(saved().g0)}"></label>`
+        + (g('who').value === '2' ? `<label class="fl"><span>Second applicant's salary before tax (a year)</span><input id="g1" class="money" type="text" inputmode="numeric" autocomplete="off" value="${money(saved().g1)}"></label>` : '');
     g('sals').querySelectorAll('[data-s]').forEach(b => b.onchange = () => { sal[+b.dataset.s].on = b.checked; run(); });
   }
   function save() { const o = {}; document.querySelectorAll('.calcbox input,.calcbox select').forEach(e => { if (e.id) o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } }
@@ -228,7 +333,7 @@
     drawSals(); run();
   }
   document.addEventListener('input', e => { if (e.target.closest('.calcbox')) run(); });
-  document.addEventListener('change', e => { if (e.target.closest('.calcbox')) run(); });
+  document.addEventListener('change', e => { if (e.target.id === 'who' && !sal.length) drawSals(); if (e.target.closest('.calcbox')) run(); });
   load();
 }
 </script>
