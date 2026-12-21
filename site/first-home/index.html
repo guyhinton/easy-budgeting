@@ -29,6 +29,9 @@
 .pillset{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
 .pillset span{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--inc-soft);color:var(--inc)}
 .pillset span.no{background:var(--exp-soft);color:var(--exp)}
+.bvd summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}.bvd summary::-webkit-details-marker{display:none}.bvd summary h3{margin:0}.bvd summary::after{content:"\203A";font-size:26px;color:var(--brand-d);transition:transform .2s}.bvd[open] summary::after{transform:rotate(90deg)}
+.bvt th,.bvt td{text-align:right}.bvt tbody th{text-align:left}.rt td.bad{color:#C0392B;font-weight:700}.rt td.g{font-weight:700}
+.bvd .verdict{background:#FDECEA;color:#9B2C22;border-radius:12px;padding:10px 12px;margin:10px 0 6px}.bvd .verdict.ok{background:var(--inc-soft);color:var(--inc)}
 .cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}
 .rt tr.part th{padding-left:22px;font-weight:600;color:var(--muted)}.rt tr.part td{color:var(--muted)}
 .cmp div{background:var(--bg);border-radius:14px;padding:12px 14px}.cmp span{font-size:14px;font-weight:700;color:var(--muted);display:block}.cmp b{font-size:24px;display:block}.cmp small{color:var(--muted);font-size:13px}
@@ -134,6 +137,19 @@
     <h3 style="margin-top:0">Try a price</h3>
     <label class="fl"><span>Purchase price</span><input id="try" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="Your top price"></label>
     <div id="tryout"></div>
+  </div>
+
+  <div class="calcbox">
+    <details class="bvd" id="bvd"><summary><h3>Buying vs renting, over 3 years</h3></summary>
+      <p class="note2" id="bvfor"></p>
+      <div class="row3">
+        <label class="fl"><span>Prices grow, % a year</span><input id="bvg" type="number" step="0.5" value="3"></label>
+        <label class="fl"><span>Rent rises, % a year</span><input id="bvr" type="number" step="0.5" value="3"></label>
+        <label class="fl"><span>Savings earn, % a year</span><input id="bvs" type="number" step="0.5" value="4"></label>
+      </div>
+      <label class="fl"><span>Rent you'd keep paying (a week)</span><input id="bvrent" class="money" type="text" inputmode="numeric" autocomplete="off"></label>
+      <div id="bv"></div>
+    </details>
   </div>
   </aside>
   </div>
@@ -316,6 +332,30 @@
     try { const o = saved(); o.top = top || 0; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { }
     FH.touch();
     g('tryout').innerHTML = tp ? table(at(tp, I, L), I) : '<p class="note2">Type a price to see the costs, deposit and repayments for it.</p>';
+    const bp = tp || top; if (bp) drawBv(at(bp, I, L), I, !!tp); else g('bv').innerHTML = '';
+  }
+
+  // Buying vs renting: same savings and income either way. The buyer puts savings into the deposit and costs; the renter keeps
+  // them invested. Each month, whoever pays less invests the difference. Buyer's wealth = home value - loan left + their savings.
+  function drawBv(x, I, isTry) {
+    const g1 = (+g('bvg').value || 0) / 100, gr = (+g('bvr').value || 0) / 100, gs = (+g('bvs').value || 0) / 100;
+    if (!g('bvrent').value && rentNow) g('bvrent').value = money(Math.round(rentNow));
+    const rentW = num('bvrent'), rep = pmt(x.loan, I.rate, I.term);
+    g('bvfor').textContent = `For ${isTry ? 'the price you\'re trying' : 'your top price'}, ${$m(x.p)}, with the loan and costs above.`;
+    if (!rentW) { g('bv').innerHTML = '<p class="note2">Add the rent you pay now to compare.</p>'; return; }
+    let bal = x.loan, buyPot = 0, rentPot = I.cash; const rows = [];
+    for (let m = 1; m <= 36; m++) {
+      const y = Math.floor((m - 1) / 12), up = Math.pow(1 + gr, y);
+      const own = rep + I.own - I.roomRent / 12 * up, rent = rentW * 52 / 12 * up;
+      bal -= rep - bal * I.rate / 1200;
+      buyPot *= 1 + gs / 12; rentPot *= 1 + gs / 12;
+      if (own > rent) rentPot += own - rent; else buyPot += rent - own;
+      if (m % 12 === 0) { const val = x.p * Math.pow(1 + g1, m / 12); rows.push({ n: m / 12, buy: val - Math.max(0, bal) + buyPot, rent: rentPot, sell: val * .025 }); }
+    }
+    const d = r => r.buy - r.rent, last = rows[2];
+    g('bv').innerHTML = `<div class="scroll"><table class="rt bvt"><thead><tr><th></th><th>Buying</th><th>Renting</th><th>Difference</th></tr></thead><tbody>${rows.map(r => `<tr><th>After ${r.n} year${r.n > 1 ? 's' : ''}</th><td>${$m(r.buy)}</td><td>${$m(r.rent)}</td><td class="${d(r) >= 0 ? 'g' : 'bad'}">${d(r) >= 0 ? '+' : '−'}${$m(Math.abs(d(r)))}</td></tr>`).join('')}</tbody></table></div>
+      <p class="verdict${d(last) >= 0 ? ' ok' : ''}">After 3 years, buying leaves you about <b>${$m(Math.abs(d(last)))} ${d(last) >= 0 ? 'better' : 'worse'} off</b> than renting${d(last) >= 0 && d(last) < last.sell ? `, but selling would cost about ${$m(last.sell)} in agent fees and costs, so it pays most if you stay longer` : ''}.</p>
+      <p class="note2">Buying: what the home is worth, less the loan left, plus anything saved. Renting: your ${$m(I.cash)} savings kept invested. Each month, whoever pays less invests the difference. Stamp duty and buying costs count against buying from day one. ${I.roomRent ? 'Room rent rises with rents. ' : ''}A guide only: prices, rents and rates will change.</p>`;
   }
 
   function drawSals() {
