@@ -85,7 +85,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .bsteps .tick{min-height:36px}.bsteps p{margin:0 0 4px 30px;font-size:14px;color:var(--muted)}
 .fhmap{isolation:isolate;position:relative;z-index:0;height:440px;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin:6px 0 8px;background:#EEF2EE}
 .leaflet-container{font-family:Figtree,system-ui,sans-serif}.leaflet-tile-pane{filter:saturate(.35) brightness(1.06)}
-.mapsw{position:sticky;bottom:16px;display:flex;justify-content:center;pointer-events:none;margin:8px 0 2px;z-index:500}
+.mapsw{position:sticky;bottom:16px;display:flex;justify-content:center;pointer-events:none;margin:8px 0 2px;z-index:3}.mapsw[hidden]{display:none}
 .mapbtn{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;background:#2A1A1B;color:#fff;font:700 15px Figtree,system-ui,sans-serif;padding:11px 18px;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer}.mapbtn i{font-size:18px}
 .mk{background:none;border:0}.mk span{display:inline-block;transform:translate(-50%,-100%);white-space:nowrap;background:#fff;color:#2A1A1B;font:800 13px Figtree,system-ui,sans-serif;padding:5px 9px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.25);border:1px solid #E5D6D4}
 .mk span.t{background:#18845A;color:#fff;border-color:#18845A}.mk span.past{background:#F3EEEE;color:#7A6264}
@@ -102,7 +102,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 </header>
 <main class="article calc wide">
   <h1>Your first home: inspect</h1>
-  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">Budget</a></li><li><a href="/first-home/wants/">Homes</a></li><li><a href="/first-home/alerts/">Alerts</a></li><li class="on"><span>Inspect</span></li><li><a href="/first-home/buy/">Buy</a></li><li><a href="/first-home/rent/">Buy vs rent</a></li></ol>
+  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">Budget</a></li><li><a href="/first-home/wants/">Homes</a></li><li><a href="/first-home/alerts/">Alerts</a></li><li class="on"><span>Inspect</span></li><li><a href="/first-home/buy/">Buy</a></li><li><a href="/first-home/rent/">Buy vs rent</a></li><li><a href="/first-home/market/">When to buy</a></li></ol>
   <p class="meta">Your shortlist and Saturday's inspection plan.</p>
 
   <div class="cols">
@@ -124,6 +124,9 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 
 
   </div>
+  </div>
+
+  <div>
   <div class="calcbox">
     <h3 id="plan-h" style="margin-top:0">Saturday inspection plan</h3>
     <div class="chips" id="days"></div>
@@ -147,27 +150,6 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
       </ul>
     </details></div>
   </div>
-  </div>
-
-  <div class="calcbox" data-more="When to buy" data-icon="ph-calendar-check">
-    <h3 style="margin-top:0">When to buy</h3>
-    <p class="hint">Waiting means a bigger deposit, but prices can move too. Try your own numbers.</p>
-    <div class="row2">
-      <label class="fl"><span>Price you're looking at</span><input id="wp" class="money" type="text" inputmode="numeric"></label>
-      <label class="fl"><span>Months you might wait</span><input id="wm" type="number" min="1" max="36" value="6"></label>
-      <label class="fl"><span>Prices change a year (%)</span><input id="wg" type="number" step="0.5" value="3"></label>
-      <label class="fl"><span>You save a month</span><input id="ws" class="money" type="text" inputmode="numeric"></label>
-    </div>
-    <div class="summary" id="wait"></div>
-    <details class="more"><summary>Signs it's a good time to buy</summary>
-      <ul>
-        <li>Homes take longer to sell, and more of them have their prices cut.</li>
-        <li>Auction clearance rates are low (under about 60%), so sellers are more open to offers.</li>
-        <li>Fewer people turn up to inspections, especially in winter and the Christmas break.</li>
-        <li>Interest rates have stopped rising. Cuts help your borrowing, but they usually push prices up too.</li>
-        <li>Your own situation is ready: steady jobs, deposit saved, pre-approval in hand. That matters more than guessing the market.</li>
-      </ul>
-    </details>
   </div>
   </div>
 
@@ -328,19 +310,6 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     };
   }
 
-  // Waiting: price change against extra savings.
-  const setM = (el, v) => el.value = v ? money(v) : '';
-  document.querySelectorAll('input.money').forEach(el => el.addEventListener('input', () => { const v = num(el.value); const pos = el.value.length - el.selectionStart; el.value = v ? money(v) : ''; const p = Math.max(0, el.value.length - pos); el.setSelectionRange(p, p); }));
-  if (!I.wp) I.wp = Math.round((aff.top || P.max || 600000) / 1000) * 1000;
-  setM(g('wp'), I.wp); g('wm').value = I.wm; g('wg').value = I.wg; setM(g('ws'), I.ws);
-  function drawWait() {
-    I.wp = num(g('wp').value); I.wm = Math.min(36, Math.max(1, +g('wm').value || 6)); I.wg = +g('wg').value || 0; I.ws = num(g('ws').value);
-    const up = I.wp * (Math.pow(1 + I.wg / 100, I.wm / 12) - 1), saved = I.ws * I.wm, net = saved - up;
-    const mo = I.wm + ' month' + (I.wm > 1 ? 's' : '');
-    g('wait').innerHTML = `In ${mo}, a ${money(I.wp)} home ${up >= 0 ? 'would cost about <b>' + money(up) + ' more</b>' : 'would cost about <b>' + money(-up) + ' less</b>'}, and you'd save <b>${money(saved)}</b>. ` +
-      (net >= 0 ? `Waiting leaves you about <b>${money(net)} better off</b>, as long as your rent is about what your loan interest would be.` : `Waiting leaves you about <b>${money(-net)} worse off</b>, so if you're ready, buying sooner makes sense.`);
-  }
-  ['wp', 'wm', 'wg', 'ws'].forEach(id => g(id).addEventListener('input', () => { drawWait(); save(); }));
 
   g('remind').checked = I.remind;
   g('remind').onchange = () => { I.remind = g('remind').checked; save(); drawRemind(); };
@@ -423,7 +392,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   if (qs.get('add')) { const u = qs.get('add'); history.replaceState(null, '', location.pathname); if (/^https:\/\//.test(u)) quickAdd(u, { addr: (qs.get('addr') || '').trim(), price: qs.get('price') || '', at: /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(qs.get('at') || '') ? qs.get('at') : '' }); }
   fetch('/app/api/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.email) g('me').innerHTML = '<b>' + esc(j.email) + '</b>'; }).catch(() => { });
 
-  drawAll(); drawWait(); drawRemind();
+  drawAll(); drawRemind();
 })();
 </script>
 </body>
