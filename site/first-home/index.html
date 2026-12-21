@@ -29,7 +29,8 @@
 .pillset{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
 .pillset span{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--inc-soft);color:var(--inc)}
 .pillset span.no{background:var(--exp-soft);color:var(--exp)}
-.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}
+.rt tr.part th{padding-left:22px;font-weight:600;color:var(--muted)}.rt tr.part td{color:var(--muted)}
 .cmp div{background:var(--bg);border-radius:14px;padding:12px 14px}.cmp span{font-size:14px;font-weight:700;color:var(--muted);display:block}.cmp b{font-size:24px;display:block}.cmp small{color:var(--muted);font-size:13px}
 .jobs{border-radius:14px;padding:12px 14px;margin:4px 0 12px;background:var(--inc-soft);font-size:15px}.jobs b{display:flex;gap:6px;align-items:center}.jobs i{font-size:20px;color:var(--inc)}
 .jobs.warn{background:#FFF1D6}.jobs.warn i{color:#B7791F}.jobs ul{margin:6px 0 0;padding-left:20px}.jobs li{margin:2px 0}
@@ -44,7 +45,7 @@
   #helpbox ul{columns:2;column-gap:36px}#helpbox li{break-inside:avoid}}
 .res:empty{display:none}
 .more summary{cursor:pointer;font-weight:700;color:var(--brand-d);min-height:44px;display:flex;align-items:center}
-@media (max-width:600px){.cmp{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.cmp{grid-template-columns:1fr 1fr 1fr;gap:6px}.cmp div{padding:10px}.cmp b{font-size:19px}.cmp span{font-size:12px}.cmp small{font-size:11px}}
 </style>
 <link rel="stylesheet" href="/first-home/fh.css">
 </head>
@@ -252,6 +253,9 @@
 
   function table(x, I) {
     const rep = pmt(x.loan, I.rate, I.term), wk = rep * 12 / 52, net = wk + I.own * 12 / 52 - I.roomRent / 52;
+    // First year split: interest is the part that's like rent; the rest pays the loan down (your equity). Interest falls each year.
+    let bal = x.loan, int1 = 0; for (let k = 0; k < 12; k++) { const i = bal * I.rate / 1200; int1 += i; bal -= rep - i; }
+    const intM = int1 / 12, capM = rep - intM;
     return `<div class="pillset">${I.guar ? `<span>Family guarantee: no LMI</span>` : x.scheme ? '<span>5% Deposit Scheme: no LMI</span>' : I.fhb ? `<span class="no">Over the ${$k(x.cap)} scheme limit: 20% deposit needed</span>` : ''}${I.fhb && x.d === 0 ? '<span>No stamp duty</span>' : I.fhb && x.d < x.dutyFull ? '<span>Stamp duty discount</span>' : ''}${x.grant ? `<span>${$m(x.grant)} grant</span>` : ''}</div>
       <div class="scroll"><table class="rt"><tbody>
       <tr><th>Price</th><td>${$m(x.p)}</td></tr>
@@ -262,9 +266,12 @@
       <tr class="sub"><th>Home loan</th><td>${$m(x.loan)}</td></tr>
       ${I.guar ? `<tr><th>Guaranteed by your parent's home</th><td>${$m(x.guarantee)}</td></tr>` : ''}
       <tr><th>Repayments at ${I.rate}%</th><td>${$m(rep)} a month</td></tr>
+      <tr class="part"><th>Interest <small>(first year)</small></th><td>${$m(intM)} a month</td></tr>
+      <tr class="part"><th>Paying off the loan <small>(first year)</small></th><td>${$m(capM)} a month</td></tr>
       </tbody></table></div>
-      <div class="cmp"><div><span>Owning, per week</span><b>${$m(net)}</b><small>${I.roomRent ? 'after room rent, ' : ''}incl. rates and insurance</small></div>
-      <div><span>Your rent now, per week</span><b>${rentNow ? $m(rentNow) : '—'}</b><small>${rentNow ? 'from your budget' : 'not in your budget'}</small></div></div>
+      <div class="cmp"><div><span>Interest, per week</span><b>${$m(intM * 12 / 52)}</b><small>money that's gone, like rent</small></div>
+      <div><span>Owning, per week</span><b>${$m(net)}</b><small>${I.roomRent ? 'after room rent, ' : ''}incl. rates and insurance</small></div>
+      <div><span>Rent now, per week</span><b>${rentNow ? $m(rentNow) : '—'}</b><small>${rentNow ? 'from your budget' : 'not in your budget'}</small></div></div>
       ${!x.depOk ? `<p class="verdict">${I.guar ? `Even with the guarantee, you're ${$m(x.need - x.deposit)} short of the costs at this price.` : `Your deposit after costs is short by ${$m(x.need - x.deposit)} at this price.`}</p>` : ''}${I.guar && x.guarantee ? `<p class="note2">Your parent's home secures ${$m(x.guarantee)} until you pay the loan down to 80% of the value, often 3 to 5 years. If you can't pay, the bank can call on that guarantee, so they should get their own legal advice first.</p>` : ''}${!x.loanOk ? `<p class="verdict">That loan is ${$m(x.loan - lend(I).max)} more than a bank is likely to lend.</p>` : ''}`;
   }
 
