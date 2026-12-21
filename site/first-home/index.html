@@ -44,7 +44,7 @@
 .nav .btn{white-space:nowrap}
 @media (max-width:480px){.bt{display:none}.sect{margin-left:0}}
 .hb ul{margin:8px 0 0;padding-left:20px}.hb li{margin:0 0 8px}
-@media (min-width:1000px){.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}.cols>.calcbox{margin-top:18px}
+@media (min-width:1000px){.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}.cols>.lcol>.calcbox{margin-top:18px}
   .side .calcbox:first-child{margin-top:18px}
   #helpbox ul{columns:2;column-gap:36px}#helpbox li{break-inside:avoid}}
 .res:empty{display:none}
@@ -73,6 +73,7 @@
   <p class="meta">We start from your Easy Budgeting budget, then work out a price range the way a bank would, using your state's stamp duty and first home buyer help.</p>
 
   <div class="cols">
+  <div class="lcol">
   <div class="calcbox">
     <div id="src" class="src off"><i class="ph ph-hourglass"></i><p>Looking for your budget…</p></div>
 
@@ -141,10 +142,11 @@
 
     <div class="calcbar" id="calcbar"><button class="btn" type="button" id="calc"><i class="ph ph-calculator"></i> Work out my price</button></div>
   </div>
+  </div>
   <aside class="side">
   <div class="calcbox res"><div id="out"></div></div>
 
-  <div class="calcbox">
+  <div class="calcbox trybox">
     <h3 style="margin-top:0">Try a price</h3>
     <div class="tryrow"><label class="fl"><span>Purchase price</span><input id="try" class="money" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="go" placeholder="Your top price"></label><button class="btn ghost" type="button" id="trygo"><i class="ph ph-arrow-right"></i> Show</button></div>
     <div id="tryout"></div>
@@ -443,6 +445,10 @@
   g('calc').onclick = () => { work(); if (matchMedia('(max-width:600px)').matches || outBox().getBoundingClientRect().top < 0) outBox().scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   g('trygo').onclick = () => { if (!g('try').value) { g('try').focus(); return; } tryShown = true; work(true); };
   g('try').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); g('trygo').click(); } });
+  // Computers: Try a price sits under the details in the left column, and Buy vs rent moves up on the right. Phones keep it under the result.
+  const wide = matchMedia('(min-width:1000px)'), trybox = document.querySelector('.trybox'), golink = document.querySelector('.side .golink');
+  const place = () => { if (wide.matches) document.querySelector('.lcol').appendChild(trybox); else golink.before(trybox); };
+  wide.addEventListener('change', place); place();
   load().then(() => { const o = saved(); if (/[?&]guide=1/.test(location.search)) { history.replaceState(null, '', location.pathname); guide(); } else if (!o.done && !o.wiz) guide(); });
 }
 </script>
