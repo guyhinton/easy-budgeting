@@ -59,10 +59,10 @@ addEventListener('DOMContentLoaded', () => {
     + `<button type="button" class="btn ghost" data-sh="copy"><i class="ph ph-link"></i> Copy link</button></div>`
     + `<p class="note2">Posters: <a href="/share/first-home-poster.png" download>square</a> · <a href="/share/first-home-story.png" download>story</a> · <a href="/share/first-home-poster-a4.pdf" download>A4 to print</a></p>`;
   const mainEl = document.querySelector('main'), lastMeta = mainEl && [...mainEl.querySelectorAll(':scope>p.meta')].pop();
-  // Desktop: just a quiet link to the share page; phones get the full share panel in More.
-  const shl = document.createElement('p'); shl.className = 'fhshl'; shl.innerHTML = '<a href="/share#first-home"><i class="ph ph-share-network"></i> Share First Home</a>';
   const putIn = el => { if (mainEl) lastMeta ? mainEl.insertBefore(el, lastMeta) : mainEl.appendChild(el); };
-  if (phone) putIn(shb); else putIn(shl);
+  // Desktop: a small Share button in the header, same place on every page; phones get the share panel in More.
+  const hdrBtn = document.querySelector('header.nav > .btn');
+  if (phone) putIn(shb); else if (hdrBtn) { const a = document.createElement('a'); a.className = 'btn sm ghost fhshb'; a.href = '/share#first-home'; a.innerHTML = '<i class="ph ph-share-network"></i> Share'; hdrBtn.before(a); }
   let poster = null; const getPoster = () => poster || fetch('/share/first-home-poster.png').then(r => r.ok ? r.blob() : null).then(b => (poster = b && new File([b], 'first-home.png', { type: 'image/png' }))).catch(() => null);
   const copy = btn => { (navigator.clipboard ? navigator.clipboard.writeText(SURL) : Promise.reject()).then(() => { btn.innerHTML = '<i class="ph ph-check"></i> Copied'; }, () => prompt('Copy this link', SURL)); };
   shb.querySelector('[data-sh="copy"]').onclick = e => copy(e.currentTarget);

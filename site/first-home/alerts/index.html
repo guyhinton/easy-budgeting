@@ -116,7 +116,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   const P = Object.assign({ st: 'VIC', pcs: [], type: ['house', 'town'], beds: '', baths: '1', cars: '0', max: 0 }, load('eb.firsthome.prefs.v1'));
   const A = Object.assign({ off: [], rea: null, dom: null, nm: '', ph: '', pre: false, joined: '' }, load(KEY));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) { } FH.touch(); };
-  g('saved').innerHTML = synced ? '<i class="ph ph-cloud-check"></i> Saved to your account, on every device.' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
+  g('saved').innerHTML = synced ? '' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
   if (!P.pcs.length) { g('none').hidden = false; g('main').hidden = true; return; }
 
   // Suburb names for the chosen postcodes come from the same file as the step 2 map.

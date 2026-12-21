@@ -362,7 +362,7 @@
 
   async function load() {
     const synced = await FH.pull();
-    g('syncnote').innerHTML = synced ? '<i class="ph ph-cloud-check"></i> Saved to your account, on every device.' : '<i class="ph ph-device-mobile"></i> Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
+    g('syncnote').innerHTML = synced ? '' : '<i class="ph ph-device-mobile"></i> Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
     let B = null, signed = false;
     try { const r = await fetch('/app/api/budget', { credentials: 'same-origin' }); if (r.ok) { signed = true; const j = await r.json(); B = j.budget; } } catch (e) { }
     if (!B) { try { const loc = JSON.parse(localStorage.getItem('eb.budget.v1') || 'null'); if (loc && Array.isArray(loc.lines)) B = loc; } catch (e) { } }
