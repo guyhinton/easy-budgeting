@@ -38,8 +38,8 @@
 .ocs{color:var(--muted);font-size:15px;font-weight:600;margin-left:6px}.ocg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:end}.ocg>p.note2{grid-column:1/-1;margin:0}.ocb{margin:0}.ocb b{font-size:20px;min-height:46px;display:flex;align-items:center}.ocb small{color:var(--muted);font-size:13px}.ocg{grid-template-columns:2fr 1fr 1fr}
 @media (max-width:999px){.ocg{grid-template-columns:1fr 1fr}.ocb{grid-column:1/-1}}
 .for{background:var(--soft);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:600}
-.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}.cmp div{background:var(--bg);border-radius:14px;padding:12px 14px}.cmp span{font-size:14px;font-weight:700;color:var(--muted);display:block}.cmp b{font-size:24px;display:block}.cmp small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
-@media (max-width:600px){.cmp{gap:6px}.cmp div{padding:10px}.cmp b{font-size:19px}.cmp span{font-size:12px}.cmp small{font-size:11px}}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto minmax(0,1fr);gap:10px;margin:8px 0;align-items:stretch}.cmp .vs{align-self:center;font-size:26px;color:var(--ink);margin:0 -4px}.cmp .buy{background:#E6F4EC!important;border:1px solid #BFE3CD}.cmp .buy b{color:#18845A}.cmp .rnt{background:#FBE7E5!important;border:1px solid #F2C4BF}.cmp .rnt b{color:#C0392B}.cmp div{background:var(--bg);border-radius:14px;padding:12px 14px}.cmp span{font-size:14px;font-weight:700;color:var(--muted);display:block}.cmp b{font-size:24px;display:block}.cmp small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
+@media (max-width:600px){.cmp{gap:5px}.cmp .vs{font-size:20px;margin:0 -3px}.cmp div{padding:10px}.cmp b{font-size:19px}.cmp span{font-size:12px}.cmp small{font-size:11px}}
 </style>
 <link rel="stylesheet" href="/first-home/fh.css">
 </head>
@@ -141,9 +141,10 @@
     const ph = matchMedia('(max-width:600px)').matches, f = ph ? $k1 : $m;
     // Each week in year 1: the cash buying takes, the part of it that's a cost (the rest pays the loan off), and the rent now.
     const r0 = rows[0], cashW = (rep * 12 + r0.run - r0.rooms) / 52, costW = r0.own / 52;
-    g('three').innerHTML = `<div class="cmp"><div><span>Buying: cash each week</span><b>${$m(cashW)}</b><small>repayments + rates, insurance, repairs${r0.rooms ? ' − room rent' : ''}</small></div>
-      <div><span>Of that, a cost</span><b>${$m(costW)}</b><small>interest and running costs; the other ${$m(cashW - costW)} pays off the loan</small></div>
-      <div><span>Renting: each week</span><b>${$m(rentW)}</b><small>your share of the rent now</small></div></div>
+    g('three').innerHTML = `<div class="cmp"><div class="buy"><span>Buying: cash each week</span><b>${$m(cashW)}</b><small>repayments + rates, insurance, repairs${r0.rooms ? ' − room rent' : ''}</small></div>
+      <div class="buy"><span>Of that, a cost</span><b>${$m(costW)}</b><small>interest and running costs; the other ${$m(cashW - costW)} pays off the loan</small></div>
+      <i class="ph ph-arrows-left-right vs" aria-label="compared with"></i>
+      <div class="rnt"><span>Renting: each week</span><b>${$m(rentW)}</b><small>your share of the rent now</small></div></div>
       <p class="note2 phone-hide" style="margin-top:0">First year. Compare <b>Of that, a cost</b> with rent: both are money gone. The loan part you keep, as part of the home.</p>
       <div class="scroll"><table class="rt bvt"><thead><tr><th></th><th>Owning costs</th><th>Rent</th><th>Owning is</th></tr></thead><tbody>
       ${rows.slice(0, 3).map(r => `<tr><th>Year ${r.n}</th><td>${f(r.own)}<small>${wk(r.own)}</small></td><td>${f(r.rent)}<small>${wk(r.rent)}</small></td>${cell(r.rent - r.own, f)}</tr>`).join('')}

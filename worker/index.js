@@ -620,18 +620,22 @@ async function listingsIn(text) {
   const tracked = [];
   for (const m of text.matchAll(/<a\b[^>]*href="(https:\/\/[^"]+)"[^>]*>([\s\S]{0,400}?)<\/a>/gi)) {
     const href = m[1], label = m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), u = cleanListing(href);
-    const addrLike = /^\d+[a-z]?(\/\d+[a-z]?)?\s+\S+.*\b(st|street|rd|road|ave|avenue|ct|court|pde|parade|cres|crescent|dr|drive|pl|place|gr|grove|tce|terrace|way|lane|ln|cl|close|bvd|boulevard|hwy)\b/i.test(label) || /,\s*[A-Za-z ]+\b(VIC|NSW|QLD|WA|SA|TAS|ACT|NT)\b/.test(label);
+    const addrLike = /^\d+[a-z]?(?:\s*[\/,&-]\s*\d+[a-z]?)*\s+\S+.*\b(st|street|rd|road|ave|avenue|ct|court|pde|parade|cres|crescent|dr|drive|pl|place|gr|grove|tce|terrace|way|lane|ln|cl|close|bvd|boulevard|hwy)\b/i.test(label) || /,\s*[A-Za-z ]+\b(VIC|NSW|QLD|WA|SA|TAS|ACT|NT)\b/.test(label);
     if (u) { if (addrLike && !found.get(u)) found.set(u, label.slice(0, 120)); continue; }
-    if (/unsub|preference|manage|privacy|setting|optout|opt-out|login|account/i.test(href + ' ' + label)) continue;
+    // Skip settings links by their words; a tracking link's long random code can contain such letters by chance, so only its readable parts count.
+    const readable = href.replace(/[A-Za-z0-9_-]{25,}/g, '');
+    if (/unsub|preference|manage|privacy|setting|optout|opt-out|login|account/i.test(readable + ' ' + label)) continue;
     if (addrLike || /^(view|see)\b.*\b(property|listing|home|details)/i.test(label)) tracked.push([href, addrLike ? label.slice(0, 120) : '', m.index]);
   }
   const seen = new Map();
-  for (const [href, label, at] of tracked.slice(0, 15)) {
+  // Alert emails list up to about 25 homes. Each tracking link usually takes one hop; keep the total under the Worker's 50 outside calls.
+  let hops = 0;
+  for (const [href, label, at] of tracked.slice(0, 30)) {
     let u = seen.get(href);
     if (u === undefined) {
       u = href;
-      for (let i = 0; i < 3 && !cleanListing(u); i++) {
-        const r = await fetch(u, { method: 'GET', redirect: 'manual' }).catch(() => null); const loc = r && r.headers.get('Location'); if (!loc) break; u = new URL(loc, u).href;
+      for (let i = 0; i < 3 && !cleanListing(u) && hops < 44; i++) {
+        hops++; const r = await fetch(u, { method: 'GET', redirect: 'manual' }).catch(() => null); const loc = r && r.headers.get('Location'); if (!loc) break; u = new URL(loc, u).href;
       }
       seen.set(href, u);
     }
