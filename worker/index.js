@@ -472,9 +472,28 @@ function mimeText(raw) {
 }
 const LISTING = /^https:\/\/(www\.)?(realestate\.com\.au\/property-[a-z0-9+-]+-\d{6,}|domain\.com\.au\/[a-z0-9-]+-\d{7,})/i;
 const cleanListing = u => { const m = u.match(LISTING); return m ? m[0].replace(/^https:\/\/(?!www\.)/, 'https://www.') : ''; };
+// Price and next inspection as written in plain text (a listing page, or one listing's part of an alert email).
+const PRICE_RE = '\\$\\s?[\\d,.]+\\s*[km]?(?:\\s*(?:-|–|to)\\s*\\$\\s?[\\d,.]+\\s*[km]?)?';
+function priceIn(text) {
+  let m = text.match(new RegExp('(?:reserve price|price guide|auction guide|offers (?:over|above|from)|buyers? (?:range|guide)|guide|price|from|offers)\\s*:?\\s*' + PRICE_RE, 'i')) || text.match(new RegExp(PRICE_RE + '(?:\\s*(?:plus|\\+))?', 'i'));
+  if (m) return m[0].trim().slice(0, 90);
+  m = text.match(/\b(auction(?: [a-z]{3}[a-z]* \d{1,2} [a-z]{3}[a-z]*)?|contact agent|price on application|expressions of interest|by negotiation|offers invited)\b/i);
+  return m ? m[0].replace(/^./, c => c.toUpperCase()) : '';
+}
+function timeIn(text) {
+  const M = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  const now = new Date(Date.now() + 11 * 3600000);
+  for (const m of text.matchAll(/(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[^\d]{0,40}?(\d{1,2})[:.](\d{2})\s*(am|pm)/gi)) {
+    const mo = M[m[2].toLowerCase()]; let y = now.getUTCFullYear(); if (mo < now.getUTCMonth()) y++;
+    const h = +m[3] % 12 + (/pm/i.test(m[5]) ? 12 : 0), when = Date.UTC(y, mo - 1, +m[1], h, +m[4]);
+    if (when > now.getTime()) return y + '-' + String(mo).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0') + 'T' + String(h).padStart(2, '0') + ':' + m[4];
+  }
+  return '';
+}
+const plainText = html => html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#36;|&dollar;/g, '$').replace(/&#8211;|&ndash;/g, '–').replace(/\s+/g, ' ');
 async function listingsIn(text) {
-  const found = new Map();
-  for (const m of text.matchAll(/https:\/\/[^\s"'<>)]+/g)) { const u = cleanListing(m[0]); if (u && !found.has(u)) found.set(u, ''); }
+  const found = new Map(), pos = [];   // pos: [index in the email, listing url]
+  for (const m of text.matchAll(/https:\/\/[^\s"'<>)]+/g)) { const u = cleanListing(m[0]); if (!u) continue; if (!found.has(u)) found.set(u, ''); pos.push([m.index, u]); }
   // Anchors: the text tells us the address, and lets us follow tracking links that point at a home.
   const tracked = [];
   for (const m of text.matchAll(/<a\b[^>]*href="(https:\/\/[^"]+)"[^>]*>([\s\S]{0,400}?)<\/a>/gi)) {
@@ -482,26 +501,48 @@ async function listingsIn(text) {
     const addrLike = /^\d+[a-z]?(\/\d+[a-z]?)?\s+\S+.*\b(st|street|rd|road|ave|avenue|ct|court|pde|parade|cres|crescent|dr|drive|pl|place|gr|grove|tce|terrace|way|lane|ln|cl|close|bvd|boulevard|hwy)\b/i.test(label) || /,\s*[A-Za-z ]+\b(VIC|NSW|QLD|WA|SA|TAS|ACT|NT)\b/.test(label);
     if (u) { if (addrLike && !found.get(u)) found.set(u, label.slice(0, 120)); continue; }
     if (/unsub|preference|manage|privacy|setting|optout|opt-out|login|account/i.test(href + ' ' + label)) continue;
-    if (addrLike || /^(view|see)\b.*\b(property|listing|home|details)/i.test(label)) tracked.push([href, addrLike ? label.slice(0, 120) : '']);
+    if (addrLike || /^(view|see)\b.*\b(property|listing|home|details)/i.test(label)) tracked.push([href, addrLike ? label.slice(0, 120) : '', m.index]);
   }
-  for (const [href, label] of tracked.slice(0, 15)) {
-    let u = href;
-    for (let i = 0; i < 3 && !cleanListing(u); i++) {
-      const r = await fetch(u, { method: 'GET', redirect: 'manual' }).catch(() => null); const loc = r && r.headers.get('Location'); if (!loc) break; u = new URL(loc, u).href;
+  const seen = new Map();
+  for (const [href, label, at] of tracked.slice(0, 15)) {
+    let u = seen.get(href);
+    if (u === undefined) {
+      u = href;
+      for (let i = 0; i < 3 && !cleanListing(u); i++) {
+        const r = await fetch(u, { method: 'GET', redirect: 'manual' }).catch(() => null); const loc = r && r.headers.get('Location'); if (!loc) break; u = new URL(loc, u).href;
+      }
+      seen.set(href, u);
     }
-    const c = cleanListing(u); if (c && !found.get(c)) found.set(c, label);
+    const c = cleanListing(u); if (!c) continue;
+    if (!found.get(c)) found.set(c, label);
+    pos.push([at, c]);
+    // Other links in the email with the same tracking address belong to this home too.
+    for (const m of text.matchAll(new RegExp('href="' + href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"', 'g'))) pos.push([m.index, c]);
   }
-  return [...found].slice(0, 25).map(([url, addr]) => ({ url, addr }));
+  // Each price or inspection time in the email belongs to the home whose link is nearest to it.
+  pos.sort((a, b) => a[0] - b[0]);
+  const keep = (m, w) => m.replace(/./g, ' ').slice(0, m.length - w.length) + w;   // same length, so positions still line up
+  const flat = text.replace(/<(script|style)[\s\S]*?<\/\1>/gi, m => ' '.repeat(m.length)).replace(/<[^>]+>/g, m => ' '.repeat(m.length))
+    .replace(/&nbsp;/g, m => keep(m, ' ')).replace(/&amp;/g, m => keep(m, '&')).replace(/&#36;|&dollar;/g, m => keep(m, '$')).replace(/&#8211;|&ndash;/g, m => keep(m, '–'));
+  const near = i => { let best = null, d = 1e9; for (const [j, u] of pos) { const e = Math.abs(j - i); if (e < d) { d = e; best = u; } } return d < 4000 ? best : null; };
+  const pick = {};
+  const claim = (kind, re, val) => { for (const m of flat.matchAll(re)) { const u = near(m.index); if (!u) continue; const k = u + kind, d = Math.min(...pos.filter(p => p[1] === u).map(p => Math.abs(p[0] - m.index))), v = val(m); if (v && (!pick[k] || d < pick[k].d)) pick[k] = { v, d }; } };
+  claim('p', new RegExp('(?:(?:reserve price|price guide|auction guide|offers (?:over|above|from)|buyers? (?:range|guide)|guide|price|from)\\s*:?\\s*)?' + PRICE_RE + '|\\b(?:auction(?: [a-z]{3}[a-z]* \\d{1,2} [a-z]{3}[a-z]*)?|contact agent|price on application|expressions of interest|by negotiation|offers invited)\\b', 'gi'), m => m[0].replace(/\s+/g, ' ').trim().replace(/^./, c => c.toUpperCase()).slice(0, 90));
+  claim('t', /\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[^\d<]{0,40}?\d{1,2}[:.]\d{2}\s*(?:am|pm)/gi, m => timeIn(m[0]));
+  const order = [...new Set(pos.map(p => p[1]))];
+  return order.concat([...found.keys()].filter(u => !order.includes(u))).slice(0, 25).map(url => ({ url, addr: found.get(url) || '', price: (pick[url + 'p'] || {}).v || '', at: (pick[url + 't'] || {}).v || '' }));
 }
 // Read a listing page for its address, price guide (kept as written, e.g. "$650,000 - $700,000" or "Auction: guide $1.1m")
 // and next inspection. The sites may refuse automated reads; then we return what we have (nothing), and the person types it.
 async function readListing(url) {
-  let html = '';
+  // realestate.com.au forbids automated reading (robots.txt and terms), so we don't try: the bookmark button reads it in the person's own browser.
+  if (/realestate\.com\.au/i.test(url)) return { got: false, status: 0, blocked: 'rea' };
+  let html = '', status = 0;
   try {
     const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', Accept: 'text/html', 'Accept-Language': 'en-AU,en;q=0.9' }, redirect: 'follow' });
-    if (r.ok) html = (await r.text()).slice(0, 3000000);
-  } catch (e) { }
-  if (!html) return { got: false };
+    status = r.status; if (r.ok) html = (await r.text()).slice(0, 3000000);
+  } catch (e) { status = -1; }
+  if (!html) return { got: false, status };
   const str = q => { try { return JSON.parse('"' + q + '"'); } catch (e) { return q; } };
   const og = (html.match(/<meta[^>]+property="og:title"[^>]+content="([^"]+)"/i) || html.match(/<title>([^<]+)<\/title>/i) || [])[1] || '';
   const addr = og.replace(/&amp;/g, '&').replace(/&#x27;|&#39;/g, "'").split(/\s+[-|–]\s+/)[0].trim().slice(0, 120);
@@ -510,15 +551,10 @@ async function readListing(url) {
     const v = str(m[2]).trim();
     if (/\$\s?\d|auction|contact agent|offers|price on application|expressions of interest|by negotiation/i.test(v) && !/^https?:/i.test(v)) { price = v; break; }
   }
-  const text = html.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  const M = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
-  const now = new Date(Date.now() + 11 * 3600000); let at = '';
-  for (const m of text.matchAll(/(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[^\d]{0,40}?(\d{1,2})[:.](\d{2})\s*(am|pm)/gi)) {
-    const mo = M[m[2].toLowerCase()]; let y = now.getUTCFullYear(); if (mo < now.getUTCMonth()) y++;
-    const h = +m[3] % 12 + (/pm/i.test(m[5]) ? 12 : 0), when = Date.UTC(y, mo - 1, +m[1], h, +m[4]);
-    if (when > now.getTime()) { at = y + '-' + String(mo).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0') + 'T' + String(h).padStart(2, '0') + ':' + m[4]; break; }
-  }
-  return { got: true, addr: /\d|,/.test(addr) && !/realestate\.com\.au|domain\.com\.au/i.test(addr) ? addr : '', price, at };
+  const text = plainText(html);
+  if (!price) price = priceIn(text);
+  const at = timeIn(text);
+  return { got: true, status, addr: /\d|,/.test(addr) && !/realestate\.com\.au|domain\.com\.au/i.test(addr) ? addr : '', price, at };
 }
 async function emailIn(message, env) {
   const from = normEmail(message.from), u = from && await getUser(env, from);
@@ -531,7 +567,7 @@ async function emailIn(message, env) {
   const k = 'firsthome:' + u.uid, cur = await env.EB_KV.get(k), rec = cur ? JSON.parse(cur) : { data: {} };
   const d = rec.data || {}, ins = d.inspect = d.inspect || { homes: [] }, inbox = ins.inbox = Array.isArray(ins.inbox) ? ins.inbox : [];
   const have = new Set([...(ins.homes || []), ...inbox].map(h => h.url)), now = new Date().toISOString();
-  let n = 0; for (const h of homes) if (!have.has(h.url)) { inbox.push({ id: 'm' + Date.now().toString(36) + n, url: h.url, addr: h.addr, got: now }); n++; }
+  let n = 0; for (const h of homes) if (!have.has(h.url)) { inbox.push({ id: 'm' + Date.now().toString(36) + n, url: h.url, addr: h.addr, price: h.price, at: h.at, got: now }); n++; }
   ins.inbox = inbox.slice(-40); d.at = now; rec.data = d; rec.savedAt = now;
   await env.EB_KV.put(k, JSON.stringify(rec));
 }
