@@ -200,21 +200,26 @@ async function api(req, env, path) {
     const st = String(new URL(req.url).searchParams.get('st') || '').toUpperCase(), city = CITY[st] || '';
     const key = 'mkt:' + (city ? st : 'AU'), hit = await env.EB_KV.get(key);
     if (hit) return json(Object.assign({ ok: true }, JSON.parse(hit)), 200, { 'Cache-Control': 'public, max-age=1800' });
-    const feed = async q => { try { const r = await fetch('https://news.google.com/rss/search?q=' + encodeURIComponent(q) + '&hl=en-AU&gl=AU&ceid=AU:en', { headers: { 'User-Agent': 'EasyBudgeting/1.0 (+https://easybudgeting.com.au)' } }); return r.ok ? await r.text() : ''; } catch (e) { return ''; } };
+    // Headlines: Google News RSS first; it often refuses Cloudflare's servers, so Bing News RSS fills in.
+    const get = async u => { try { const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; EasyBudgeting/1.0; +https://easybudgeting.com.au)', 'Accept': 'application/rss+xml, application/xml, text/xml' } }); return r.ok ? await r.text() : ''; } catch (e) { return ''; } };
     const un = t => t.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
-    const items = [], seen = new Set();
-    for (const q of [(city ? city + ' ' : 'Australia ') + 'house prices outlook when:30d', 'Australian housing market forecast when:30d']) {
-      const x = await feed(q);
-      for (const it of x.split('<item>').slice(1)) {
-        const tag = n => { const mm = it.match(new RegExp('<' + n + '[^>]*>([\\s\\S]*?)</' + n + '>')); return mm ? un(mm[1]) : ''; };
-        let title = tag('title'); const src = tag('source'), link = tag('link'), date = tag('pubDate');
+    const items = [], seen = new Set(), used = {}, since = Date.now() - 45 * 864e5;
+    const add = (x, from) => {
+      for (const it of x.split(/<item>/i).slice(1)) {
+        const tag = n => { const mm = it.match(new RegExp('<' + n + '[^>]*>([\\s\\S]*?)</' + n + '>', 'i')); return mm ? un(mm[1]) : ''; };
+        let title = tag('title'), link = tag('link'); const src = tag('source') || tag('News:Source'), date = tag('pubDate');
         if (src && title.endsWith(' - ' + src)) title = title.slice(0, -(src.length + 3));
+        const real = link.match(/[?&]url=([^&]+)/); if (/bing\.com\/news\/apiclick/.test(link) && real) { try { link = decodeURIComponent(real[1]); } catch (e) { } }
+        const at = date ? new Date(date) : null; if (at && !isNaN(at) && at.getTime() < since) continue;
         const k = title.toLowerCase().slice(0, 60); if (!title || !/^https:\/\//.test(link) || seen.has(k)) continue; seen.add(k);
-        items.push({ title: title.slice(0, 200), src: src.slice(0, 60), link, at: date ? new Date(date).toISOString() : '' });
+        items.push({ title: title.slice(0, 200), src: src.slice(0, 60), link, at: at && !isNaN(at) ? at.toISOString() : '' }); used[from] = (used[from] || 0) + 1;
       }
-    }
+    };
+    const place = city || 'Australia';
+    for (const q of [place + ' house prices outlook', 'Australian housing market forecast']) add(await get('https://news.google.com/rss/search?q=' + encodeURIComponent(q + ' when:30d') + '&hl=en-AU&gl=AU&ceid=AU:en'), 'google');
+    if (items.length < 4) for (const q of [place + ' house prices', 'Australia housing market']) add(await get('https://www.bing.com/news/search?format=rss&mkt=en-AU&q=' + encodeURIComponent(q)), 'bing');
     items.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
-    const rec = { items: items.slice(0, 8), fetched: new Date().toISOString() };
+    const rec = { items: items.slice(0, 8), from: used, fetched: new Date().toISOString() };
     if (rec.items.length) await env.EB_KV.put(key, JSON.stringify(rec), { expirationTtl: 6 * 3600 });
     return json(Object.assign({ ok: true }, rec), 200, { 'Cache-Control': 'public, max-age=1800' });
   }
