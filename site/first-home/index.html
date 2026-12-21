@@ -53,6 +53,11 @@
 .calcbar{margin:18px 0 4px}.calcbar .btn{width:100%;justify-content:center;font-size:17px;min-height:52px;display:inline-flex;align-items:center;gap:8px}
 .ph-hold{border:2px dashed #E9CFCB;border-radius:16px;padding:26px 22px;text-align:center;color:var(--muted);background:#FFFBFA}.ph-hold i{font-size:34px;color:var(--brand-d);display:block;margin-bottom:6px}.ph-hold b{display:block;color:var(--ink);font-size:19px;margin-bottom:4px}
 .tryrow{display:flex;gap:8px;align-items:flex-end}.tryrow .fl{flex:1;margin:0}.tryrow .btn{min-height:46px;display:inline-flex;align-items:center;gap:6px}.btn.go{background:var(--inc);border-color:var(--inc);color:#fff}
+/* Phones: the three input sections come first, then a thick divider, then the price. A closed section shows its key figure. */
+.fsum{display:none}
+@media (max-width:600px){main.calc .cols>aside.side{order:0}
+  main.calc .cols>aside.side::before{content:'';display:block;height:6px;border-radius:3px;background:var(--line);margin:18px 0 6px}
+  h3.fold.shut .fsum:not(:empty){display:inline;font-weight:600;color:var(--muted)}h3.fold.shut .fsum:not(:empty)::before{content:': '}}
 @media (max-width:600px){.calcbar{position:fixed;left:12px;right:12px;bottom:76px;z-index:60;margin:0}.calcbar .btn{box-shadow:0 6px 18px rgba(0,0,0,.2)}.calcbar.fresh{display:none}main{padding-bottom:70px}}
 </style>
 <link rel="stylesheet" href="/first-home/fh.css">
@@ -71,7 +76,7 @@
   <div class="calcbox">
     <div id="src" class="src off"><i class="ph ph-hourglass"></i><p>Looking for your budget…</p></div>
 
-    <h3 data-fold>About you</h3>
+    <h3 data-fold><span>About you<span class="fsum" id="sum1"></span></span></h3>
     <div class="row2">
       <label class="fl"><span>State or territory</span><select id="state"><option value="NSW">New South Wales</option><option value="VIC" selected>Victoria</option><option value="QLD">Queensland</option><option value="WA">Western Australia</option><option value="SA">South Australia</option><option value="TAS">Tasmania</option><option value="ACT">Australian Capital Territory</option><option value="NT">Northern Territory</option></select></label>
       <label class="fl"><span>Buying in</span><select id="area"><option value="metro">A capital city or regional centre</option><option value="reg">A smaller town</option></select></label>
@@ -95,7 +100,7 @@
       </div>
     </div>
 
-    <h3 data-fold>Income from your budget</h3>
+    <h3 data-fold><span>Income from your budget<span class="fsum" id="sum2"></span></span></h3>
     <div id="sals" class="sals"></div>
     <div class="row2">
       <label class="fl"><span>Other regular income counted (a year)</span><input id="oth" class="money" type="text" inputmode="numeric" autocomplete="off" value="$0"></label>
@@ -108,7 +113,7 @@
     </div>
     <label class="tick"><input id="help" type="checkbox"> <span id="helpl">A HELP (student) debt</span></label>
 
-    <h3 data-fold>Your savings and the home</h3>
+    <h3 data-fold><span>Your savings and the home<span class="fsum" id="sum3"></span></span></h3>
     <div class="row2">
       <label class="fl"><span>Savings for the purchase</span><input id="cash" class="money" type="text" inputmode="numeric" autocomplete="off" value="$60,000"></label>
       <label class="fl"><span>Buying</span><select id="kind"><option value="est">An established home</option><option value="new">A brand new home</option></select></label>
@@ -321,11 +326,20 @@
     const two = g('who').value === '2', r = R();
     g('p2').hidden = !two; g('age1l').textContent = two ? 'First applicant\'s age' : 'Your age'; g('job1l').textContent = two ? 'First applicant\'s work' : 'Your work';
     g('fhbl').textContent = two ? 'Neither of us has owned a home in Australia' : 'I\'ve never owned a home in Australia';
+    sums();
     const area = g('area'); area.options[0].text = `${r.city} or a regional city`;
     const caps = r.cap[0] === r.cap[1] ? `up to ${$m(r.cap[0])}` : `up to ${$m(r.cap[0])} in ${r.city} and regional centres (${$m(r.cap[1])} elsewhere)`;
     g('helpbox').innerHTML = `<b>Help for first home buyers in ${r.name}</b><ul>${r.notes.map(n => `<li>${n}</li>`).join('')}
       <li><b>5% Deposit Scheme:</b> buy with a 5% deposit and no lenders mortgage insurance, ${caps}. No income limit.</li>
       <li>You must <b>live in the home</b>, usually for 6 to 12 months from moving in. Renting out spare rooms while you live there is usually fine, but check with your lender.</li></ul>`;
+  }
+  // The figure on each closed section heading (shown on phones): what the price is based on.
+  function sums() {
+    const two = g('who').value === '2', v = id => g(id) ? num(id) : 0;
+    const inc = (sal.length ? sal.filter(s => s.on).reduce((a, s) => a + s.gross, 0) : v('g0') + (two ? v('g1') : 0)) + v('oth');
+    g('sum1').textContent = g('state').value + ', ' + (two ? 'two of us' : 'just me');
+    g('sum2').textContent = inc ? $m(inc) + ' a year' : 'none yet';
+    g('sum3').textContent = $m(num('cash'));
   }
   // Nothing is worked out until "Work out my price" is pressed. Changing a detail afterwards greys the result until it's worked out again.
   const HOLD = '<div class="ph-hold"><i class="ph ph-house-line"></i><b>Your price range</b>Check your details, then press <b>Work out my price</b></div>';
@@ -337,7 +351,7 @@
   // Try a price: a green Show button means the table below is current; a change folds the table away and turns Show white until it's pressed again.
   function tryFresh(on) { g('trygo').className = on ? 'btn go' : 'btn ghost'; if (!on && tryShown) { tryShown = false; g('tryout').innerHTML = '<p class="note2">Press <b>Show</b> to see the costs, deposit and repayments at this price.</p>'; } }
   function keep(fromTry) {
-    labels(); if (g('who').value === '2' && !sal.length && !g('g1')) drawSals();
+    labels(); if (g('who').value === '2' && !sal.length && !g('g1')) { drawSals(); sums(); }
     const o = saved(); save();
     if (fromTry) { tryFresh(false); return; }
     if (o.done) { try { const n = saved(); n.done = false; localStorage.setItem(KEY, JSON.stringify(n)); } catch (e) { } }
