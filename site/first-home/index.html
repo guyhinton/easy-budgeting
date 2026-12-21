@@ -255,9 +255,6 @@
       <tr class="part"><th>Paying off the loan <small>(first year)</small></th><td>${$m(capM)} a month</td></tr>
       ${inc ? `<tr><th>Share of your income before tax${I.roomRent ? ' and room rent' : ''}</th><td${stress ? ' class="bad"' : ''}>${Math.round(sp)}%${stress ? ' <small>mortgage stress</small>' : ''}</td></tr>` : ''}
       </tbody></table></div>
-      <div class="cmp"><div><span>Interest, per week</span><b>${$m(intM * 12 / 52)}</b><small>gone, like rent</small></div>
-      <div><span>Owning, per week</span><b>${$m(net)}</b><small>${I.roomRent ? 'after room rent, ' : ''}incl. rates and insurance</small></div>
-      <div><span>Rent now, per week</span><b>${rentNow ? $m(rentNow) : '—'}</b><small>${rentNow ? 'from your budget' : 'not in your budget'}</small></div></div>
       ${stress ? `<p class="verdict stress"><i class="ph ph-warning"></i> Mortgage stress: repayments would take ${Math.round(sp)}% of your income before tax${I.roomRent ? ' and room rent' : ''}. Over 30% is the common definition of mortgage stress, leaving little room if rates rise${I.roomRent ? ' or a room sits empty' : ''}.</p>` : ''}      ${!x.depOk ? `<p class="verdict">${I.guar ? `Even with the guarantee, you're ${$m(x.need - x.deposit)} short of the costs at this price.` : `Your deposit after costs is short by ${$m(x.need - x.deposit)} at this price.`}</p>` : ''}${I.guar && x.guarantee ? `<p class="note2">Your guarantor's property secures ${$m(x.guarantee)} until you pay the loan down to 80% of the value, often 3 to 5 years. If you can't pay, the bank can call on that guarantee, so they should get their own legal advice first.</p>` : ''}${!x.loanOk ? `<p class="verdict">That loan is ${$m(x.loan - lend(I).max)} more than a bank is likely to lend.</p>` : ''}`;
   }
 
