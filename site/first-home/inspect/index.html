@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#E0605A">
+<!-- Preview: kept out of search engines until it launches. -->
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="/app/icon-192.png"><link rel="apple-touch-icon" href="/app/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/icons/phosphor.css">
+<link rel="stylesheet" href="/site.css">
+<title>First home: inspect and buy | Easy Budgeting</title>
+<style>
+.stepper{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;padding:0;list-style:none}
+.stepper li a,.stepper li span{display:block;font-size:14px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted);text-decoration:none}
+.stepper li.on span{background:var(--brand);border-color:var(--brand);color:#fff}
+.wide{max-width:1240px}
+.sect{margin-left:10px;padding:3px 12px;border-radius:999px;background:var(--soft);color:var(--brand-d);font-size:15px;font-weight:800}
+.nav .btn{white-space:nowrap}
+@media (max-width:480px){.bt{display:none}.sect{margin-left:0}}
+@media (min-width:1000px){.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}.cols .calcbox{margin-top:18px}}
+.summary{background:var(--inc-soft);border-radius:14px;padding:14px 16px;margin:10px 0;font-weight:600}
+.summary a{font-weight:700}
+.hint{font-size:14px;color:var(--muted);margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font:600 15px Figtree,system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.pcg{margin:0 0 6px}.pcg b{font-size:14px;color:var(--muted)}
+.site{border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;background:var(--bg)}
+.site h4{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.st{font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--brand-d)}
+.st.ok{background:var(--inc-soft);color:var(--inc)}.st.old{background:#FFF1D6;color:#8A5A00}
+.site ol{margin:8px 0 12px;padding-left:20px;font-size:15px}.site li{margin:3px 0}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap}
+.btn.ghost{background:var(--card)}
+.agents{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.agents li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.agents a{font-weight:700;white-space:nowrap}
+textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:12px;padding:12px;font:15px/1.5 Figtree,system-ui,sans-serif;background:var(--bg);color:var(--ink);resize:vertical}
+.fl input{width:100%}
+.navrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0}
+.empty{background:var(--soft);border-radius:14px;padding:14px 16px;font-weight:600}
+.home{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;background:var(--bg)}
+.home.dim{opacity:.55}
+.hrow{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.hrow a{font-weight:700}
+.stars{display:flex;flex:none}.stars button{border:0;background:none;font-size:22px;line-height:1;padding:2px;color:var(--line);cursor:pointer}.stars button.on{color:#E8A317}
+.chips.sm{margin:8px 0 4px}.chips.sm .chip{min-height:34px;padding:0 12px;font-size:14px}
+.home details summary,.more summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--brand-d);padding:6px 0}
+.home textarea{min-height:80px}
+.more{margin:14px 0 4px;border-top:1px solid var(--line);padding-top:8px}.more ul{padding-left:20px;font-size:15px}.more li{margin:6px 0}
+.plan{list-style:none;padding:0;margin:8px 0 12px;display:grid;gap:6px}
+.plan li{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.plan li b{display:inline-block;min-width:64px}
+.plan li.warn{background:#FFF1D6;border-color:#F2D29B;color:#8A5A00;font-weight:600;font-size:14px}
+.bsteps{list-style:none;padding:0;margin:8px 0;counter-reset:s}
+.bsteps li{border-left:3px solid var(--line);padding:2px 0 6px 12px;margin:0 0 8px}
+.bsteps li.done{border-color:var(--inc)}.bsteps li.done b{text-decoration:line-through;color:var(--muted)}
+.bsteps .tick{min-height:36px}.bsteps p{margin:0 0 4px 30px;font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="wrap nav wide">
+  <a class="brand" href="/" aria-label="Easy Budgeting home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="8" y="9" width="24" height="22" rx="4" fill="#fff"/><rect x="11.5" y="21" width="4" height="7" rx="1.2" fill="#18845A"/><rect x="18" y="17" width="4" height="11" rx="1.2" fill="#18845A"/><rect x="24.5" y="13" width="4" height="15" rx="1.2" fill="#E0605A"/><path d="M8 13.5h24" stroke="#F6C9C4" stroke-width="1.6"/></svg><span class="bt">Easy Budgeting</span><span class="sect">First Home</span></a>
+  <a class="btn sm" href="/app/">My budget</a>
+</header>
+<main class="article calc wide">
+  <h1>Your first home: inspect and buy</h1>
+  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li><a href="/first-home/wants/">2 What I want</a></li><li><a href="/first-home/alerts/">3 Set up alerts</a></li><li class="on"><span>4 Inspect and buy</span></li></ol>
+  <p class="meta">Keep the homes you like in one list, plan Saturday's inspections in the right order, and work through buying one step at a time.</p>
+
+  <div class="cols">
+  <div class="calcbox">
+    <h3 style="margin-top:0">1. Homes I like</h3>
+    <p class="hint">When an alert email shows a home you like, paste its link here with the inspection time. We fill in what we can from the link.</p>
+    <label class="fl"><span>Listing link</span><input id="url" type="url" inputmode="url" placeholder="Paste a realestate.com.au or Domain link"></label>
+    <label class="fl"><span>Address</span><input id="addr" type="text" placeholder="e.g. 4/12 Smith Street, Ivanhoe"></label>
+    <div class="row2">
+      <label class="fl"><span>Inspection</span><input id="at" type="datetime-local" step="300"></label>
+      <label class="fl"><span>Price guide</span><input id="price" type="text" placeholder="e.g. $620,000 - $680,000"></label>
+    </div>
+    <div class="btnrow"><button class="btn" type="button" id="add"><i class="ph ph-plus"></i> Add home</button></div>
+    <div id="homes"></div>
+
+    <h3 id="plan-h">2. Saturday plan</h3>
+    <div class="chips" id="days"></div>
+    <div id="plan"></div>
+    <label class="tick"><input id="remind" type="checkbox"> Email me on Fridays at about 5pm with tomorrow's plan</label>
+    <p class="hint" id="remind-note"></p>
+
+    <details class="more"><summary>What to check at an inspection</summary>
+      <ul>
+        <li><b>Damp:</b> mould, a musty smell, stained ceilings, bubbling paint, fresh paint in one spot.</li>
+        <li><b>Movement:</b> cracks above doors and windows, doors that stick, sloping floors.</li>
+        <li><b>Water:</b> run a tap and the shower; check the hot water system's age.</li>
+        <li><b>Phone and internet:</b> check your signal, and look up the NBN type for the address.</li>
+        <li><b>Comfort:</b> natural light, heating and cooling, insulation, where the sun comes in.</li>
+        <li><b>Noise:</b> main roads, trains, flight paths, neighbours. Drive past at night too.</li>
+        <li><b>Renting rooms:</b> could each spare bedroom take a lock, and is there a second bathroom or toilet?</li>
+        <li><b>Units and townhouses:</b> owners corporation fees, the sinking fund, recent meeting minutes, and parking.</li>
+        <li><b>Ask the agent:</b> the price guide, why they're selling, any offers so far, if the contract is ready, and settlement terms they'd like.</li>
+      </ul>
+    </details>
+  </div>
+
+  <div class="calcbox">
+    <h3 style="margin-top:0">3. Buying, step by step</h3>
+    <p class="hint" id="steps-h"></p>
+    <ol class="bsteps" id="steps"></ol>
+
+    <details class="more"><summary>Auction tips</summary>
+      <ul>
+        <li><b>Do the homework first.</b> At auction there's no cooling-off and no finance clause. Have the contract checked, a building report done and your loan approved before the day.</li>
+        <li><b>Set your limit at home</b> and write it down. Use your top price from <a href="/first-home/">step 1</a>, less anything the building report found.</li>
+        <li><b>Watch two or three auctions</b> in your suburbs before bidding at your own.</li>
+        <li><b>Check what similar homes sold for.</b> Price guides are often low, so look up recent sales on both sites.</li>
+        <li><b>Ask if they'll take an offer before auction.</b> Sometimes a strong early offer wins it.</li>
+        <li><b>Register to bid</b> with photo ID. You can also bid by phone or have someone bid for you.</li>
+        <li><b>Bid clearly and calmly,</b> in round amounts. Stand where you can see the other bidders.</li>
+        <li><b>Be the top bidder if it "passes in".</b> If it doesn't reach the reserve, the highest bidder usually gets to negotiate first.</li>
+        <li><b>Bring the deposit.</b> It's usually 10% on the day; ask the agent how they want it, or if 5% is OK.</li>
+      </ul>
+    </details>
+
+    <h3>4. When to buy</h3>
+    <p class="hint">Waiting means a bigger deposit, but prices can move too. Try your own numbers.</p>
+    <div class="row2">
+      <label class="fl"><span>Price you're looking at</span><input id="wp" class="money" type="text" inputmode="numeric"></label>
+      <label class="fl"><span>Months you might wait</span><input id="wm" type="number" min="1" max="36" value="6"></label>
+      <label class="fl"><span>Prices change a year (%)</span><input id="wg" type="number" step="0.5" value="3"></label>
+      <label class="fl"><span>You save a month</span><input id="ws" class="money" type="text" inputmode="numeric"></label>
+    </div>
+    <div class="summary" id="wait"></div>
+    <details class="more"><summary>Signs it's a good time to buy</summary>
+      <ul>
+        <li>Homes take longer to sell, and more of them have their prices cut.</li>
+        <li>Auction clearance rates are low (under about 60%), so sellers are more open to offers.</li>
+        <li>Fewer people turn up to inspections, especially in winter and the Christmas break.</li>
+        <li>Interest rates have stopped rising. Cuts help your borrowing, but they usually push prices up too.</li>
+        <li>Your own situation is ready: steady jobs, deposit saved, pre-approval in hand. That matters more than guessing the market.</li>
+      </ul>
+    </details>
+  </div>
+  </div>
+
+  <p class="note2" id="saved"></p>
+  <div class="navrow"><a class="btn ghost" href="/first-home/alerts/"><i class="ph ph-arrow-left"></i> Set up alerts</a><a class="btn ghost" href="/first-home/">Back to what I can afford</a></div>
+  <p class="meta">General information only, not legal or financial advice. Rules differ by state and change over time, so check with your conveyancer and lender.</p>
+</main>
+<script src="/first-home/sync.js"></script>
+<script>
+(async () => {
+  const synced = await FH.pull();
+  const g = id => document.getElementById(id);
+  const load = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const num = v => +String(v || '').replace(/[^0-9.]/g, '') || 0;
+  const money = v => '$' + Math.round(+v || 0).toLocaleString('en-AU');
+  const KEY = 'eb.firsthome.inspect.v1';
+  const aff = load('eb.firsthome.v1'), P = load('eb.firsthome.prefs.v1');
+  const ST = aff.state || P.st || 'VIC';
+  const I = Object.assign({ homes: [], done: [], remind: false, day: '', wp: 0, wm: 6, wg: 3, ws: 1000 }, load(KEY));
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(I)); } catch (e) { } FH.touch(); };
+  g('saved').innerHTML = synced ? '<i class="ph ph-cloud-check"></i> Saved to your account, so it\'s the same on your phone and computer.' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
+
+  // Dates: local "YYYY-MM-DD", inspections as "YYYY-MM-DDTHH:MM" (local time).
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const today = ymd(new Date());
+  const nextSat = () => { const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7)); return ymd(d); };
+  const dayName = s => new Date(s + 'T12:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+  const tm = s => { const [H, M] = s.slice(11, 16).split(':').map(Number); return (H % 12 || 12) + ':' + pad(M) + (H < 12 ? 'am' : 'pm'); };
+  const mins = s => +s.slice(11, 13) * 60 + +s.slice(14, 16);
+  g('at').value = nextSat() + 'T10:00';
+
+  // Fill the address from the link where the site puts it in the address (Domain does; realestate.com.au gives the suburb).
+  const title = s => s.replace(/\b\w/g, c => c.toUpperCase());
+  function fromLink(u) {
+    try {
+      const p = new URL(u).pathname.replace(/\/$/, '').split('/').pop();
+      let m = p.match(/^(.*)-(vic|nsw|qld|wa|sa|tas|act|nt)-(\d{4})-\d+$/);
+      if (m) return title(m[1].replace(/^(\d+[a-z]?)-(\d+[a-z]?)-(?=[a-z])/, '$1/$2 ').replace(/-/g, ' ')) + ' ' + m[2].toUpperCase() + ' ' + m[3];
+      m = p.match(/^property-[a-z+]+-(vic|nsw|qld|wa|sa|tas|act|nt)-(.+)-\d+$/);
+      if (m) return title(m[2].replace(/[-+]/g, ' ')) + ' ' + m[1].toUpperCase();
+    } catch (e) { }
+    return '';
+  }
+  g('url').oninput = () => { const a = fromLink(g('url').value.trim()); if (a && !g('addr').value) g('addr').value = a; };
+  g('add').onclick = () => {
+    const url = g('url').value.trim(), addr = g('addr').value.trim(), at = g('at').value;
+    if (!url && !addr) { g('url').focus(); return; }
+    I.homes.push({ id: Date.now().toString(36), url: /^https?:\/\//.test(url) ? url : '', addr: addr || fromLink(url), at, mins: 15, price: g('price').value.trim(), status: 'watch', stars: 0, notes: '' });
+    if (at) I.day = at.slice(0, 10);
+    g('url').value = g('addr').value = g('price').value = ''; save(); drawAll();
+  };
+
+  const STATUS = { watch: 'Watching', seen: 'Seen it', offer: 'Offer / auction', no: 'Not for me' };
+  function drawHomes() {
+    const list = I.homes.slice().sort((a, b) => (a.status === 'no') - (b.status === 'no') || ((a.at || '9') < (b.at || '9') ? -1 : 1));
+    g('homes').innerHTML = list.length ? list.map(h => `<div class="home${h.status === 'no' ? ' dim' : ''}" data-id="${h.id}">
+      <div class="hrow"><div><b>${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.addr || 'Listing')} <i class="ph ph-arrow-square-out"></i></a>` : esc(h.addr)}</b>
+        <div class="hint" style="margin:2px 0 0">${h.at ? dayName(h.at.slice(0, 10)) + ', ' + tm(h.at) : 'No inspection time'}${h.price ? ' · ' + esc(h.price) : ''}</div></div>
+        <span class="stars" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" aria-label="${n} star${n > 1 ? 's' : ''}" class="${n <= h.stars ? 'on' : ''}">★</button>`).join('')}</span></div>
+      <div class="chips sm">${Object.keys(STATUS).map(k => `<button type="button" class="chip${h.status === k ? ' on' : ''}" data-st="${k}">${STATUS[k]}</button>`).join('')}</div>
+      <details><summary>Edit time, price and notes</summary>
+        <div class="row2"><label class="fl"><span>Inspection</span><input type="datetime-local" step="300" data-f="at" value="${esc(h.at)}"></label>
+        <label class="fl"><span>Price guide</span><input type="text" data-f="price" value="${esc(h.price)}"></label></div>
+        <label class="fl"><span>Address</span><input type="text" data-f="addr" value="${esc(h.addr)}"></label>
+        <label class="fl"><span>Notes</span><textarea data-f="notes" rows="3" placeholder="What you liked, what worried you, what the agent said">${esc(h.notes)}</textarea></label>
+        <button type="button" class="btn ghost sm" data-del><i class="ph ph-trash"></i> Remove</button>
+      </details></div>`).join('') : '<p class="empty">No homes yet. Add the first one above.</p>';
+    g('homes').querySelectorAll('.home').forEach(el => {
+      const h = I.homes.find(x => x.id === el.dataset.id);
+      el.querySelectorAll('[data-star]').forEach(b => b.onclick = () => { h.stars = h.stars === +b.dataset.star ? 0 : +b.dataset.star; save(); drawAll(); });
+      el.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { h.status = b.dataset.st; save(); drawAll(); });
+      el.querySelectorAll('[data-f]').forEach(inp => { inp.onchange = () => { h[inp.dataset.f] = inp.value.trim(); save(); drawAll(); }; });
+      el.querySelector('[data-del]').onclick = () => { I.homes = I.homes.filter(x => x !== h); save(); drawAll(); };
+    });
+  }
+
+  // The plan for one day: inspections in time order, with a warning when there isn't time to get between two.
+  function drawPlan() {
+    const days = [...new Set(I.homes.filter(h => h.at && h.status !== 'no' && h.at.slice(0, 10) >= today).map(h => h.at.slice(0, 10)))].sort();
+    if (!days.includes(I.day)) I.day = days[0] || nextSat();
+    g('plan-h').textContent = '2. ' + (new Date(I.day + 'T12:00').getDay() === 6 ? 'Saturday' : 'Inspection') + ' plan';
+    g('days').innerHTML = days.map(d => `<button type="button" class="chip${d === I.day ? ' on' : ''}" data-day="${d}">${dayName(d)}</button>`).join('');
+    g('days').querySelectorAll('[data-day]').forEach(b => b.onclick = () => { I.day = b.dataset.day; save(); drawPlan(); });
+    const list = I.homes.filter(h => h.at && h.status !== 'no' && h.at.slice(0, 10) === I.day).sort((a, b) => a.at < b.at ? -1 : 1);
+    if (!list.length) { g('plan').innerHTML = `<p class="empty">Nothing planned for ${dayName(I.day)} yet. Add homes with an inspection time, and they'll appear here in order.</p>`; return; }
+    const where = h => h.addr || 'Home';
+    g('plan').innerHTML = '<ol class="plan">' + list.map((h, i) => {
+      const prev = list[i - 1], gap = prev ? mins(h.at) - mins(prev.at) - (prev.mins || 15) : 99;
+      return (prev && gap < 10 ? `<li class="warn"><i class="ph ph-warning"></i> ${gap < 0 ? 'These two overlap.' : 'Only ' + gap + ' minutes to get here.'} Pick one, or go to the other on another day.</li>` : '') +
+        `<li><b>${tm(h.at)}</b> ${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(where(h))}</a>` : esc(where(h))}${h.price ? ` <span class="hint">${esc(h.price)}</span>` : ''}</li>`;
+    }).join('') + '</ol>' +
+      `<div class="btnrow">${list.length > 1 ? `<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/${list.map(h => encodeURIComponent(where(h))).join('/')}"><i class="ph ph-map-trifold"></i> Route in Google Maps</a>` : ''}<button class="btn ghost" type="button" id="ics"><i class="ph ph-calendar-plus"></i> Add to my calendar</button></div>`;
+    g('ics').onclick = () => {
+      const t = s => s.replace(/[-:]/g, '') + '00', end = h => { const d = new Date(h.at); d.setMinutes(d.getMinutes() + (h.mins || 15)); return ymd(d).replace(/-/g, '') + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00'; };
+      const tx = s => String(s).replace(/[\\;,]/g, c => '\\' + c).replace(/\n/g, '\\n');
+      const ev = list.map(h => ['BEGIN:VEVENT', 'UID:' + h.id + '-' + h.at.replace(/\D/g, '') + '@easybudgeting.com.au', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'DTSTART:' + t(h.at), 'DTEND:' + end(h), 'SUMMARY:' + tx('Inspection: ' + where(h)), 'LOCATION:' + tx(where(h)), h.url ? 'URL:' + h.url : '', 'DESCRIPTION:' + tx((h.price ? h.price + '\n' : '') + (h.url || '')), 'END:VEVENT'].filter(Boolean).join('\r\n'));
+      const blob = new Blob(['BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Easy Budgeting//First home//EN\r\n' + ev.join('\r\n') + '\r\nEND:VCALENDAR\r\n'], { type: 'text/calendar' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'inspections-' + I.day + '.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+  }
+
+  // State rules for the buying steps (checked Dec 2026).
+  const COOL = { NSW: ['5 business days', '0.25% of the price'], VIC: ['3 clear business days', '$100 or 0.2% of the price, whichever is more'], QLD: ['5 business days', 'up to 0.25% of the price'], SA: ['2 clear business days', 'up to $100'], NT: ['4 business days', 'nothing'], ACT: ['5 working days', '0.25% of the price'] };
+  const DOC = { VIC: 'Section 32 (vendor statement)', QLD: 'Seller Disclosure Statement', SA: 'Form 1 (vendor statement)' }[ST] || 'contract of sale';
+  const cool = COOL[ST];
+  const STEPS = [
+    ['pre', 'Get loan pre-approval', 'Do this before you get serious about inspecting. Talk to a mortgage broker or two lenders, and say you\'re a first home buyer so they check the 5% Deposit Scheme and grants. Pre-approval usually lasts 3 to 6 months. Don\'t apply to lots of lenders: each application shows on your credit file.'],
+    ['conv', 'Choose a conveyancer or property lawyer', 'Pick one now (usually $1,000 to $2,500) so they can check a contract within a day when you find a home.'],
+    ['dep', 'Have your deposit ready to pay', 'A deposit (often 10%, sometimes 5%) is paid when you sign. Keep it where you can transfer it the same day.'],
+    ['look', 'Inspect and shortlist', 'Use the list on this page. Go back a second time to any home you\'re serious about.'],
+    ['doc', 'Get the ' + DOC + ' early', 'Ask the agent for it at the inspection and send it to your conveyancer before you offer or bid.' + (ST === 'ACT' ? ' In the ACT the seller must include building and pest reports.' : '')],
+    ['bp', 'Building and pest inspection', 'Usually $400 to $700. For a unit or townhouse, also get the owners corporation (strata) report.'],
+    ['offer', 'Make an offer or bid', 'In a private sale, offer in writing "subject to finance" and "subject to building inspection". At auction there are no conditions, so do all the steps above first.'],
+    ['cool', cool ? 'Cooling-off: ' + cool[0] : 'No cooling-off in ' + ST, cool ? `After a private sale you can still pull out within ${cool[0]}, but it costs ${cool[1]}. There's no cooling-off at auction.` : 'Once you sign, you\'re committed, so put your conditions (finance, building inspection) in the contract.'],
+    ['fin', 'Formal loan approval', 'Send the signed contract to your lender or broker straight away. They\'ll value the home. Finance clauses are often 14 to 21 days, so don\'t let it slip.'],
+    ['ins', 'Insure the home', 'Ask your conveyancer when the risk passes to you; your lender will want building insurance by settlement.'],
+    ['settle', 'Final inspection and settlement', 'Usually 30 to 90 days after signing. Check everything still works, then your conveyancer settles. Grants are usually paid at settlement.'],
+    ['move', 'Move in and update your budget', 'Swap rent for your loan repayments in <a href="/app/">your budget</a>, and add room rent if you\'re taking in housemates.']
+  ];
+  function drawSteps() {
+    const n = STEPS.filter(s => I.done.includes(s[0])).length;
+    g('steps-h').textContent = `For buying in ${ST}. ${n} of ${STEPS.length} done.`;
+    g('steps').innerHTML = STEPS.map(([id, h, p]) => `<li class="${I.done.includes(id) ? 'done' : ''}"><label class="tick"><input type="checkbox" data-step="${id}"${I.done.includes(id) ? ' checked' : ''}> <b>${h}</b></label><p>${p}</p></li>`).join('');
+    g('steps').querySelectorAll('[data-step]').forEach(c => c.onchange = () => { const id = c.dataset.step; I.done = c.checked ? I.done.concat(id) : I.done.filter(x => x !== id); save(); drawSteps(); });
+  }
+
+  // Waiting: price change against extra savings.
+  const setM = (el, v) => el.value = v ? money(v) : '';
+  document.querySelectorAll('input.money').forEach(el => el.addEventListener('input', () => { const v = num(el.value); const pos = el.value.length - el.selectionStart; el.value = v ? money(v) : ''; const p = Math.max(0, el.value.length - pos); el.setSelectionRange(p, p); }));
+  if (!I.wp) I.wp = Math.round((aff.top || P.max || 600000) / 1000) * 1000;
+  setM(g('wp'), I.wp); g('wm').value = I.wm; g('wg').value = I.wg; setM(g('ws'), I.ws);
+  function drawWait() {
+    I.wp = num(g('wp').value); I.wm = Math.min(36, Math.max(1, +g('wm').value || 6)); I.wg = +g('wg').value || 0; I.ws = num(g('ws').value);
+    const up = I.wp * (Math.pow(1 + I.wg / 100, I.wm / 12) - 1), saved = I.ws * I.wm, net = saved - up;
+    const mo = I.wm + ' month' + (I.wm > 1 ? 's' : '');
+    g('wait').innerHTML = `In ${mo}, a ${money(I.wp)} home ${up >= 0 ? 'would cost about <b>' + money(up) + ' more</b>' : 'would cost about <b>' + money(-up) + ' less</b>'}, and you'd save <b>${money(saved)}</b>. ` +
+      (net >= 0 ? `Waiting leaves you about <b>${money(net)} better off</b>, as long as your rent is about what your loan interest would be.` : `Waiting leaves you about <b>${money(-net)} worse off</b>, so if you're ready, buying sooner makes sense.`);
+  }
+  ['wp', 'wm', 'wg', 'ws'].forEach(id => g(id).addEventListener('input', () => { drawWait(); save(); }));
+
+  g('remind').checked = I.remind;
+  g('remind').onchange = () => { I.remind = g('remind').checked; save(); drawRemind(); };
+  function drawRemind() { g('remind-note').innerHTML = FH.signed() ? (I.remind ? 'We\'ll email the address you signed in with. Untick to stop.' : '') : '<a href="/app/">Sign in</a> first so we know where to send it.'; g('remind').disabled = !FH.signed() && !I.remind; }
+
+  function drawAll() { drawHomes(); drawPlan(); }
+  drawAll(); drawSteps(); drawWait(); drawRemind();
+})();
+</script>
+</body>
+</html>

@@ -20,6 +20,10 @@ binding = "ASSETS"
 run_worker_first = true
 not_found_handling = "404-page"
 
+# Friday 6am UTC = 5pm in Melbourne/Sydney in summer (4pm in winter): the first home "tomorrow's inspections" email.
+[triggers]
+crons = ["0 6 * * FRI"]
+
 [[kv_namespaces]]
 binding = "EB_KV"
 id = "__EB_KV_ID__"   # replaced at deploy time by the EB_KV_ID repository variable
