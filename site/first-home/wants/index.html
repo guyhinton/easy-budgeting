@@ -41,6 +41,7 @@
 .summary{background:var(--inc-soft);border-radius:14px;padding:14px 16px;margin:14px 0 6px;font-weight:600}
 .navrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0}
 .leaflet-container{font-family:Figtree,system-ui,sans-serif}
+.leaflet-tile-pane{filter:saturate(.35) brightness(1.06)}
 </style>
 </head>
 <body>
@@ -82,7 +83,7 @@
   </div>
 
   <div class="navrow"><a class="btn ghost" href="/first-home/"><i class="ph ph-arrow-left"></i> What I can afford</a><span class="btn" aria-disabled="true" style="opacity:.55;cursor:default">Next: set up alerts (coming soon)</span></div>
-  <p class="meta"><span id="saved"></span> Postcode areas: Australian Bureau of Statistics (CC BY 4.0). Map: © OpenStreetMap contributors, © CARTO.</p>
+  <p class="meta"><span id="saved"></span> Postcode areas: Australian Bureau of Statistics (CC BY 4.0). Map: © OpenStreetMap contributors.</p>
 </main>
 <script src="/first-home/lib/leaflet.js"></script>
 <script src="/first-home/sync.js"></script>
@@ -121,7 +122,9 @@
 
   // ── Map and postcodes
   const map = L.map('map', { preferCanvas: true, zoomSnap: .5, scrollWheelZoom: false, tap: true }).setView([-37.81, 144.98], 10);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 17, subdomains: 'abcd', attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, © <a href="https://carto.com/attributions">CARTO</a>, postcodes © ABS' }).addTo(map);
+  // Map tiles: OpenStreetMap (free, no key; fair use, needs the attribution shown). Swap TILES to change provider.
+  const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  L.tileLayer(TILES, { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, postcodes © ABS' }).addTo(map);
   map.on('focus', () => map.scrollWheelZoom.enable());
   const byPc = {}, names = [];
   const style = pc => P.pcs.includes(pc) ? { color: '#C2463F', weight: 2, fillColor: '#E0605A', fillOpacity: .45 } : { color: '#9B8587', weight: .8, fillColor: '#ffffff', fillOpacity: .05 };
