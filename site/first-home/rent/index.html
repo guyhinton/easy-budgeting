@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#E0605A">
+<!-- Preview: kept out of search engines until it launches. -->
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="/app/icon-192.png"><link rel="apple-touch-icon" href="/app/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/icons/phosphor.css">
+<link rel="stylesheet" href="/site.css">
+<title>First home: buy or rent? | Easy Budgeting</title>
+<style>
+.stepper{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;padding:0;list-style:none}
+.stepper li a,.stepper li span{display:block;font-size:14px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted);text-decoration:none}
+.stepper li.on span{background:var(--brand);border-color:var(--brand);color:#fff}
+.wide{max-width:1240px}
+.sect{margin-left:10px;padding:3px 12px;border-radius:999px;background:var(--soft);color:var(--brand-d);font-size:15px;font-weight:800}
+.nav .btn{white-space:nowrap}
+@media (max-width:480px){.bt{display:none}.sect{margin-left:0}}
+@media (min-width:1000px){.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}.cols .calcbox{margin-top:18px}}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.navrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0}
+.rt{width:100%;border-collapse:collapse}.rt td,.rt th{padding:7px 6px;border-bottom:1px solid var(--line)}
+.rt tr.sub th,.rt tr.sub td{font-weight:800;border-top:2px solid var(--ink)}
+.bvt th,.bvt td{text-align:right}.bvt td small{display:block;color:var(--muted);font-size:12px;font-weight:400}.bvt tbody th{text-align:left;white-space:normal}
+.rt td.bad{color:#C0392B;font-weight:700}.rt td.g,.rt .g{color:var(--inc);font-weight:700}
+.bvt tbody th{white-space:nowrap}
+.key{display:none;font-size:13px;color:var(--muted);margin:4px 0 0}
+@media (max-width:600px){.bvt{font-size:12.5px}.bvt td,.bvt th{padding:6px 2px}.bvt tbody th{white-space:normal}.bvt thead th{white-space:normal;vertical-align:bottom}.bvt td small{display:none}.row2 .fl span{font-size:13px}.bvt .w{display:none}.calc .calcbox{padding:14px 12px}.key{display:block}}
+.for{background:var(--soft);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:600}
+</style>
+<link rel="stylesheet" href="/first-home/fh.css">
+</head>
+<body>
+<header class="wrap nav wide">
+  <a class="brand" href="/" aria-label="Easy Budgeting home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="8" y="9" width="24" height="22" rx="4" fill="#fff"/><rect x="11.5" y="21" width="4" height="7" rx="1.2" fill="#18845A"/><rect x="18" y="17" width="4" height="11" rx="1.2" fill="#18845A"/><rect x="24.5" y="13" width="4" height="15" rx="1.2" fill="#E0605A"/><path d="M8 13.5h24" stroke="#F6C9C4" stroke-width="1.6"/></svg><span class="bt">Easy Budgeting</span><span class="sect">First Home</span></a>
+  <a class="btn sm" href="/app/">My budget</a>
+</header>
+<main class="article calc wide">
+  <h1>Your first home: buy or rent?</h1>
+  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li><a href="/first-home/wants/">2 What I want</a></li><li><a href="/first-home/alerts/">3 Set up alerts</a></li><li><a href="/first-home/inspect/">4 Inspect</a></li><li><a href="/first-home/buy/">5 Buy</a></li><li class="on"><span>6 Buy or rent?</span></li></ol>
+  <p class="meta">What owning would cost you compared with renting, year by year, and over 5, 10 and 15 years once the home's value rises.</p>
+
+  <div class="cols">
+  <div class="calcbox">
+    <p class="for" id="for"></p>
+    <div class="row2">
+      <label class="fl"><span>Rent you pay now (a week)</span><input id="rent" class="money" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="fl"><span>Rent and costs rise, % a year</span><input id="gr" type="number" step="0.5" value="3"></label>
+    </div>
+    <h3>The first 3 years</h3>
+    <div id="three"></div>
+  </div>
+  <div class="calcbox">
+    <div class="row2">
+      <label class="fl"><span>Home values rise, % a year</span><input id="hg" type="number" step="0.5" value="4"></label>
+      <span></span>
+    </div>
+    <h3>Over 5, 10 and 15 years, counting the rise in value</h3>
+    <div id="long"></div>
+  </div>
+  </div>
+
+  <div class="navrow"><a class="btn ghost" href="/first-home/buy/"><i class="ph ph-arrow-left"></i> Back to buying</a><a class="btn ghost" href="/app/">My budget</a></div>
+  <p class="meta">General information only, not financial advice. Home values and rents can fall as well as rise, and past growth doesn't mean future growth.</p>
+</main>
+<script src="/first-home/sync.js"></script>
+<script>
+(async () => {
+  await FH.pull();
+  const g = id => document.getElementById(id), KEY = 'eb.firsthome.rent.v1';
+  const $m = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-AU');
+  const $k = n => (n < 0 ? '-$' : '$') + (Math.abs(n) >= 1e6 ? (Math.abs(n) / 1e6).toFixed(2) + 'm' : Math.round(Math.abs(n) / 1000) + 'k');
+  const val = v => +String(v == null ? '' : v).replace(/[^\d.]/g, '') || 0, money = v => '$' + Math.round(val(v)).toLocaleString('en-AU');
+  const load = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } };
+  const pmt = (P, r, n) => { const i = r / 1200, m = n * 12; return i ? P * i / (1 - Math.pow(1 + i, -m)) : P / m; };
+  document.addEventListener('input', e => { const t = e.target; if (!t.classList || !t.classList.contains('money')) return; const raw = t.value.replace(/\D/g, ''); t.value = raw ? money(raw) : ''; }, true);
+  const x = load('eb.firsthome.v1').bv, S = load(KEY);
+  if (!x || !x.p) { g('for').innerHTML = 'Start with <a href="/first-home/">step 1</a>: it works out the price, loan and buying costs this page uses.'; return; }
+  g('rent').value = S.rent ? money(S.rent) : x.rent ? money(x.rent) : ''; if (S.gr != null) g('gr').value = S.gr; if (S.hg != null) g('hg').value = S.hg;
+  g('for').innerHTML = `For ${x.tried ? 'the price you tried' : 'your top price'} on <a href="/first-home/">step 1</a>, ${$m(x.p)}: a ${$m(x.loan)} loan at ${x.rate}% over ${x.term} years.`;
+  function draw() {
+    const rentW = val(g('rent').value), gr = (+g('gr').value || 0) / 100, hg = (+g('hg').value || 0) / 100;
+    try { localStorage.setItem(KEY, JSON.stringify({ rent: rentW, gr: g('gr').value, hg: g('hg').value })); } catch (e) { } FH.touch();
+    if (!rentW) { g('three').innerHTML = g('long').innerHTML = '<p class="note2">Add the rent you pay now to compare.</p>'; return; }
+    const rep = pmt(x.loan, x.rate, x.term), rows = []; let bal = x.loan;
+    for (let y = 0; y < 15; y++) {
+      const up = Math.pow(1 + gr, y); let int = 0, prin = 0;
+      for (let m = 0; m < 12 && bal > 0; m++) { const i = bal * x.rate / 1200, pd = Math.min(rep - i, bal); int += i; prin += pd; bal -= pd; }
+      const run = x.own * 12 * up, rooms = x.rooms * up;
+      rows.push({ n: y + 1, int, run, rooms, prin, own: int + run - rooms, rent: rentW * 52 * up });
+    }
+    const upto = (n, k) => rows.slice(0, n).reduce((a, r) => a + r[k], 0), wk = v => $m(v / 52) + '/wk', buy = x.costs - x.grant;
+    const cell = (v, f = $m) => `<td class="${v >= 0 ? 'g' : 'bad'}">${f(Math.abs(v))}<span class="w"> ${v >= 0 ? 'cheaper' : 'dearer'}</span></td>`;
+    const tOwn = upto(3, 'own') + buy, tRent = upto(3, 'rent');
+    g('three').innerHTML = `<div class="scroll"><table class="rt bvt"><thead><tr><th></th><th>Owning costs</th><th>Rent</th><th>Owning is</th></tr></thead><tbody>
+      ${rows.slice(0, 3).map(r => `<tr><th>Year ${r.n}</th><td>${$m(r.own)}<small>${wk(r.own)}</small></td><td>${$m(r.rent)}<small>${wk(r.rent)}</small></td>${cell(r.rent - r.own)}</tr>`).join('')}
+      <tr><th>Duty and costs${x.grant ? ' less grant' : ''}</th><td>${$m(buy)}</td><td>–</td>${cell(-buy)}</tr>
+      <tr class="sub"><th>Total</th><td>${$m(tOwn)}</td><td>${$m(tRent)}</td>${cell(tRent - tOwn)}</tr></tbody></table></div>
+      <p class="key">Green: owning is cheaper by that much. Red: dearer.</p>
+      <p class="note2"><b>Duty and costs</b> is stamp duty, registration and the other buying costs, paid once. <b>Owning costs</b> in year 1: interest ${$m(rows[0].int)} + rates, insurance and fees ${$m(rows[0].run)}${rows[0].rooms ? ` − room rent ${$m(rows[0].rooms)}` : ''}.</p>
+      <p class="note2"><b>Not counted as a cost:</b> the ${$m(upto(3, 'prin'))} you'd pay off the loan over 3 years. That's money you keep, as part of the home.</p>`;
+    const long = [5, 10, 15].map(n => { const own = upto(n, 'own') + buy, rise = x.p * (Math.pow(1 + hg, n) - 1), rent = upto(n, 'rent'); return { n, own, rise, rent, d: rent - (own - rise), later: x.p * Math.pow(1 + hg, n) }; });
+    g('long').innerHTML = `<div class="scroll"><table class="rt bvt"><thead><tr><th></th><th>Owning costs</th><th>Value rise</th><th>Rent</th><th>Owning is</th></tr></thead><tbody>
+      ${long.map(r => `<tr><th>${r.n}&nbsp;yrs</th><td>${$k(r.own)}</td><td class="g">−${$k(r.rise)}</td><td>${$k(r.rent)}</td>${cell(r.d, $k)}</tr>`).join('')}
+      </tbody></table></div>
+      <p class="key">Green: owning is cheaper by that much. Red: dearer.</p>
+      <p class="note2"><b>Owning is</b> rent minus (owning costs less the rise in value). Owning costs include stamp duty and buying costs. Selling costs (about 2–3% if you ever sell) aren't counted.</p>
+      <h3>The cost of waiting</h3>
+      <div class="scroll"><table class="rt bvt"><thead><tr><th>If you wait</th><th>It would cost</th><th>More by</th></tr></thead><tbody>
+      ${long.map(r => `<tr><th>${r.n}&nbsp;years</th><td>${$k(r.later)}</td><td class="bad">${$k(r.later - x.p)}</td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="note2">Today's price ${$m(x.p)}, rising ${+(hg * 100).toFixed(1)}% a year. Your deposit and stamp duty would need to grow with it, while you keep paying rent.</p>`;
+  }
+  document.addEventListener('input', e => { if (e.target.closest('.calcbox')) draw(); });
+  draw();
+})();
+</script>
+</body>
+</html>
