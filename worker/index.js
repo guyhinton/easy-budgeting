@@ -480,10 +480,14 @@ async function api(req, env, path) {
     return json({ ok: true, savedAt, bk: bo.uid });
   }
   if (path === '/listing' && m === 'GET') {
-    const u = cleanListing(new URL(req.url).searchParams.get('url') || '');
-    if (!u) return json({ ok: false, error: 'Not a listing link.' }, 400);
+    const asked = new URL(req.url).searchParams.get('url') || '';
+    let u = cleanListing(asked);
+    // A Domain alert email's tracking link (https://<code>.domain.com.au/...): follow it to the listing first.
+    const tracking = !u && /^https:\/\/[a-z0-9-]+\.domain\.com\.au\//i.test(asked) && !/^https:\/\/www\./i.test(asked);
+    if (!u && !tracking) return json({ ok: false, error: 'Not a listing link.' }, 400);
     if (await limited(env, 'lst', s.uid, 120, 3600)) return json({ ok: false, error: 'Too many.' }, 429);
-    return json(Object.assign({ ok: true }, await readListing(u)));
+    if (tracking) { u = cleanListing(await follow(asked, { n: 3, log: [] })); if (!u) return json({ ok: true, got: false, status: 0 }); }
+    return json(Object.assign({ ok: true, url: u }, await readListing(u)));
   }
   if (path === '/firsthome' && m === 'GET') { const bo = await budgetOwner(env, s), raw = await env.EB_KV.get('firsthome:' + bo.uid); return json(Object.assign({ ok: true, data: null, savedAt: null }, raw ? JSON.parse(raw) : {}, { fk: bo.uid, shared: bo.uid !== s.uid, share: shareInfo(bo.u) })); }
   if (path === '/firsthome' && m === 'PUT') {
@@ -700,7 +704,17 @@ async function readListing(url) {
   }
   const text = plainText(html);
   if (!price) price = priceIn(text);
-  const t = timeIn(text), at = t.at || '', mins = t.mins || 15;
+  let t = timeIn(text);
+  // Domain's page data lists inspections with start and end times, e.g. "openingDateTime":"2026-12-26T10:00:00+11:00".
+  if (!t.at) {
+    const nowL = new Date(Date.now() + 11 * 3600000).toISOString().slice(0, 16);
+    for (const m of html.matchAll(/"(?:openingDateTime|openingTime|startTime|start)"\s*:\s*"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})[^"]*"(?:[^{}]{0,200}?"(?:closingDateTime|closingTime|endTime|end)"\s*:\s*"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}))?/g)) {
+      if (m[1] < nowL) continue;
+      const mins = m[2] ? (Date.parse(m[2] + 'Z') - Date.parse(m[1] + 'Z')) / 60000 : 15;
+      if (!t.at || m[1] < t.at) t = { at: m[1], mins: mins > 0 && mins <= 180 ? mins : 15 };
+    }
+  }
+  const at = t.at || '', mins = t.mins || 15;
   return { got: true, status, mins, addr: /\d|,/.test(addr) && !/realestate\.com\.au|domain\.com\.au/i.test(addr) ? addr : '', price, at };
 }
 async function emailIn(message, env) {
