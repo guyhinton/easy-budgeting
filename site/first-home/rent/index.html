@@ -112,7 +112,7 @@
   if (!x || !x.p) { g('for').innerHTML = 'Start with <a href="/first-home/">Budget</a>: it works out the price, loan and buying costs this page uses.'; return; }
   g('rent').value = S.ra ? money(S.ra) : S.rent ? money(S.rent) : x.rent ? money(x.rent) : ''; if (S.rf) g('rf').value = S.rf; if (S.sh) g('sh').value = S.sh; if (S.gr != null) g('gr').value = S.gr; if (S.hg != null) g('hg').value = S.hg;
   ['cr', 'mt'].forEach(k => { if (S[k] != null) g(k).value = S[k]; }); ['wa', 'bi', 'sf'].forEach(k => { if (S[k] != null) g(k).value = money(S[k]); });
-  g('for').innerHTML = `For ${x.tried ? 'the price you tried' : 'your top price'} on <a href="/first-home/">Budget</a>, ${$m(x.p)}: a ${$m(x.loan)} loan at ${x.rate}% over ${x.term} years.`;
+  g('for').innerHTML = `For ${x.tried ? 'the price you tried' : 'your top price'} on <a href="/first-home/">Budget</a>, ${$m(x.p)}: a ${$m(x.loan)} loan (${Math.round(x.loan / x.p * 100)}% of the price) at ${x.rate}% over ${x.term} years.`;
   function draw() {
     const ra = val(g('rent').value), rf = g('rf').value, sh = +g('sh').value || 1, rentW = (rf === 'm' ? ra * 12 / 52 : ra) / sh;
     g('share').innerHTML = ra && (sh > 1 || rf === 'm') ? `Your share: <b>${$m(rentW)} a week</b>${rf === 'm' ? ` (${$m(rentW * 52 / 12)} a month)` : ''}` : '';
@@ -155,7 +155,7 @@
   function drawAsm() {
     const gr = +g('gr').value || 0, hg = +g('hg').value || 0;
     g('asm').innerHTML = [
-      `<b>The home:</b> ${$m(x.p)} from <a href="/first-home/">Budget</a>, with a ${$m(x.loan)} loan at ${x.rate}% over ${x.term} years, principal and interest. The rate stays the same throughout.`,
+      `<b>The home:</b> ${$m(x.p)} from <a href="/first-home/">Budget</a>, with a ${$m(x.loan)} loan (${Math.round(x.loan / x.p * 100)}% of the price) at ${x.rate}% over ${x.term} years, principal and interest. The rate stays the same throughout.`,
       `<b>Buying costs</b> (${$m(x.costs)}${x.grant ? `, less a ${$m(x.grant)} grant` : ''}): stamp duty, registration and other costs from Budget, paid once at the start.`,
       `<b>Rent</b> starts at the amount above and rises ${gr}% a year. Water usage, electricity, gas, internet and contents insurance are left out, because renters and owners both pay them.`,
       `<b>Only owners pay</b> council rates and levies (${g('cr').value}% of the home's value), water service charges (${g('wa').value || '$0'}), building insurance (${g('bi').value || '$0'}), repairs and upkeep (${g('mt').value}% of value)${val(g('sf').value) ? ` and strata (${g('sf').value})` : ''}. Landlords pay council rates and water service charges; tenants usually pay only the water they use. Rates and repairs grow with the home's value; the rest grow ${gr}% a year.`,

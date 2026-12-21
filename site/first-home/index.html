@@ -35,7 +35,7 @@
 .golink{display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--ink)}.golink>i{font-size:26px;color:var(--brand-d)}.golink span{flex:1;font-size:15px}.golink:hover{border-color:var(--brand)}
 .cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}
 .rt tr.part th{padding-left:22px;font-weight:600;color:var(--muted)}.rt tr.part td{color:var(--muted)}
-.cmp div{background:var(--bg);border-radius:14px;padding:12px 14px}.cmp span{font-size:14px;font-weight:700;color:var(--muted);display:block}.cmp b{font-size:24px;display:block}.cmp small{color:var(--muted);font-size:13px}
+.cmp div{background:var(--bg);border-radius:14px;padding:12px 14px}.cmp span{font-size:14px;font-weight:700;color:var(--muted);display:block}.cmp b{font-size:24px;display:block}.cmp small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
 .jobs{border-radius:14px;padding:12px 14px;margin:4px 0 12px;background:var(--inc-soft);font-size:15px}.jobs b{display:flex;gap:6px;align-items:center}.jobs i{font-size:20px;color:var(--inc)}
 .jobs.warn{background:#FFF1D6}.jobs.warn i{color:#B7791F}.jobs ul{margin:6px 0 0;padding-left:20px}.jobs li{margin:2px 0}
 .wide{max-width:1240px}
@@ -281,13 +281,13 @@
       <tr class="part"><th>Less stamp duty${x.dutyFull > x.d ? ` <small class="g">(saves ${$m(x.dutyFull - x.d)})</small>` : ''}</th><td>−${$m(x.d)}</td></tr>
       <tr class="part"><th>Less registration and other buying costs</th><td>−${$m(x.costs - x.d)}</td></tr>
       <tr><th>Your deposit: the rest of your savings</th><td>${$m(x.deposit)} <small>(${x.p ? (x.deposit / x.p * 100).toFixed(1) : 0}%)</small></td></tr>
-      <tr class="sub"><th>Home loan: price less deposit</th><td>${$m(x.loan)}</td></tr>
+      <tr class="sub"><th>Home loan: price less deposit</th><td>${$m(x.loan)} <small>(${x.p ? (x.loan / x.p * 100).toFixed(1) : 0}%)</small></td></tr>
       ${I.guar ? `<tr><th>Secured by your guarantor's property</th><td>${$m(x.guarantee)}</td></tr>` : ''}
       <tr><th>Repayments at ${I.rate}%</th><td>${$m(rep)} a month</td></tr>
       <tr class="part"><th>Interest <small>(first year)</small></th><td>${$m(intM)} a month</td></tr>
       <tr class="part"><th>Paying off the loan <small>(first year)</small></th><td>${$m(capM)} a month</td></tr>
       </tbody></table></div>
-      <div class="cmp"><div><span>Interest, per week</span><b>${$m(intM * 12 / 52)}</b><small>money that's gone, like rent</small></div>
+      <div class="cmp"><div><span>Interest, per week</span><b>${$m(intM * 12 / 52)}</b><small>gone, like rent</small></div>
       <div><span>Owning, per week</span><b>${$m(net)}</b><small>${I.roomRent ? 'after room rent, ' : ''}incl. rates and insurance</small></div>
       <div><span>Rent now, per week</span><b>${rentNow ? $m(rentNow) : '—'}</b><small>${rentNow ? 'from your budget' : 'not in your budget'}</small></div></div>
       ${!x.depOk ? `<p class="verdict">${I.guar ? `Even with the guarantee, you're ${$m(x.need - x.deposit)} short of the costs at this price.` : `Your deposit after costs is short by ${$m(x.need - x.deposit)} at this price.`}</p>` : ''}${I.guar && x.guarantee ? `<p class="note2">Your guarantor's property secures ${$m(x.guarantee)} until you pay the loan down to 80% of the value, often 3 to 5 years. If you can't pay, the bank can call on that guarantee, so they should get their own legal advice first.</p>` : ''}${!x.loanOk ? `<p class="verdict">That loan is ${$m(x.loan - lend(I).max)} more than a bank is likely to lend.</p>` : ''}`;
