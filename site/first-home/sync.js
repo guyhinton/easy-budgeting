@@ -65,6 +65,13 @@ window.FH = (() => {
 // h3[data-fold] makes the content up to the next h3 fold away (closed on phones unless data-fold="open").
 addEventListener('DOMContentLoaded', () => {
   const phone = matchMedia('(max-width:600px)').matches;
+  // Desktop: pills stick under the header; keep the gap right and show a line once stuck.
+  const hd = document.querySelector('header.nav'), pills = document.querySelector('.stepper');
+  if (hd && pills) {
+    const fit = () => document.documentElement.style.setProperty('--fhhd', hd.offsetHeight + 'px');
+    const mark = () => pills.classList.toggle('stuck', pills.getBoundingClientRect().top <= hd.offsetHeight + 1 && scrollY > 0);
+    fit(); mark(); addEventListener('resize', () => { fit(); mark(); }); addEventListener('scroll', mark, { passive: true });
+  }
   document.querySelectorAll('h3[data-fold]').forEach(h => {
     const body = document.createElement('div'); body.className = 'fbody';
     let n = h.nextElementSibling; while (n && n.tagName !== 'H3') { const nx = n.nextElementSibling; body.appendChild(n); n = nx; }
