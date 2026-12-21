@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#E0605A">
+<!-- Preview: kept out of search engines until it launches. -->
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="/app/icon-192.png"><link rel="apple-touch-icon" href="/app/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/icons/phosphor.css">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/first-home/lib/leaflet.css">
+<title>First home: what you want | Easy Budgeting</title>
+<style>
+.stepper{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;padding:0;list-style:none}
+.stepper li a,.stepper li span{display:block;font-size:14px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted);text-decoration:none}
+.stepper li.on span{background:var(--brand);border-color:var(--brand);color:#fff}
+.find{position:relative;margin-bottom:10px}
+.find input{width:100%;min-height:50px;border:1px solid var(--line);border-radius:12px;padding:0 14px 0 42px;font:16px Figtree,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.find input:focus{outline:2px solid var(--brand);outline-offset:1px}
+.find>i{position:absolute;left:14px;top:15px;font-size:20px;color:var(--muted)}
+.sugg{position:absolute;left:0;right:0;top:54px;z-index:1000;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -20px rgba(0,0,0,.35);margin:0;padding:4px;list-style:none;display:none}
+.sugg.on{display:block}
+.sugg li{padding:10px 12px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.sugg li b{font-weight:700}.sugg li small{color:var(--muted)}
+.sugg li.on,.sugg li:hover{background:var(--soft)}
+.sugg li.picked small::after{content:" ✓";color:var(--inc);font-weight:800}
+#map{height:min(62vh,520px);border-radius:14px;border:1px solid var(--line);background:#EEF2F3;z-index:0}
+.maptip{font:600 13px Figtree,system-ui,sans-serif;width:200px;white-space:normal}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.chip{min-height:42px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font:600 15px Figtree,system-ui,sans-serif;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.picked-list{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.pk{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:999px;padding:6px 6px 6px 12px;font-size:14px;font-weight:700}
+.pk small{font-weight:600;color:var(--muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk button{border:0;background:var(--card);border-radius:999px;width:28px;height:28px;cursor:pointer;color:var(--brand-d);font-size:16px;display:grid;place-items:center}
+.lbl{font-size:14px;font-weight:700;margin:14px 0 2px;display:block}
+.hint{font-size:14px;color:var(--muted);margin:0 0 6px}
+.summary{background:var(--inc-soft);border-radius:14px;padding:14px 16px;margin:14px 0 6px;font-weight:600}
+.navrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0}
+.leaflet-container{font-family:Figtree,system-ui,sans-serif}
+</style>
+</head>
+<body>
+<header class="wrap nav">
+  <a class="brand" href="/" aria-label="Easy Budgeting home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="8" y="9" width="24" height="22" rx="4" fill="#fff"/><rect x="11.5" y="21" width="4" height="7" rx="1.2" fill="#18845A"/><rect x="18" y="17" width="4" height="11" rx="1.2" fill="#18845A"/><rect x="24.5" y="13" width="4" height="15" rx="1.2" fill="#E0605A"/><path d="M8 13.5h24" stroke="#F6C9C4" stroke-width="1.6"/></svg>Easy Budgeting</a>
+  <a class="btn sm" href="/app/">My budget</a>
+</header>
+<main class="article calc">
+  <h1>Your first home: what you want</h1>
+  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">1 What I can afford</a></li><li class="on"><span>2 What I want</span></li><li><span>3 Set up alerts</span></li><li><span>4 Inspect and buy</span></li></ol>
+  <p class="meta">Pick where you'd like to live and what the home needs. You can change this any time.</p>
+
+  <div class="calcbox">
+    <h3 style="margin-top:0">Where</h3>
+    <p class="hint">Type a suburb or postcode, or tap areas on the map. Tap again to remove.</p>
+    <div class="find"><i class="ph ph-magnifying-glass"></i><input id="q" type="search" placeholder="e.g. Brunswick or 3056" autocomplete="off" aria-label="Find a suburb or postcode" role="combobox" aria-expanded="false" aria-controls="sugg"><ul id="sugg" class="sugg" role="listbox"></ul></div>
+    <div id="map" role="application" aria-label="Map of Victorian postcodes"></div>
+    <div id="picked" class="picked-list" aria-live="polite"></div>
+  </div>
+
+  <div class="calcbox">
+    <h3 style="margin-top:0">The home</h3>
+    <label class="fl"><span>Top price</span><input id="max" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="$0"></label>
+    <p class="hint" id="maxnote"></p>
+    <span class="lbl">Type of home</span>
+    <div class="chips" data-multi="type"><button class="chip" data-v="house">House</button><button class="chip" data-v="town">Townhouse</button><button class="chip" data-v="unit">Unit or apartment</button></div>
+    <span class="lbl">Bedrooms, at least</span>
+    <p class="hint" id="bednote"></p>
+    <div class="chips" data-one="beds"><button class="chip" data-v="1">1</button><button class="chip" data-v="2">2</button><button class="chip" data-v="3">3</button><button class="chip" data-v="4">4</button><button class="chip" data-v="5">5+</button></div>
+    <span class="lbl">Bathrooms, at least</span>
+    <div class="chips" data-one="baths"><button class="chip" data-v="1">1</button><button class="chip" data-v="2">2</button><button class="chip" data-v="3">3+</button></div>
+    <span class="lbl">Car spaces, at least</span>
+    <div class="chips" data-one="cars"><button class="chip" data-v="0">Any</button><button class="chip" data-v="1">1</button><button class="chip" data-v="2">2+</button></div>
+    <span class="lbl">Nice to have</span>
+    <div class="chips" data-multi="nice"><button class="chip" data-v="train">Near a train or tram</button><button class="chip" data-v="yard">Outdoor space</button><button class="chip" data-v="study">Study</button><button class="chip" data-v="garage">Garage</button><button class="chip" data-v="quiet">Quiet street</button><button class="chip" data-v="park">Near parks or trails</button><button class="chip" data-v="reno">Happy to renovate</button></div>
+    <span class="lbl">When would you like to buy?</span>
+    <div class="chips" data-one="when"><button class="chip" data-v="now">As soon as I can</button><button class="chip" data-v="6m">In the next 6 months</button><button class="chip" data-v="2027">Some time in 2027</button><button class="chip" data-v="look">Just looking for now</button></div>
+    <div class="summary" id="sum"></div>
+  </div>
+
+  <div class="navrow"><a class="btn ghost" href="/first-home/"><i class="ph ph-arrow-left"></i> What I can afford</a><span class="btn" aria-disabled="true" style="opacity:.55;cursor:default">Next: set up alerts (coming soon)</span></div>
+  <p class="meta">Saved on this device. Postcode areas: Australian Bureau of Statistics (CC BY 4.0). Map: © OpenStreetMap contributors, © CARTO.</p>
+</main>
+<script src="/first-home/lib/leaflet.js"></script>
+<script>
+{
+  const KEY = 'eb.firsthome.prefs.v1', AFF = 'eb.firsthome.v1';
+  const g = id => document.getElementById(id), val = v => +String(v == null ? '' : v).replace(/[^\d.]/g, '') || 0;
+  const money = v => '$' + Math.round(val(v)).toLocaleString('en-AU');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const load = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } };
+  const aff = load(AFF);
+  const P = Object.assign({ pcs: [], max: 0, type: ['house', 'town'], beds: '', baths: '1', cars: '0', nice: [], when: '' }, load(KEY));
+  if (!P.max && aff.top) P.max = aff.top;
+  if (!P.beds) P.beds = String(Math.min(5, 1 + (+aff.rooms || 0)));
+  const save = () => { P.updatedAt = new Date().toISOString(); try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } };
+
+  // ── Money box
+  const mx = g('max'); mx.value = P.max ? money(P.max) : '';
+  mx.addEventListener('input', () => { const pos = mx.selectionStart || 0, before = mx.value.slice(0, pos).replace(/\D/g, '').length, raw = mx.value.replace(/\D/g, '');
+    mx.value = raw ? money(raw) : ''; let i = 0, n = 0; while (i < mx.value.length && n < before) { if (/\d/.test(mx.value[i])) n++; i++; } try { mx.setSelectionRange(i, i); } catch (x) { }
+    P.max = val(raw); save(); summary(); });
+  g('maxnote').textContent = aff.top ? `From step 1, you could look up to about ${money(aff.top)}.` : 'Work this out in step 1 first, or type a price.';
+  const rooms = +aff.rooms || 0; g('bednote').textContent = rooms ? `You plan to rent out ${rooms} room${rooms > 1 ? 's' : ''}, so you need at least ${1 + rooms} bedrooms.` : '';
+
+  // ── Chips
+  document.querySelectorAll('[data-one],[data-multi]').forEach(box => {
+    const k = box.dataset.one || box.dataset.multi, multi = !!box.dataset.multi;
+    const draw = () => box.querySelectorAll('.chip').forEach(b => { const on = multi ? P[k].includes(b.dataset.v) : P[k] === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    box.querySelectorAll('.chip').forEach(b => b.onclick = () => { const v = b.dataset.v;
+      if (multi) P[k] = P[k].includes(v) ? P[k].filter(x => x !== v) : P[k].concat(v); else P[k] = P[k] === v ? '' : v;
+      draw(); save(); summary(); });
+    draw();
+  });
+
+  // ── Map and postcodes
+  const map = L.map('map', { preferCanvas: true, zoomSnap: .5, scrollWheelZoom: false, tap: true }).setView([-37.81, 144.98], 10);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 17, subdomains: 'abcd', attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, © <a href="https://carto.com/attributions">CARTO</a>, postcodes © ABS' }).addTo(map);
+  map.on('focus', () => map.scrollWheelZoom.enable());
+  const byPc = {}, names = [];
+  const style = pc => P.pcs.includes(pc) ? { color: '#C2463F', weight: 2, fillColor: '#E0605A', fillOpacity: .45 } : { color: '#9B8587', weight: .8, fillColor: '#ffffff', fillOpacity: .05 };
+  const shortS = s => { const a = s ? s.split(', ') : []; return a.length > 3 ? a.slice(0, 3).join(', ') + ' +' + (a.length - 3) : a.join(', '); };
+  function toggle(pc, fly) {
+    P.pcs = P.pcs.includes(pc) ? P.pcs.filter(x => x !== pc) : P.pcs.concat(pc).sort();
+    const l = byPc[pc]; if (l) { l.setStyle(style(pc)); if (fly && P.pcs.includes(pc)) map.flyToBounds(l.getBounds(), { maxZoom: 13, duration: .6 }); }
+    save(); drawPicked(); summary();
+  }
+  function drawPicked() {
+    g('picked').innerHTML = P.pcs.length ? P.pcs.map(pc => `<span class="pk">${pc} <small>${esc(shortS(byPc[pc] ? byPc[pc].feature.properties.s : ''))}</small><button type="button" data-rm="${pc}" aria-label="Remove ${pc}"><i class="ph ph-x"></i></button></span>`).join('') : '<span class="hint">No areas picked yet.</span>';
+    g('picked').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => toggle(b.dataset.rm));
+  }
+  fetch('/first-home/vic-postcodes.json').then(r => r.json()).then(gj => {
+    L.geoJSON(gj, { style: f => style(f.properties.pc), onEachFeature: (f, l) => {
+      const p = f.properties; byPc[p.pc] = l;
+      (p.s ? p.s.split(', ') : []).forEach(s => names.push({ s, pc: p.pc, k: s.toLowerCase() }));
+      l.bindTooltip(`<div class="maptip"><b>${p.pc}</b> ${esc(shortS(p.s))}</div>`, { sticky: true, direction: 'top' });
+      l.on('click', () => toggle(p.pc));
+      l.on('mouseover', () => { if (!P.pcs.includes(p.pc)) l.setStyle({ fillColor: '#E0605A', fillOpacity: .18 }); });
+      l.on('mouseout', () => l.setStyle(style(p.pc)));
+    } }).addTo(map);
+    names.sort((a, b) => a.k < b.k ? -1 : 1);
+    drawPicked(); summary();
+    const sel = P.pcs.map(pc => byPc[pc]).filter(Boolean); if (sel.length) map.fitBounds(L.featureGroup(sel).getBounds(), { maxZoom: 12, padding: [20, 20] });
+  });
+
+  // ── Search: suburb names or postcodes
+  const q = g('q'), sg = g('sugg'); let hits = [], cur = 0;
+  function find() {
+    const t = q.value.trim().toLowerCase(); if (!t) { hits = []; return show(); }
+    if (/^\d+$/.test(t)) hits = Object.keys(byPc).filter(pc => pc.startsWith(t)).sort().slice(0, 8).map(pc => ({ pc, s: shortS(byPc[pc].feature.properties.s) || 'Postcode ' + pc }));
+    else { const a = names.filter(n => n.k.startsWith(t)), b = names.filter(n => !n.k.startsWith(t) && n.k.includes(t)); hits = a.concat(b).slice(0, 8); }
+    cur = 0; show();
+  }
+  function show() {
+    sg.innerHTML = hits.map((h, i) => `<li role="option" data-i="${i}" class="${i === cur ? 'on' : ''}${P.pcs.includes(h.pc) ? ' picked' : ''}"><b>${esc(h.s)}</b><small>${h.pc}</small></li>`).join('') || (q.value.trim() ? '<li>No match in Victoria</li>' : '');
+    sg.classList.toggle('on', !!q.value.trim()); q.setAttribute('aria-expanded', sg.classList.contains('on'));
+    sg.querySelectorAll('[data-i]').forEach(li => li.onmousedown = e => { e.preventDefault(); pick(+li.dataset.i); });
+  }
+  function pick(i) { const h = hits[i]; if (!h) return; if (!P.pcs.includes(h.pc)) toggle(h.pc, true); else if (byPc[h.pc]) map.flyToBounds(byPc[h.pc].getBounds(), { maxZoom: 13, duration: .6 }); q.value = ''; hits = []; show(); q.focus(); }
+  q.addEventListener('input', find);
+  q.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { cur = Math.min(hits.length - 1, cur + 1); show(); e.preventDefault(); } else if (e.key === 'ArrowUp') { cur = Math.max(0, cur - 1); show(); e.preventDefault(); } else if (e.key === 'Enter') { pick(cur); e.preventDefault(); } else if (e.key === 'Escape') { q.value = ''; hits = []; show(); } });
+  q.addEventListener('blur', () => setTimeout(() => sg.classList.remove('on'), 150));
+
+  // ── Summary in plain words
+  function summary() {
+    const T = { house: 'house', town: 'townhouse', unit: 'unit' }, types = P.type.map(t => T[t]);
+    const kinds = types.length ? types.slice(0, -1).join(', ') + (types.length > 1 ? ' or ' : '') + types.slice(-1) : 'home';
+    const where = P.pcs.length ? `in ${P.pcs.length > 4 ? P.pcs.length + ' postcodes' : P.pcs.join(', ')}` : 'anywhere (pick some areas above)';
+    g('sum').innerHTML = `<i class="ph ph-magnifying-glass"></i> Looking for a ${P.beds ? P.beds + '+ bedroom ' : ''}${kinds}${P.max ? ' up to ' + money(P.max) : ''} ${esc(where)}.`;
+  }
+  summary();
+}
+</script>
+</body>
+</html>

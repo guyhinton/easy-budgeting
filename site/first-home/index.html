@@ -14,8 +14,8 @@
 <title>First home: what can I afford? | Easy Budgeting</title>
 <style>
 .stepper{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;padding:0;list-style:none}
-.stepper li{font-size:14px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted)}
-.stepper li.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.stepper li a,.stepper li span{display:block;font-size:14px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted);text-decoration:none}
+.stepper li.on span{background:var(--brand);border-color:var(--brand);color:#fff}
 .src{display:flex;gap:12px;align-items:flex-start;background:var(--inc-soft);border-radius:14px;padding:12px 14px;margin:0 0 14px}
 .src.off{background:var(--soft)}.src i{font-size:26px;color:var(--inc)}.src.off i{color:var(--brand-d)}.src p{margin:0;font-size:15px}.src .btn{margin-top:8px}
 .sals{display:grid;gap:2px;margin:0 0 8px}
@@ -42,7 +42,7 @@
 </header>
 <main class="article calc">
   <h1>Your first home: what can you afford?</h1>
-  <ol class="stepper" aria-label="Steps"><li class="on">1 What I can afford</li><li>2 What I want</li><li>3 Set up alerts</li><li>4 Inspect and buy</li></ol>
+  <ol class="stepper" aria-label="Steps"><li class="on"><span>1 What I can afford</span></li><li><a href="/first-home/wants/">2 What I want</a></li><li><span>3 Set up alerts</span></li><li><span>4 Inspect and buy</span></li></ol>
   <p class="meta">Victoria. We start from your Easy Budgeting budget, then work out a price range the way a bank would.</p>
 
   <div class="calcbox">
@@ -51,24 +51,24 @@
     <h3>Income from your budget</h3>
     <div id="sals" class="sals"></div>
     <div class="row2">
-      <label class="fl"><span>Other regular income counted (a year)</span><input id="oth" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
-      <label class="fl"><span>Living costs from your budget (a month)</span><input id="liv" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+      <label class="fl"><span>Other regular income counted (a year)</span><input id="oth" class="money" type="text" inputmode="numeric" autocomplete="off" value="$0"></label>
+      <label class="fl"><span>Living costs from your budget (a month)</span><input id="liv" class="money" type="text" inputmode="numeric" autocomplete="off" value="$0"></label>
     </div>
     <p class="note2" id="livnote">Everything in your budget except rent, savings and loan repayments.</p>
     <div class="row2">
-      <label class="fl"><span>Loan repayments, e.g. car (a month)</span><input id="loans" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
-      <label class="fl"><span>Credit card limits (total)</span><input id="cards" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+      <label class="fl"><span>Loan repayments, e.g. car (a month)</span><input id="loans" class="money" type="text" inputmode="numeric" autocomplete="off" value="$0"></label>
+      <label class="fl"><span>Credit card limits (total)</span><input id="cards" class="money" type="text" inputmode="numeric" autocomplete="off" value="$0"></label>
     </div>
     <label class="tick"><input id="help" type="checkbox"> I have a HELP (student) debt</label>
 
     <h3>Your savings and the home</h3>
     <div class="row2">
-      <label class="fl"><span>Savings for the purchase</span><input id="cash" type="number" inputmode="decimal" min="0" step="any" value="60000"></label>
+      <label class="fl"><span>Savings for the purchase</span><input id="cash" class="money" type="text" inputmode="numeric" autocomplete="off" value="$60,000"></label>
       <label class="fl"><span>Buying</span><select id="kind"><option value="est">An established home</option><option value="new">A brand new home</option></select></label>
     </div>
     <div class="row2">
-      <label class="fl"><span>Spare rooms to rent out</span><select id="rooms"><option value="0">None</option><option value="1">1 room</option><option value="2">2 rooms</option><option value="3">3 rooms</option></select></label>
-      <label class="fl"><span>Rent per room (a week)</span><input id="rr" type="number" inputmode="decimal" min="0" step="any" value="250"></label>
+      <label class="fl"><span>Spare rooms to rent out</span><select id="rooms"><option value="$0">None</option><option value="1">1 room</option><option value="2">2 rooms</option><option value="3">3 rooms</option></select></label>
+      <label class="fl"><span>Rent per room (a week)</span><input id="rr" class="money" type="text" inputmode="numeric" autocomplete="off" value="$250"></label>
     </div>
     <label class="tick"><input id="fhb" type="checkbox" checked> I've never owned a home in Australia</label>
 
@@ -79,8 +79,8 @@
         <label class="fl"><span>Loan term (years)</span><input id="term" type="number" inputmode="numeric" min="5" max="30" value="30"></label>
       </div>
       <div class="row2">
-        <label class="fl"><span>Owning costs: rates, water, insurance (a month)</span><input id="own" type="number" inputmode="decimal" min="0" step="any" value="350"></label>
-        <label class="fl"><span>Other buying costs: conveyancer, inspections, loan fees</span><input id="fees" type="number" inputmode="decimal" min="0" step="any" value="3000"></label>
+        <label class="fl"><span>Owning costs: rates, water, insurance (a month)</span><input id="own" class="money" type="text" inputmode="numeric" autocomplete="off" value="$350"></label>
+        <label class="fl"><span>Other buying costs: conveyancer, inspections, loan fees</span><input id="fees" class="money" type="text" inputmode="numeric" autocomplete="off" value="$3,000"></label>
       </div>
       <p class="note2">Banks test whether you could still pay if rates rose by the buffer (3% is the APRA guide). They count about 80% of rent from rooms and use the higher of your living costs or a benchmark.</p>
     </details>
@@ -90,10 +90,11 @@
 
   <div class="calcbox">
     <h3 style="margin-top:0">Try a price</h3>
-    <label class="fl"><span>Purchase price</span><input id="try" type="number" inputmode="decimal" min="0" step="5000" placeholder="Your top price"></label>
+    <label class="fl"><span>Purchase price</span><input id="try" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="Your top price"></label>
     <div id="tryout"></div>
   </div>
 
+  <div style="display:flex;justify-content:flex-end;margin:18px 0"><a class="btn" href="/first-home/wants/">Next: what I want <i class="ph ph-arrow-right"></i></a></div>
   <div class="article box">
     <b>Help for first home buyers in Victoria</b>
     <ul>
@@ -113,7 +114,12 @@
   const SHADE = { bonus: .8, side: .8, rentin: .8, div: .8, int: .8, gov: .8 };
   const $m = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-AU');
   const $k = n => n >= 1e6 ? '$' + (n / 1e6).toFixed(2).replace(/0$/, '') + 'm' : '$' + Math.round(n / 1000) + 'k';
-  const g = id => document.getElementById(id), num = id => Math.max(0, +g(id).value || 0);
+  const g = id => document.getElementById(id), val = v => +String(v == null ? '' : v).replace(/[^\d.]/g, '') || 0, num = id => Math.max(0, val(g(id).value));
+  const money = v => '$' + Math.round(val(v)).toLocaleString('en-AU'), setM = (id, v) => { g(id).value = money(v); };
+  // Money boxes show $150,000 as you type; the caret stays after the same digit.
+  document.addEventListener('input', e => { const t = e.target; if (!t.classList || !t.classList.contains('money')) return;
+    const pos = t.selectionStart || 0, digitsBefore = t.value.slice(0, pos).replace(/\D/g, '').length, raw = t.value.replace(/\D/g, '');
+    t.value = raw ? money(raw) : ''; let i = 0, n = 0; while (i < t.value.length && n < digitsBefore) { if (/\d/.test(t.value[i])) n++; i++; } if (!digitsBefore) i = t.value.length ? 1 : 0; try { t.setSelectionRange(i, i); } catch (x) { } }, true);
   const KEY = 'eb.firsthome.v1';
   let sal = [], rentNow = 0;
 
@@ -182,26 +188,27 @@
       <p class="limits">Counted: ${$m(L.income)} a month after tax${I.roomRent ? ' (incl. 80% of room rent)' : ''}, living costs ${$m(L.living)}${L.usedHem ? ' (the bank\'s benchmark, higher than your budget)' : ''}, other commitments ${$m(L.commit)}.</p>
       <h3>At ${$k(top)}</h3>${table(at(top, I, L), I)}`;
     const tp = num('try'); g('try').placeholder = top ? 'Your top price: ' + $m(top) : 'Type a price';
+    try { const o = saved(); o.top = top || 0; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { }
     g('tryout').innerHTML = tp ? table(at(tp, I, L), I) : '<p class="note2">Type a price to see the costs, deposit and repayments for it.</p>';
   }
 
   function drawSals() {
     g('sals').innerHTML = sal.length ? sal.map((s, i) => `<label class="tick"><input type="checkbox" data-s="${i}"${s.on ? ' checked' : ''}> ${s.name}: ${$m(s.gross)} a year before tax</label>`).join('') + '<p class="note2">Untick any income that isn’t from the people buying.</p>'
-      : `<label class="fl"><span>Salary before tax, all jobs (a year)</span><input id="g0" type="number" inputmode="decimal" min="0" step="any" value="${saved().g0 || 0}"></label>`;
+      : `<label class="fl"><span>Salary before tax, all jobs (a year)</span><input id="g0" class="money" type="text" inputmode="numeric" autocomplete="off" value="${money(saved().g0)}"></label>`;
     g('sals').querySelectorAll('[data-s]').forEach(b => b.onchange = () => { sal[+b.dataset.s].on = b.checked; run(); });
   }
   function save() { const o = {}; document.querySelectorAll('.calcbox input,.calcbox select').forEach(e => { if (e.id) o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } }
   function saved() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
-  function restore(skip) { const o = saved(); Object.keys(o).forEach(k => { const e = g(k); if (!e || skip[k]) return; e.type === 'checkbox' ? e.checked = o[k] : e.value = o[k]; }); }
+  function restore(skip) { const o = saved(); Object.keys(o).forEach(k => { const e = g(k); if (!e || skip[k]) return; e.type === 'checkbox' ? e.checked = o[k] : e.value = e.classList.contains('money') && o[k] !== '' ? money(o[k]) : o[k]; }); }
 
   // Read the budget: yearly amounts of ongoing rows.
   function fromBudget(B) {
     const live = B.lines.filter(l => l.last === null && l.freq !== 'once'), yr = l => (+l.amount || 0) * (FREQ[l.freq] || 0);
     sal = live.filter(l => l.salary).map(l => ({ name: l.name || 'Salary', gross: l.gross === false ? grossOf(yr(l)) : yr(l), on: true, help: !!l.help }));
     g('help').checked = sal.some(s => s.help);
-    g('oth').value = Math.round(live.filter(l => l.type === 'inc' && !l.salary).reduce((a, l) => a + yr(l) * (SHADE[l.pill] || .8), 0));
-    g('liv').value = Math.round(live.filter(l => l.type === 'exp' && !SKIP[l.pill]).reduce((a, l) => a + yr(l), 0) / 12);
-    g('loans').value = Math.round(live.filter(l => l.pill === 'loan').reduce((a, l) => a + yr(l), 0) / 12);
+    setM('oth', Math.round(live.filter(l => l.type === 'inc' && !l.salary).reduce((a, l) => a + yr(l) * (SHADE[l.pill] || .8), 0)));
+    setM('liv', Math.round(live.filter(l => l.type === 'exp' && !SKIP[l.pill]).reduce((a, l) => a + yr(l), 0) / 12));
+    setM('loans', Math.round(live.filter(l => l.pill === 'loan').reduce((a, l) => a + yr(l), 0) / 12));
     rentNow = live.filter(l => l.pill === 'rent').reduce((a, l) => a + yr(l), 0) / 52;
     g('livnote').textContent = 'From your budget: everything except rent, savings and loan repayments. Other income counts at 80%, as banks do.';
   }
