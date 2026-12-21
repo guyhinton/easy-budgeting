@@ -81,7 +81,7 @@
       <label class="fl"><span>Savings now</span><input id="wc" class="money" type="text" inputmode="numeric"></label>
       <label class="fl"><span>You save a month</span><input id="ws" class="money" type="text" inputmode="numeric"></label>
       <label class="fl"><span>Savings earn a year (%)</span><input id="ir" type="number" step="0.5" value="7"></label>
-      <label class="fl"><span>Prices change a year (%)</span><input id="wg" type="number" step="0.5" value="3"></label>
+      <label class="fl"><span>Prices change a year (%)</span><input id="wg" type="number" step="0.5" value="4"></label>
     </div>
     <p class="note2" id="wfrom"></p>
     <div class="summary" id="wait"></div>
@@ -116,8 +116,8 @@
   const RK = 'eb.firsthome.rent.v1', RS = load(RK);
   const I = Object.assign({ wp: 0, wm: 12, wg: 3 }, load(KEY));
   if (I.wc == null) I.wc = num(aff.cash); if (I.ws == null || (I.ws === 1000 && !I.wsSet && aff.saveM)) I.ws = aff.saveM || 0;
-  I.ir = RS.ir != null ? +RS.ir : 7;
-  const save = () => { const o = load(KEY); Object.assign(o, { wp: I.wp, wm: I.wm, wg: I.wg, ws: I.ws, wc: I.wc, wsSet: true }); const r = load(RK); r.ir = I.ir;
+  I.ir = RS.ir != null ? +RS.ir : 7; I.wg = RS.hg != null && RS.hg !== '' ? +RS.hg : 4;
+  const save = () => { const o = load(KEY); Object.assign(o, { wp: I.wp, wm: I.wm, wg: I.wg, ws: I.ws, wc: I.wc, wsSet: true }); const r = load(RK); r.ir = I.ir; r.hg = I.wg;
     try { localStorage.setItem(KEY, JSON.stringify(o)); localStorage.setItem(RK, JSON.stringify(r)); } catch (e) { } FH.touch(); };
   // Waiting: price change against extra savings.
   const setM = (el, v) => el.value = v ? money(v) : '';
@@ -125,19 +125,32 @@
   if (!I.wp) I.wp = Math.round((aff.top || P.max || 600000) / 1000) * 1000;
   setM(g('wp'), I.wp); g('wm').value = I.wm; g('wg').value = I.wg; setM(g('ws'), I.ws); setM(g('wc'), I.wc); g('ir').value = I.ir;
   g('wfrom').innerHTML = aff.saveM ? 'Savings now and the monthly amount start from <a href="/first-home/">Budget</a> and the Savings rows of <a href="/app/">your budget</a>.' : 'Tip: add a Savings row to <a href="/app/">your budget</a> and the monthly amount fills in here.';
+  // Rent from Buy vs rent (or your budget); loan, rate and costs from Budget; owner-only costs from Buy vs rent's settings.
+  const X = aff.bv || null, rentW = +RS.rent || (X && +X.rent) || 0;
   function drawWait() {
     I.wp = num(g('wp').value); I.wm = Math.min(60, Math.max(1, +g('wm').value || 12)); I.wg = +g('wg').value || 0; I.ws = num(g('ws').value); I.wc = num(g('wc').value); I.ir = +g('ir').value || 0;
-    const up = I.wp * (Math.pow(1 + I.wg / 100, I.wm / 12) - 1), mr = Math.pow(1 + I.ir / 100, 1 / 12) - 1;
+    const t = I.wm / 12, mo = I.wm + ' month' + (I.wm > 1 ? 's' : ''), mr = Math.pow(1 + I.ir / 100, 1 / 12) - 1;
+    // Savings earnings: on what you have and what you put away. What you put away isn't a gain itself: buying, it would pay the loan down.
     let bal = I.wc; for (let m = 0; m < I.wm; m++) bal = bal * (1 + mr) + I.ws;
-    const put = I.ws * I.wm, earned = bal - I.wc - put, gain = put + earned, net = gain - up;
-    const mo = I.wm + ' month' + (I.wm > 1 ? 's' : '');
-    // Break-even: the return your savings would need for their earnings alone to match the price rise.
-    const yrRise = I.wp * I.wg / 100, need = I.wc ? yrRise / I.wc * 100 : 0;
-    g('wait').innerHTML = `<p>In ${mo}, a ${money(I.wp)} home ${up >= 0 ? 'would cost about <b>' + money(up) + ' more</b>' : 'would cost about <b>' + money(-up) + ' less</b>'}.</p>
-      <p>Your savings would grow from ${money(I.wc)} to <b>${money(bal)}</b>: ${money(put)} you put away, plus <b>${money(earned)}</b> earned at ${I.ir}% a year.</p>
-      <p>${net >= 0 ? `Waiting leaves you about <b class="g">${money(net)} better off</b>.` : `Waiting leaves you about <b class="bad">${money(-net)} worse off</b>, so if you're ready, buying sooner makes sense.`}</p>
-      <p class="note2">This leaves out rent and loan interest, as if the rent you pay while you wait is about the same as the interest you'd pay if you bought now. <a href="/first-home/rent/">Buy vs rent</a> compares those properly.</p>
-      ${I.wc && I.wg > 0 ? `<p class="note2">Why the rates alone don't decide it: ${I.wg}% on a ${money(I.wp)} home is ${money(yrRise)} a year, while ${I.ir}% on ${money(I.wc)} of savings is ${money(I.wc * I.ir / 100)}. Earnings alone would need about ${Math.round(need)}% a year to keep up; what you put away each month makes up the rest.</p>` : ''}`;
+    const earned = bal - I.wc - I.ws * I.wm;
+    // The higher price, plus stamp duty and costs growing with it.
+    const up = I.wp * (Math.pow(1 + I.wg / 100, t) - 1), costUp = X && X.p ? X.costs / X.p * up : 0, rise = up + costUp;
+    let html = `<p>In ${mo}, a ${money(I.wp)} home ${up >= 0 ? `would cost about <b>${money(rise)} more</b>${costUp ? `, counting the extra stamp duty` : ''}` : `would cost about <b>${money(-rise)} less</b>`}.</p>`;
+    let gap = 0;
+    if (X && X.p && rentW) {
+      // Buying now: interest on the loan, plus rates, water, insurance and repairs, less room rent. Waiting: the rent.
+      const loan = Math.max(0, I.wp - (X.p - X.loan)), r = X.rate / 1200, n = X.term * 12, rep = r ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n;
+      let b = loan, int = 0; for (let m = 0; m < I.wm; m++) { const i = b * r; int += i; b -= rep - i; }
+      const mt = (RS.mt != null && RS.mt !== '' ? +RS.mt : .5) / 100, strata = +RS.sf || 0;
+      const owner = ((+X.own || 0) * 12 + I.wp * mt + strata) * t, rooms = (X.rooms || 0) * t, own = int + owner - rooms, rent = rentW * 52 * t;
+      gap = own - rent;
+      html += `<p>Waiting, you'd pay <b>${money(rent)}</b> in rent. Buying now, you'd pay <b>${money(own)}</b>: ${money(int)} loan interest plus ${money(owner)} rates, water, insurance and repairs${rooms ? `, less ${money(rooms)} room rent` : ''}. ${gap >= 0 ? `So renting costs <b>${money(gap)} less</b>.` : `So renting costs <b>${money(-gap)} more</b>.`}</p>`;
+    } else html += `<p class="note2">${X && X.p ? 'Add the rent you pay on <a href="/first-home/rent/">Buy vs rent</a>' : 'Work out your price on <a href="/first-home/">Budget</a> and add your rent on <a href="/first-home/rent/">Buy vs rent</a>'} to count rent against loan interest here.</p>`;
+    html += `<p>Your savings would earn <b>${money(earned)}</b> at ${I.ir}% a year, on your ${money(I.wc)}${I.ws ? ` and the ${money(I.ws)} a month you put away` : ''}.</p>`;
+    const net = earned + gap - rise;
+    html += `<p>${net >= 0 ? `Waiting leaves you about <b class="g">${money(net)} better off</b>.` : `Waiting leaves you about <b class="bad">${money(-net)} worse off</b>, so if you're ready, buying sooner makes sense.`}</p>`;
+    if (I.ws) html += `<p class="note2">What you put away each month isn't counted as a gain itself: if you bought, it would pay the loan down instead.</p>`;
+    g('wait').innerHTML = html;
   }
   ['wp', 'wm', 'wg', 'ws', 'wc', 'ir'].forEach(id => g(id).addEventListener('input', () => { drawWait(); save(); }));
   drawWait();
