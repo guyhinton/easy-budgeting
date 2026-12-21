@@ -127,7 +127,7 @@ addEventListener('DOMContentLoaded', () => {
   const link = s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`, btn = i => `<button type="button" data-x="${i}"><i class="ph ${extras[i].dataset.icon || 'ph-info'}"></i>${extras[i].dataset.more}</button>`;
   const idx = extras.map((el, i) => i), pageX = idx.filter(i => !last.includes(extras[i].dataset.more)), endX = idx.filter(i => last.includes(extras[i].dataset.more));
   // Plan-wide items, on phones in More and on computers in the header's More: partner, broker summary, start again, Easy Budgeting home.
-  const plan = `<button type="button" data-act="partner"><i class="ph ph-users"></i><span class="fhpl">Share with your partner</span></button>` + link(SUM)
+  const plan = link(['/first-home/?guide=1', 'ph-compass', '', 'Step-by-step guide']) + `<button type="button" data-act="partner"><i class="ph ph-users"></i><span class="fhpl">Share with your partner</span></button>` + link(SUM)
     + `<button type="button" data-act="erase"><i class="ph ph-arrow-counter-clockwise"></i>Start a new search</button>` + link(['/', 'ph-house', '', 'Easy Budgeting home']);
   const main = sheet('More', top3.map(link).join('') + pageX.map(btn).join('') + plan + endX.map(btn).join(''));
   const dmore = phone ? null : sheet('More', plan);
