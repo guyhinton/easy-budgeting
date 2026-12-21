@@ -84,7 +84,7 @@
     <h3 style="margin-top:0">Is it worth waiting?</h3>
     <p class="hint">While you wait, your savings keep growing: what you put away each month, plus what they earn invested. Prices can move too. Try your own numbers.</p>
     <div class="row2">
-      <label class="fl"><span>Price you're looking at</span><input id="wp" class="money" type="text" inputmode="numeric"></label>
+      <label class="fl"><span>Price you're looking at, at today's prices</span><input id="wp" class="money" type="text" inputmode="numeric"></label>
       <label class="fl"><span>When you'd buy</span><select id="wb"></select></label>
       <label class="fl"><span>Savings now</span><input id="wc" class="money" type="text" inputmode="numeric"></label>
       <label class="fl"><span>You save a month</span><input id="ws" class="money" type="text" inputmode="numeric"></label>
@@ -154,7 +154,7 @@
     const up = I.wp * (Math.pow(1 + I.wg / 100, t) - 1), when = buyD;
     const pcOn = promise && g('pc').checked, cNow = FHR.costsAt(BY, I.wp, new Date(), false), cLater = FHR.costsAt(BY, I.wp + up, when, pcOn), dc = cLater.net - cNow.net, rise = up + dc;
     const dd = c => new Date(c.from + 'T00:00').toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
-    let html = `<p>In ${mo}, a ${money(I.wp)} home ${up >= 0 ? `would cost about <b>${money(up)} more</b>` : `would cost about <b>${money(-up)} less</b>`}.`
+    let html = `<p>In ${mo}, a home costing ${money(I.wp)} today ${up >= 0 ? `would cost about <b>${money(up)} more</b>` : `would cost about <b>${money(-up)} less</b>`}.`
       + ` Stamp duty and buying costs${cNow.grant || cLater.grant ? ', less grants,' : ''} would be ${money(cLater.net)} instead of ${money(cNow.net)} now: <b class="${dc <= 0 ? 'g' : 'bad'}">${money(Math.abs(dc))} ${dc <= 0 ? 'less' : 'more'}</b>.</p>`
       + (cLater.used.length ? `<p class="note2">Counted: from ${cLater.used.map(c => `${dd(c)}, ${c.note}${c.promised ? ' (promised, not law yet)' : ''}`).join('; ')}.</p>` : '');
     let gap = 0;
