@@ -31,5 +31,18 @@ window.FH = (() => {
   addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); timer = null; push(); } });
   return { pull, touch, signed: () => signed };
 })();
-// Phones: the step pills scroll sideways, so bring the current step into view.
-addEventListener('DOMContentLoaded', () => { const s = document.querySelector('.stepper'), on = s && s.querySelector('.on'); if (on && s.scrollWidth > s.clientWidth) s.scrollLeft = on.offsetLeft - 20; });
+// Phones: a bottom bar like the main app (4 steps + More) instead of the sideways-scrolling step pills.
+addEventListener('DOMContentLoaded', () => {
+  const S = [['/first-home/', 'ph-calculator', 'Afford', '1 What I can afford'], ['/first-home/wants/', 'ph-heart', 'Wants', '2 What I want'], ['/first-home/alerts/', 'ph-bell-ringing', 'Alerts', '3 Set up alerts'],
+    ['/first-home/inspect/', 'ph-binoculars', 'Inspect', '4 Inspect'], ['/first-home/buy/', 'ph-handshake', 'Buy', '5 Buy'], ['/first-home/rent/', 'ph-scales', 'Buy or rent?', '6 Buy or rent?']];
+  const here = location.pathname.replace(/index\.html$/, ''), on = u => here === u, more = S.slice(4).concat([['/app/', 'ph-wallet', 'My budget', 'My budget'], ['/', 'ph-house', 'Easy Budgeting home', 'Easy Budgeting home']]);
+  const nav = document.createElement('nav'); nav.className = 'fhbar'; nav.setAttribute('aria-label', 'Steps');
+  nav.innerHTML = S.slice(0, 4).map(s => `<a href="${s[0]}"${on(s[0]) ? ' class="on" aria-current="page"' : ''}><i class="ph ${s[1]}"></i>${s[2]}</a>`).join('')
+    + `<button type="button"${more.some(s => on(s[0])) ? ' class="on"' : ''}><i class="ph ph-dots-three-outline"></i>More</button>`;
+  const sh = document.createElement('div'); sh.className = 'fhsheet'; sh.hidden = true;
+  sh.innerHTML = `<div class="fhs"><div class="fhh"><b>More</b><button type="button" aria-label="Close"><i class="ph ph-x"></i></button></div>${more.map(s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`).join('')}</div>`;
+  document.body.append(nav, sh);
+  nav.querySelector('button').onclick = () => { sh.hidden = false; };
+  sh.onclick = e => { if (e.target === sh || e.target.closest('.fhh button')) sh.hidden = true; };
+  addEventListener('keydown', e => { if (e.key === 'Escape') sh.hidden = true; });
+});
