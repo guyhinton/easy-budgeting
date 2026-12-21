@@ -153,12 +153,12 @@
   </div>
 
   <a class="calcbox golink" href="/first-home/rent/"><i class="ph ph-scales"></i><span><b>Buy vs rent</b> Owning costs against rent, and the cost of waiting.</span><i class="ph ph-arrow-right"></i></a>
+  <a class="calcbox golink" id="helpbox" href="/first-home/market/#help"></a>
   </aside>
   </div>
 
   <p class="note2" id="syncnote"></p>
   <div class="nextrow" style="display:flex;justify-content:flex-end;margin:18px 0"><a class="btn" href="/first-home/wants/">Next: what I want <i class="ph ph-arrow-right"></i></a></div>
-  <div class="box hb" id="helpbox" data-more="Help for first home buyers" data-icon="ph-hand-heart"></div>
   <p class="meta">General information only, not financial, credit or legal advice, and it doesn't consider your personal circumstances. Easy Budgeting isn't a lender, mortgage broker or financial adviser: talk to a licensed broker or lender and a conveyancer before you buy (see our <a href="/terms#first-home">terms</a>). Your price range is an estimate: each lender works it out differently. Rent from rooms is taxable income. Rules checked December 2026 with each state's revenue office. Grants and duty rules change often, so check yours before you sign.</p>
 </main>
 <script src="/calc.js"></script>
@@ -293,7 +293,7 @@
     sums();
     const area = g('area'); area.options[0].text = `${r.city} or a regional city`;
     // The full list of help (duty, grants, 5% Deposit Scheme) lives on When to buy, next to the changes coming.
-    g('helpbox').innerHTML = `<i class="ph ph-hand-heart"></i><span><b>${FHR.help(g('state').value).title}</b> Stamp duty, grants and the 5% Deposit Scheme, and changes coming, are on <a href="/first-home/market/#help">When to buy</a>.</span>`;
+    g('helpbox').innerHTML = `<i class="ph ph-hand-heart"></i><span><b>${FHR.help(g('state').value).title}</b> Stamp duty, grants, the 5% Deposit Scheme and changes coming.</span><i class="ph ph-arrow-right"></i>`;
   }
   // The figure on each closed section heading (shown on phones): what the price is based on.
   function sums() {
