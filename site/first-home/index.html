@@ -176,7 +176,7 @@
     const pos = t.selectionStart || 0, digitsBefore = t.value.slice(0, pos).replace(/\D/g, '').length, raw = t.value.replace(/\D/g, '');
     t.value = raw ? money(raw) : ''; let i = 0, n = 0; while (i < t.value.length && n < digitsBefore) { if (/\d/.test(t.value[i])) n++; i++; } if (!digitsBefore) i = t.value.length ? 1 : 0; try { t.setSelectionRange(i, i); } catch (x) { } }, true);
   const KEY = 'eb.firsthome.v1';
-  let sal = [], rentNow = 0;
+  let sal = [], rentNow = 0, saveM = 0;
 
   // Work back from take-home pay to the salary before tax.
   const grossOf = th => { let lo = 0, hi = 2e6; for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; EB_takeHome(mid, FY, false) < th ? lo = mid : hi = mid; } return lo; };
@@ -388,7 +388,7 @@
     const tp = num('try'); g('try').placeholder = top ? 'Your top price: ' + $m(top) : 'Type a price';
     // Step 6 (buy or rent) works from this price: the one being tried, else the top price.
     const bp = tp || top, bx = bp ? at(bp, I, L) : null;
-    try { const o = saved(); o.top = top || 0; o.bv = bx ? { p: bx.p, loan: bx.loan, costs: bx.costs, grant: bx.grant || 0, rate: I.rate, term: I.term, own: I.own, rooms: I.roomRent, rent: Math.round(rentNow), tried: !!tp } : null; o.sum = summary(I, L, top, tp, atTop); localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { }
+    try { const o = saved(); o.top = top || 0; o.bv = bx ? { p: bx.p, loan: bx.loan, costs: bx.costs, grant: bx.grant || 0, rate: I.rate, term: I.term, own: I.own, rooms: I.roomRent, rent: Math.round(rentNow), tried: !!tp } : null; o.sum = summary(I, L, top, tp, atTop); o.saveM = Math.round(saveM); localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { }
     FH.touch();
     if (!shown) g('out').innerHTML = hold;
     g('tryout').innerHTML = tp && tryShown ? table(at(tp, I, L), I) : '<p class="note2">Type a price and press <b>Show</b> to see the costs, deposit and repayments for it.</p>';
@@ -401,7 +401,7 @@
         + (g('who').value === '2' ? `<label class="fl"><span>Second applicant's salary before tax (a year)</span><input id="g1" class="money" type="text" inputmode="numeric" autocomplete="off" value="${money(saved().g1)}"></label>` : '');
     g('sals').querySelectorAll('[data-s]').forEach(b => b.onchange = () => { sal[+b.dataset.s].on = b.checked; run(); });
   }
-  function save() { const p = saved(), o = { top: p.top, bv: p.bv, done: p.done, sum: p.sum, names: p.names, wiz: p.wiz }; document.querySelectorAll('.calcbox input,.calcbox select').forEach(e => { if (e.id) o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } }
+  function save() { const p = saved(), o = { top: p.top, bv: p.bv, done: p.done, sum: p.sum, names: p.names, wiz: p.wiz, saveM: p.saveM }; document.querySelectorAll('.calcbox input,.calcbox select').forEach(e => { if (e.id) o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } }
   function saved() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
   function restore(skip) { const o = saved(); Object.keys(o).forEach(k => { const e = g(k); if (!e || skip[k]) return; e.type === 'checkbox' ? e.checked = o[k] : e.value = e.classList.contains('money') && o[k] !== '' ? money(o[k]) : o[k]; }); }
 
@@ -414,6 +414,8 @@
     setM('liv', Math.round(live.filter(l => l.type === 'exp' && !SKIP[l.pill]).reduce((a, l) => a + yr(l), 0) / 12));
     setM('loans', Math.round(live.filter(l => l.pill === 'loan').reduce((a, l) => a + yr(l), 0) / 12));
     rentNow = live.filter(l => l.pill === 'rent').reduce((a, l) => a + yr(l), 0) / 52;
+    // What the budget puts into savings each month: Buy vs rent and When to buy grow it while you wait.
+    saveM = live.filter(l => l.type === 'exp' && l.pill === 'save').reduce((a, l) => a + yr(l), 0) / 12;
     g('livnote').textContent = 'From your budget: everything except rent, savings and loan repayments. Other income counts at 80%, as banks do.';
   }
 
