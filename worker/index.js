@@ -13,6 +13,7 @@ import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so 
 //   GET  /app/api/budget          { budget, savedAt } (budget is null when none is saved yet)
 //   PUT  /app/api/budget          { budget, base }   saves; 409 with the saved copy if another device saved since `base`
 //   POST /app/api/account/delete  deletes the account and its saved budget (and unlinks any partner)
+//   GET|PUT /app/api/firsthome    the first home buyer pages' own data (what I can afford + what I want), per person, so it follows them across devices
 //   GET  /app/api/partner/invite?t=  who sent an invite and to whom (public: the token is the secret)
 //   POST /app/api/partner/invite  { email }  emails a partner a join link (14 days); one partner per budget
 //   POST /app/api/partner/accept  { token }  joins the inviter's budget (must be signed in with the invited email)
@@ -379,11 +380,21 @@ async function api(req, env, path) {
     await env.EB_KV.put('budget:' + bo.uid, JSON.stringify({ budget: b.budget, savedAt, by: s.email }), { metadata: { s: savedAt, n: b.budget.lines.length } });
     return json({ ok: true, savedAt, bk: bo.uid });
   }
+  if (path === '/firsthome' && m === 'GET') { const raw = await env.EB_KV.get('firsthome:' + s.uid); return json(Object.assign({ ok: true, data: null, savedAt: null }, raw ? JSON.parse(raw) : {})); }
+  if (path === '/firsthome' && m === 'PUT') {
+    const text = await req.text(); if (text.length > 50000) return json({ ok: false, error: 'Too large to save.' }, 413);
+    let b; try { b = JSON.parse(text); } catch (e) { return json({ ok: false, error: 'Bad data.' }, 400); }
+    if (!b || typeof b.data !== 'object' || !b.data) return json({ ok: false, error: 'Bad data.' }, 400);
+    if (await limited(env, 'fh', s.uid, 600, 3600)) return json({ ok: false, error: 'Saving too often.' }, 429);
+    const savedAt = new Date().toISOString();
+    await env.EB_KV.put('firsthome:' + s.uid, JSON.stringify({ data: b.data, savedAt }));
+    return json({ ok: true, savedAt });
+  }
   if (path === '/account/delete' && m === 'POST') {
     const du = await getUser(env, s.email);
     if (du && du.shared) { const o = await getUser(env, du.sharedWith || ''); if (o && o.partner && o.partner.uid === s.uid) { delete o.partner; await putUser(env, o); } }
     if (du && du.partner) { if (du.partner.token) await env.EB_KV.delete('invite:' + du.partner.token); const p = du.partner.status === 'joined' && await getUser(env, du.partner.email); if (p && p.shared === du.uid) { delete p.shared; delete p.sharedWith; await putUser(env, p); } }
-    await env.EB_KV.delete('budget:' + s.uid); await env.EB_KV.delete('user:' + s.email);
+    await env.EB_KV.delete('budget:' + s.uid); await env.EB_KV.delete('firsthome:' + s.uid); await env.EB_KV.delete('user:' + s.email);
     return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
   }
   return json({ ok: false, error: 'Not found.' }, 404);

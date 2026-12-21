@@ -94,6 +94,7 @@
     <div id="tryout"></div>
   </div>
 
+  <p class="note2" id="syncnote"></p>
   <div style="display:flex;justify-content:flex-end;margin:18px 0"><a class="btn" href="/first-home/wants/">Next: what I want <i class="ph ph-arrow-right"></i></a></div>
   <div class="article box">
     <b>Help for first home buyers in Victoria</b>
@@ -107,6 +108,7 @@
   <p class="meta">General information only, not financial or credit advice. It's an estimate: each lender works it out differently. Rent from rooms is taxable income. Rules checked December 2026; changes promised at the Victorian election are not law yet.</p>
 </main>
 <script src="/calc.js"></script>
+<script src="/first-home/sync.js"></script>
 <script>
 {
   const FY = 2027, FREQ = { week: 52, fortnight: 26, month: 12, quarter: 4, half: 2, year: 1, once: 0 };
@@ -189,6 +191,7 @@
       <h3>At ${$k(top)}</h3>${table(at(top, I, L), I)}`;
     const tp = num('try'); g('try').placeholder = top ? 'Your top price: ' + $m(top) : 'Type a price';
     try { const o = saved(); o.top = top || 0; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { }
+    FH.touch();
     g('tryout').innerHTML = tp ? table(at(tp, I, L), I) : '<p class="note2">Type a price to see the costs, deposit and repayments for it.</p>';
   }
 
@@ -214,6 +217,8 @@
   }
 
   async function load() {
+    const synced = await FH.pull();
+    g('syncnote').innerHTML = synced ? '<i class="ph ph-cloud-check"></i> Saved to your account, so it\'s the same on your phone and computer.' : '<i class="ph ph-device-mobile"></i> Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
     let B = null, signed = false;
     try { const r = await fetch('/app/api/budget', { credentials: 'same-origin' }); if (r.ok) { signed = true; const j = await r.json(); B = j.budget; } } catch (e) { }
     if (!B) { try { const loc = JSON.parse(localStorage.getItem('eb.budget.v1') || 'null'); if (loc && Array.isArray(loc.lines)) B = loc; } catch (e) { } }

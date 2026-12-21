@@ -82,11 +82,13 @@
   </div>
 
   <div class="navrow"><a class="btn ghost" href="/first-home/"><i class="ph ph-arrow-left"></i> What I can afford</a><span class="btn" aria-disabled="true" style="opacity:.55;cursor:default">Next: set up alerts (coming soon)</span></div>
-  <p class="meta">Saved on this device. Postcode areas: Australian Bureau of Statistics (CC BY 4.0). Map: © OpenStreetMap contributors, © CARTO.</p>
+  <p class="meta"><span id="saved"></span> Postcode areas: Australian Bureau of Statistics (CC BY 4.0). Map: © OpenStreetMap contributors, © CARTO.</p>
 </main>
 <script src="/first-home/lib/leaflet.js"></script>
+<script src="/first-home/sync.js"></script>
 <script>
-{
+(async () => {
+  const synced = await FH.pull();
   const KEY = 'eb.firsthome.prefs.v1', AFF = 'eb.firsthome.v1';
   const g = id => document.getElementById(id), val = v => +String(v == null ? '' : v).replace(/[^\d.]/g, '') || 0;
   const money = v => '$' + Math.round(val(v)).toLocaleString('en-AU');
@@ -96,7 +98,8 @@
   const P = Object.assign({ pcs: [], max: 0, type: ['house', 'town'], beds: '', baths: '1', cars: '0', nice: [], when: '' }, load(KEY));
   if (!P.max && aff.top) P.max = aff.top;
   if (!P.beds) P.beds = String(Math.min(5, 1 + (+aff.rooms || 0)));
-  const save = () => { P.updatedAt = new Date().toISOString(); try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } FH.touch(); };
+  g('saved').innerHTML = synced ? 'Saved to your account, so it\'s the same on your phone and computer.' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
 
   // ── Money box
   const mx = g('max'); mx.value = P.max ? money(P.max) : '';
@@ -172,7 +175,7 @@
     g('sum').innerHTML = `<i class="ph ph-magnifying-glass"></i> Looking for a ${P.beds ? P.beds + '+ bedroom ' : ''}${kinds}${P.max ? ' up to ' + money(P.max) : ''} ${esc(where)}.`;
   }
   summary();
-}
+})();
 </script>
 </body>
 </html>
