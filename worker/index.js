@@ -13,7 +13,8 @@ import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so 
 //   GET  /app/api/budget          { budget, savedAt } (budget is null when none is saved yet)
 //   PUT  /app/api/budget          { budget, base }   saves; 409 with the saved copy if another device saved since `base`
 //   POST /app/api/account/delete  deletes the account and its saved budget (and unlinks any partner)
-//   GET|PUT /app/api/firsthome    the first home buyer pages' own data (what I can afford + what I want), per person, so it follows them across devices
+//   GET|PUT /app/api/firsthome    the first home buyer pages' own data (afford, wants, alerts, inspect), per person, so it follows them across devices;
+//                                 inspect.remind keeps a fhremind:<uid> marker for the Friday inspection email (scheduled(), cron in wrangler.toml)
 //   GET  /app/api/partner/invite?t=  who sent an invite and to whom (public: the token is the secret)
 //   POST /app/api/partner/invite  { email }  emails a partner a join link (14 days); one partner per budget
 //   POST /app/api/partner/accept  { token }  joins the inviter's budget (must be signed in with the invited email)
@@ -388,19 +389,62 @@ async function api(req, env, path) {
     if (await limited(env, 'fh', s.uid, 600, 3600)) return json({ ok: false, error: 'Saving too often.' }, 429);
     const savedAt = new Date().toISOString();
     await env.EB_KV.put('firsthome:' + s.uid, JSON.stringify({ data: b.data, savedAt }));
+    // Friday reminder (step 4): keep a small marker per person who asked for it, so the Friday run lists only them.
+    const want = !!(b.data.inspect && b.data.inspect.remind), had = !!(await env.EB_KV.get('fhremind:' + s.uid));
+    if (want && !had) await env.EB_KV.put('fhremind:' + s.uid, '1', { metadata: { e: s.email } });
+    if (!want && had) await env.EB_KV.delete('fhremind:' + s.uid);
     return json({ ok: true, savedAt });
   }
   if (path === '/account/delete' && m === 'POST') {
     const du = await getUser(env, s.email);
     if (du && du.shared) { const o = await getUser(env, du.sharedWith || ''); if (o && o.partner && o.partner.uid === s.uid) { delete o.partner; await putUser(env, o); } }
     if (du && du.partner) { if (du.partner.token) await env.EB_KV.delete('invite:' + du.partner.token); const p = du.partner.status === 'joined' && await getUser(env, du.partner.email); if (p && p.shared === du.uid) { delete p.shared; delete p.sharedWith; await putUser(env, p); } }
-    await env.EB_KV.delete('budget:' + s.uid); await env.EB_KV.delete('firsthome:' + s.uid); await env.EB_KV.delete('user:' + s.email);
+    await env.EB_KV.delete('budget:' + s.uid); await env.EB_KV.delete('firsthome:' + s.uid); await env.EB_KV.delete('fhremind:' + s.uid); await env.EB_KV.delete('user:' + s.email);
     return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
   }
   return json({ ok: false, error: 'Not found.' }, 404);
 }
 
+// Friday afternoon (cron in wrangler.toml): everyone who ticked "Email me on Fridays" on /first-home/inspect/ gets tomorrow's
+// inspections in time order with a route link, or a nudge to add some.
+const escH = v => String(v == null ? '' : v).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+function inspectEmail(homes, sat) {
+  const page = 'https://easybudgeting.com.au/first-home/inspect/';
+  const day = new Date(sat + 'T12:00:00Z').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const list = homes.filter(h => h && typeof h.at === 'string' && h.at.slice(0, 10) === sat && h.status !== 'no').sort((a, b) => a.at < b.at ? -1 : 1).slice(0, 20);
+  const t = h => { const [H, M] = h.at.slice(11, 16).split(':').map(Number); return (H % 12 || 12) + ':' + String(M).padStart(2, '0') + (H < 12 ? 'am' : 'pm'); };
+  const where = h => h.addr || h.sub || 'Home';
+  const route = list.length > 1 ? 'https://www.google.com/maps/dir/' + list.map(h => encodeURIComponent(where(h))).join('/') : '';
+  if (!list.length) return {
+    subject: 'Plan your Saturday inspections',
+    text: `Nothing is planned for ${day} yet.\n\nLook through this week's alert emails from realestate.com.au, Domain and agents. Add the homes you like and their inspection times, and we'll put them in order with a route.\n\n${page}\n\nEasy Budgeting`,
+    html: `<div style="font-family:system-ui,sans-serif;font-size:16px;color:#2A1A1B;line-height:1.5;max-width:520px"><h2 style="margin:0 0 10px">Plan your Saturday inspections</h2><p>Nothing is planned for ${day} yet.</p><p>Look through this week's alert emails from realestate.com.au, Domain and agents. Add the homes you like and their inspection times, and we'll put them in order with a route.</p><p><a href="${page}" style="display:inline-block;background:#E0605A;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px">Plan my Saturday</a></p><p style="color:#7A6264;font-size:14px">You asked for this Friday email. Untick it on the same page to stop it.</p></div>` };
+  const rows = list.map(h => `<tr><td style="padding:6px 12px 6px 0;font-weight:700;white-space:nowrap;vertical-align:top">${t(h)}</td><td style="padding:6px 0">${h.url ? `<a href="${escH(h.url)}">${escH(where(h))}</a>` : escH(where(h))}${h.price ? `<br><span style="color:#7A6264">${escH(h.price)}</span>` : ''}</td></tr>`).join('');
+  return {
+    subject: `Tomorrow: ${list.length} inspection${list.length > 1 ? 's' : ''} from ${t(list[0])}`,
+    text: `Your inspections for ${day}:\n\n${list.map(h => `${t(h)}  ${where(h)}${h.url ? '\n        ' + h.url : ''}`).join('\n')}${route ? '\n\nRoute in Google Maps: ' + route : ''}\n\nCheck the times on the listing before you leave; agents sometimes change them.\n\n${page}\n\nEasy Budgeting`,
+    html: `<div style="font-family:system-ui,sans-serif;font-size:16px;color:#2A1A1B;line-height:1.5;max-width:520px"><h2 style="margin:0 0 10px">Your inspections for ${day}</h2><table style="border-collapse:collapse;font-size:16px">${rows}</table>${route ? `<p><a href="${route}" style="display:inline-block;background:#E0605A;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px">Open the route in Google Maps</a></p>` : ''}<p>Check the times on the listing before you leave; agents sometimes change them. Take the inspection checklist: <a href="${page}">${page}</a></p><p style="color:#7A6264;font-size:14px">You asked for this Friday email. Untick it on the same page to stop it.</p></div>` };
+}
+async function fridayReminders(env) {
+  if (!env.RESEND_API_KEY) return;
+  const from = env.MAIL_FROM || 'Easy Budgeting <hello@easybudgeting.com.au>';
+  const sat = new Date(Date.now() + 86400000).toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });   // YYYY-MM-DD
+  let cursor;
+  do {
+    const page = await env.EB_KV.list({ prefix: 'fhremind:', cursor });
+    for (const k of page.keys) {
+      const uid = k.name.slice('fhremind:'.length), to = k.metadata && k.metadata.e; if (!to) continue;
+      const raw = await env.EB_KV.get('firsthome:' + uid), d = raw ? JSON.parse(raw).data : null, ins = d && d.inspect;
+      if (!ins || !ins.remind) continue;
+      const m = inspectEmail(Array.isArray(ins.homes) ? ins.homes : [], sat);
+      await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [to], subject: m.subject, text: m.text, html: m.html }) }).catch(() => {});
+    }
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
+}
+
 export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(fridayReminders(env)); },
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.hostname.startsWith('www.')) { url.hostname = url.hostname.slice(4); return Response.redirect(url.href, 301); }   // one address for search engines
