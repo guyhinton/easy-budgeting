@@ -1,0 +1,24 @@
+/* First home pages: tighter layout on phones (loaded after each page's own styles). */
+@media (max-width:600px){
+  .article h1{font-size:26px;margin-bottom:8px}
+  .article .meta{font-size:14px;margin-bottom:12px}
+  .stepper{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:4px -20px 6px;padding:0 20px}
+  .stepper::-webkit-scrollbar{display:none}
+  .stepper li{flex:none}
+  .stepper li a,.stepper li span{white-space:nowrap;padding:5px 10px;font-size:13px}
+  .calcbox{padding:14px;border-radius:16px;margin:12px 0 8px}
+  .calcbox h3{font-size:16px;margin:14px 0 6px}
+  .chips{gap:6px;margin:4px 0 10px}
+  .chip{min-height:34px;padding:0 11px;font-size:14px;gap:4px}
+  .chips.sm .chip{min-height:30px;padding:0 9px;font-size:13px}
+  .btn{min-height:42px;padding:0 16px;font-size:15px;border-radius:12px}
+  .btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+  .navrow{gap:8px;margin:14px 0}.navrow .btn{flex:1 1 auto}
+  .fl{margin-bottom:10px}.fl span{font-size:13px}
+  .fl input,.fl select{min-height:42px;font-size:16px}
+  .hint{font-size:13px}
+  .summary{font-size:15px;padding:12px 14px}
+  .tick{min-height:38px;font-size:15px}
+  .sect{font-size:14px;padding:3px 10px}
+  .nav{padding-block:10px}
+}
