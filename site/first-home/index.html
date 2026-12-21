@@ -52,9 +52,7 @@
 @media (max-width:600px){.cmp{grid-template-columns:1fr 1fr 1fr;gap:6px}.cmp div{padding:10px}.cmp b{font-size:19px}.cmp span{font-size:12px}.cmp small{font-size:11px}}
 .calcbar{margin:18px 0 4px}.calcbar .btn{width:100%;justify-content:center;font-size:17px;min-height:52px;display:inline-flex;align-items:center;gap:8px}
 .ph-hold{border:2px dashed #E9CFCB;border-radius:16px;padding:26px 22px;text-align:center;color:var(--muted);background:#FFFBFA}.ph-hold i{font-size:34px;color:var(--brand-d);display:block;margin-bottom:6px}.ph-hold b{display:block;color:var(--ink);font-size:19px;margin-bottom:4px}
-.calcbox.stale{position:relative}.calcbox.stale>*:not(.stalebar){opacity:.35;filter:grayscale(.6);pointer-events:none}
-.stalebar{position:sticky;top:76px;z-index:5;margin:0 0 10px;background:#2A1A1B;color:#fff;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}.stalebar button{margin-left:auto;border:0;border-radius:999px;background:#fff;color:#2A1A1B;font:800 14px Figtree,system-ui,sans-serif;padding:7px 14px;cursor:pointer}
-.tryrow{display:flex;gap:8px;align-items:flex-end}.tryrow .fl{flex:1;margin:0}.tryrow .btn{min-height:46px;display:inline-flex;align-items:center;gap:6px}
+.tryrow{display:flex;gap:8px;align-items:flex-end}.tryrow .fl{flex:1;margin:0}.tryrow .btn{min-height:46px;display:inline-flex;align-items:center;gap:6px}.btn.go{background:var(--inc);border-color:var(--inc);color:#fff}
 @media (max-width:600px){.calcbar{position:fixed;left:12px;right:12px;bottom:76px;z-index:60;margin:0}.calcbar .btn{box-shadow:0 6px 18px rgba(0,0,0,.2)}.calcbar.fresh{display:none}main{padding-bottom:70px}}
 </style>
 <link rel="stylesheet" href="/first-home/fh.css">
@@ -333,25 +331,23 @@
   const HOLD = '<div class="ph-hold"><i class="ph ph-house-line"></i><b>Your price range</b>Check your details, then press <b>Work out my price</b></div>';
   let shown = false, tryShown = false;
   const outBox = () => g('out').closest('.calcbox'), tryBox = () => g('tryout').closest('.calcbox');
-  function stale(box, on, msg, again) {
-    box.classList.toggle('stale', on); let b = box.querySelector(':scope>.stalebar');
-    if (!on) { if (b) b.remove(); return; }
-    if (!b) { b = document.createElement('div'); b.className = 'stalebar'; box.prepend(b); }
-    b.innerHTML = `<i class="ph ph-warning-circle"></i> ${msg}<button type="button">${again}</button>`; b.querySelector('button').onclick = () => work(again === 'Show');
-  }
+  // Work out my price: green while the price shown is current. A change folds the result away and turns the button white until it's pressed again.
+  let hold = HOLD;
+  function calcFresh(on) { g('calc').className = on ? 'btn go' : shown || hold !== HOLD ? 'btn ghost' : 'btn'; g('calcbar').classList.toggle('fresh', on); }
+  // Try a price: a green Show button means the table below is current; a change folds the table away and turns Show white until it's pressed again.
+  function tryFresh(on) { g('trygo').className = on ? 'btn go' : 'btn ghost'; if (!on && tryShown) { tryShown = false; g('tryout').innerHTML = '<p class="note2">Press <b>Show</b> to see the costs, deposit and repayments at this price.</p>'; } }
   function keep(fromTry) {
     labels(); if (g('who').value === '2' && !sal.length && !g('g1')) drawSals();
     const o = saved(); save();
-    if (fromTry) { if (tryShown) stale(tryBox(), true, 'New price', 'Show'); return; }
+    if (fromTry) { tryFresh(false); return; }
     if (o.done) { try { const n = saved(); n.done = false; localStorage.setItem(KEY, JSON.stringify(n)); } catch (e) { } }
-    if (shown) stale(outBox(), true, 'You changed your details', 'Work it out again');
-    if (tryShown) stale(tryBox(), true, 'You changed your details', 'Work it out again');
-    g('calcbar').classList.remove('fresh');
+    if (shown) { shown = false; hold = '<div class="ph-hold"><i class="ph ph-arrows-clockwise"></i><b>Your details changed</b>Press <b>Work out my price</b> to update your price range</div>'; g('out').innerHTML = hold; }
+    tryFresh(false); calcFresh(false);
   }
   function work(tryOnly) {
-    if (!tryOnly) { shown = true; stale(outBox(), false); g('calcbar').classList.add('fresh'); }
+    if (!tryOnly) { shown = true; calcFresh(true); }
     if (g('try').value) tryShown = true;
-    stale(tryBox(), false); run();
+    run(); tryFresh(tryShown && !!g('try').value);
     if (!tryOnly) try { const n = saved(); n.done = true; localStorage.setItem(KEY, JSON.stringify(n)); } catch (e) { }
   }
   function run() {
@@ -369,7 +365,7 @@
     const bp = tp || top, bx = bp ? at(bp, I, L) : null;
     try { const o = saved(); o.top = top || 0; o.bv = bx ? { p: bx.p, loan: bx.loan, costs: bx.costs, grant: bx.grant || 0, rate: I.rate, term: I.term, own: I.own, rooms: I.roomRent, rent: Math.round(rentNow), tried: !!tp } : null; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { }
     FH.touch();
-    if (!shown) g('out').innerHTML = HOLD;
+    if (!shown) g('out').innerHTML = hold;
     g('tryout').innerHTML = tp && tryShown ? table(at(tp, I, L), I) : '<p class="note2">Type a price and press <b>Show</b> to see the costs, deposit and repayments for it.</p>';
   }
 
