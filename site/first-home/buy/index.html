@@ -61,6 +61,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .bsteps li{border-left:3px solid var(--line);padding:2px 0 6px 12px;margin:0 0 8px}
 .bsteps li.done{border-color:var(--inc)}.bsteps li.done b{text-decoration:line-through;color:var(--muted)}
 .bsteps .sr{display:flex;align-items:flex-start;gap:6px}.bsteps .sr .tick{flex:1}.why{display:none;border:0;background:none;min-width:40px;min-height:36px;color:var(--brand-d);font-size:18px}.bsteps li.open .why i{transform:rotate(180deg)}
+.bsteps li.done .why{display:block}.bsteps li.done:not(.open) p{display:none}
 @media (max-width:600px){.why{display:block}.bsteps li:not(.open) p{display:none}.bsteps li{margin-bottom:4px}}
 .bsteps .tick{min-height:36px}.bsteps p{margin:0 0 4px 30px;font-size:14px;color:var(--muted)}
 .tips{padding-left:20px;font-size:15px}.tips li{margin:6px 0}
@@ -160,7 +161,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     const nx = (STEPS.find(s => !I.done.includes(s[0])) || [])[0];
     g('steps').innerHTML = STEPS.map(([id, h, p]) => `<li class="${I.done.includes(id) ? 'done' : ''}${id === nx || open.has(id) ? ' open' : ''}"><div class="sr"><label class="tick"><input type="checkbox" data-step="${id}"${I.done.includes(id) ? ' checked' : ''}> <b>${h}</b></label><button type="button" class="why" data-why="${id}" aria-label="More about this step"><i class="ph ph-caret-down"></i></button></div><p>${p}</p></li>`).join('');
     g('steps').querySelectorAll('[data-why]').forEach(b => b.onclick = () => { const id = b.dataset.why; open.has(id) ? open.delete(id) : open.add(id); drawSteps(); });
-    g('steps').querySelectorAll('[data-step]').forEach(c => c.onchange = () => { const id = c.dataset.step; I.done = c.checked ? I.done.concat(id) : I.done.filter(x => x !== id); save(); drawSteps(); });
+    g('steps').querySelectorAll('[data-step]').forEach(c => c.onchange = () => { const id = c.dataset.step; I.done = c.checked ? I.done.concat(id) : I.done.filter(x => x !== id); if (c.checked) open.delete(id); save(); drawSteps(); });
   }
 
   drawSteps();

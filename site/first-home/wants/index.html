@@ -151,7 +151,7 @@
   L.tileLayer(TILES, { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, postcodes © ABS' }).addTo(map);
   map.on('focus', () => map.scrollWheelZoom.enable());
   let byPc = {}, names = [], layer = null;
-  const style = pc => P.pcs.includes(pc) ? { color: '#C2463F', weight: 2, fillColor: '#E0605A', fillOpacity: .45 } : { color: '#9B8587', weight: .8, fillColor: '#ffffff', fillOpacity: .05 };
+  const style = pc => P.pcs.includes(pc) ? { color: '#11683F', weight: 2, fillColor: '#18845A', fillOpacity: .4 } : { color: '#9B8587', weight: .8, fillColor: '#ffffff', fillOpacity: .05 };
   const shortS = s => { const a = s ? s.split(', ') : []; return a.length > 3 ? a.slice(0, 3).join(', ') + ' +' + (a.length - 3) : a.join(', '); };
   function toggle(pc, fly) {
     P.pcs = P.pcs.includes(pc) ? P.pcs.filter(x => x !== pc) : P.pcs.concat(pc).sort();
@@ -170,7 +170,7 @@
       (p.s ? p.s.split(', ') : []).forEach(s => names.push({ s, pc: p.pc, k: s.toLowerCase() }));
       l.bindTooltip(`<div class="maptip"><b>${p.pc}</b> ${esc(shortS(p.s))}</div>`, { sticky: true, direction: 'top' });
       l.on('click', () => toggle(p.pc));
-      l.on('mouseover', () => { if (!P.pcs.includes(p.pc)) l.setStyle({ fillColor: '#E0605A', fillOpacity: .18 }); });
+      l.on('mouseover', () => { if (!P.pcs.includes(p.pc)) l.setStyle({ fillColor: '#18845A', fillOpacity: .15 }); });
       l.on('mouseout', () => l.setStyle(style(p.pc)));
     } }).addTo(map);
     names.sort((a, b) => a.k < b.k ? -1 : 1);
