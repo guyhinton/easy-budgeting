@@ -85,7 +85,7 @@
     <p class="hint">While you wait, your savings keep growing: what you put away each month, plus what they earn invested. Prices can move too. Try your own numbers.</p>
     <div class="row2">
       <label class="fl"><span>Price you're looking at</span><input id="wp" class="money" type="text" inputmode="numeric"></label>
-      <label class="fl"><span>Months you might wait</span><input id="wm" type="number" min="1" max="60" value="12"></label>
+      <label class="fl"><span>When you'd buy</span><select id="wb"></select></label>
       <label class="fl"><span>Savings now</span><input id="wc" class="money" type="text" inputmode="numeric"></label>
       <label class="fl"><span>You save a month</span><input id="ws" class="money" type="text" inputmode="numeric"></label>
       <label class="fl"><span>Savings earn a year (%)</span><input id="ir" type="number" step="0.5" value="7"></label>
@@ -127,26 +127,31 @@
   const I = Object.assign({ wp: 0, wm: 12, wg: 3 }, load(KEY));
   if (I.wc == null) I.wc = num(aff.cash); if (I.ws == null || (I.ws === 1000 && !I.wsSet && aff.saveM)) I.ws = aff.saveM || 0;
   I.ir = RS.ir != null ? +RS.ir : 7; I.wg = RS.hg != null && RS.hg !== '' ? +RS.hg : 4;
-  const save = () => { const o = load(KEY); Object.assign(o, { wp: I.wp, wm: I.wm, wg: I.wg, ws: I.ws, wc: I.wc, wsSet: true }); const r = load(RK); r.ir = I.ir; r.hg = I.wg; r.pc = g('pc').checked;
+  const save = () => { const o = load(KEY); Object.assign(o, { wp: I.wp, wm: I.wm, wb: I.wb, wg: I.wg, ws: I.ws, wc: I.wc, wsSet: true }); const r = load(RK); r.ir = I.ir; r.hg = I.wg; r.pc = g('pc').checked;
     try { localStorage.setItem(KEY, JSON.stringify(o)); localStorage.setItem(RK, JSON.stringify(r)); } catch (e) { } FH.touch(); };
   // Waiting: price change against extra savings.
   const setM = (el, v) => el.value = v ? money(v) : '';
   document.querySelectorAll('input.money').forEach(el => el.addEventListener('input', () => { const v = num(el.value); const pos = el.value.length - el.selectionStart; el.value = v ? money(v) : ''; const p = Math.max(0, el.value.length - pos); el.setSelectionRange(p, p); }));
   if (!I.wp) I.wp = Math.round((aff.top || P.max || 600000) / 1000) * 1000;
-  setM(g('wp'), I.wp); g('wm').value = I.wm; g('wg').value = I.wg; setM(g('ws'), I.ws); setM(g('wc'), I.wc); g('ir').value = I.ir;
+  // When you'd buy: a month from next month to 5 years ahead. Waiting is counted to the 1st of that month.
+  const today = new Date(), mAt = k => new Date(today.getFullYear(), today.getMonth() + k, 1), ym = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const mName = d => d.toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
+  g('wb').innerHTML = Array.from({ length: 60 }, (_, i) => { const d = mAt(i + 1); return `<option value="${ym(d)}">${mName(d)}</option>`; }).join('');
+  g('wb').value = I.wb && [...g('wb').options].some(o => o.value === I.wb) ? I.wb : ym(mAt(Math.min(60, Math.max(1, I.wm || 12))));
+  setM(g('wp'), I.wp); g('wg').value = I.wg; setM(g('ws'), I.ws); setM(g('wc'), I.wc); g('ir').value = I.ir;
   g('wfrom').innerHTML = aff.saveM ? 'Savings now and the monthly amount start from <a href="/first-home/">Budget</a> and the Savings rows of <a href="/app/">your budget</a>.' : 'Tip: add a Savings row to <a href="/app/">your budget</a> and the monthly amount fills in here.';
   // Rent from Buy vs rent (or your budget); loan, rate and costs from Budget; owner-only costs from Buy vs rent's settings.
   const BY = FHR.buyer(aff), promise = FHR.hasPromise(BY.st); if (RS.pc === false) g('pc').checked = false; document.querySelector('.pcw').hidden = !promise;
   const X = aff.bv || null, rentW = +RS.rent || (X && +X.rent) || 0;
   function drawWait() {
-    I.wp = num(g('wp').value); I.wm = Math.min(60, Math.max(1, +g('wm').value || 12)); I.wg = +g('wg').value || 0; I.ws = num(g('ws').value); I.wc = num(g('wc').value); I.ir = +g('ir').value || 0;
-    const t = I.wm / 12, mo = I.wm + ' month' + (I.wm > 1 ? 's' : ''), mr = Math.pow(1 + I.ir / 100, 1 / 12) - 1;
+    I.wp = num(g('wp').value); I.wb = g('wb').value; const [by, bm] = I.wb.split('-').map(Number), buyD = new Date(by, bm - 1, 1); I.wm = Math.max(1, (by - today.getFullYear()) * 12 + bm - 1 - today.getMonth()); I.wg = +g('wg').value || 0; I.ws = num(g('ws').value); I.wc = num(g('wc').value); I.ir = +g('ir').value || 0;
+    const t = I.wm / 12, mo = `${mName(buyD)}, ${I.wm < 12 ? I.wm + ' month' + (I.wm > 1 ? 's' : '') : (I.wm % 12 ? (I.wm / 12).toFixed(1).replace(/\.0$/, '') : I.wm / 12) + ' year' + (I.wm >= 24 || I.wm % 12 ? 's' : '')} from now`, mr = Math.pow(1 + I.ir / 100, 1 / 12) - 1;
     // Savings earnings: on what you have and what you put away. What you put away isn't a gain itself: buying, it would pay the loan down.
     let bal = I.wc; for (let m = 0; m < I.wm; m++) bal = bal * (1 + mr) + I.ws;
     const earned = bal - I.wc - I.ws * I.wm;
     // The higher price, plus stamp duty and costs growing with it.
     // The higher price, and stamp duty, buying costs and grants under the rules in force when you'd buy (shared rules, with dates).
-    const up = I.wp * (Math.pow(1 + I.wg / 100, t) - 1), when = new Date(); when.setMonth(when.getMonth() + I.wm);
+    const up = I.wp * (Math.pow(1 + I.wg / 100, t) - 1), when = buyD;
     const pcOn = promise && g('pc').checked, cNow = FHR.costsAt(BY, I.wp, new Date(), false), cLater = FHR.costsAt(BY, I.wp + up, when, pcOn), dc = cLater.net - cNow.net, rise = up + dc;
     const dd = c => new Date(c.from + 'T00:00').toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
     let html = `<p>In ${mo}, a ${money(I.wp)} home ${up >= 0 ? `would cost about <b>${money(up)} more</b>` : `would cost about <b>${money(-up)} less</b>`}.`
@@ -168,7 +173,7 @@
     if (I.ws) html += `<p class="note2">What you put away each month isn't counted as a gain itself: if you bought, it would pay the loan down instead.</p>`;
     g('wait').innerHTML = html;
   }
-  ['wp', 'wm', 'wg', 'ws', 'wc', 'ir', 'pc'].forEach(id => g(id).addEventListener(id === 'pc' ? 'change' : 'input', () => { drawWait(); save(); }));
+  ['wp', 'wb', 'wg', 'ws', 'wc', 'ir', 'pc'].forEach(id => g(id).addEventListener(id === 'pc' || id === 'wb' ? 'change' : 'input', () => { drawWait(); save(); }));
   drawWait();
   // Headlines: fetched by our server from Google News and kept for a few hours, so they stay current without slowing the page.
   const st = aff.state || P.st || '';
