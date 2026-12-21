@@ -64,3 +64,4 @@ h3.fold.shut{padding-bottom:4px;border-bottom:1px solid var(--line)}
 .tick input,input[type=checkbox]{accent-color:var(--inc)}
 .chip.on{background:var(--inc);border-color:var(--inc);color:#fff}
 h3.fold::after,.why{color:var(--muted)}
+.fhshl{margin:18px 0 6px;font-size:14px}.fhshl a{color:var(--muted);text-decoration:none}.fhshl a:hover{color:var(--brand-d);text-decoration:underline}
