@@ -66,6 +66,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .linkbtn{border:0;background:none;color:var(--brand-d);font:700 14px Figtree,system-ui,sans-serif;cursor:pointer;padding:6px 0}
 .bm{cursor:grab}
 @media (hover:none){.desk{display:none}}
+@media (hover:hover){.phone{display:none}}
 .more{margin:14px 0 4px;border-top:1px solid var(--line);padding-top:8px}.more ul{padding-left:20px;font-size:15px}.more li{margin:6px 0}
 .plan{list-style:none;padding:0;margin:8px 0 12px;display:grid;gap:4px}
 .plan li{padding:6px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:15px}
@@ -97,6 +98,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     <details class="more" id="quick" style="margin-top:6px"><summary>Quicker ways to add homes</summary>
       <p><b>From your email or phone:</b> forward a listing or an alert email to <a href="mailto:homes@easybudgeting.com.au">homes@easybudgeting.com.au</a> from <span id="me">the email address you sign in with</span>. In the realestate.com.au or Domain app, tap <b>Share</b>, then <b>Mail</b>. The homes appear here under "From your emails" for you to keep or skip.</p>
       <p class="desk"><b>On a computer:</b> drag this button to your bookmarks bar: <a class="btn sm bm" id="bm" href="#">+ First Home</a> Then, on any listing, click it once. It adds the home with its address, price and next inspection time.</p>
+      <p class="phone"><b>On your phone, with the price filled in:</b> tap <button class="btn sm" type="button" id="bmcopy">Copy button</button>, then bookmark any page and edit the bookmark: name it <b>First Home</b> and paste over its address. On a listing, open your bookmarks and tap <b>First Home</b> (in Chrome on Android, type "First Home" in the address bar and tap it). Works in your phone's browser, not inside the realestate.com.au or Domain apps.</p>
     </details>
     <div id="inbox"></div>
     <div id="homes"></div>
@@ -222,10 +224,10 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   // Homes forwarded by email (the Worker puts them in I.inbox): keep moves one to the list, skip drops it.
   function drawInbox() {
     const box = I.inbox || [];
-    g('inbox').innerHTML = box.length ? `<div class="inbox"><h4><i class="ph ph-envelope-simple"></i> From your emails <span class="hint">(${box.length})</span></h4>` + box.map(h => `<div class="irow" data-in="${h.id}"><span>${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.addr || fromLink(h.url) || 'Listing')}</a>` : esc(h.addr)}</span><span class="btnrow"><button class="btn sm" type="button" data-keep>Keep</button><button class="btn ghost sm" type="button" data-skip>Skip</button></span></div>`).join('') + (box.length > 1 ? '<button class="linkbtn" type="button" id="skipall">Skip all</button>' : '') + '</div>' : '';
+    g('inbox').innerHTML = box.length ? `<div class="inbox"><h4><i class="ph ph-envelope-simple"></i> From your emails <span class="hint">(${box.length})</span></h4>` + box.map(h => `<div class="irow" data-in="${h.id}"><span>${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.addr || fromLink(h.url) || 'Listing')}</a>` : esc(h.addr)}${h.price ? ` <span class="hint" style="margin:0">${esc(h.price)}</span>` : ''}</span><span class="btnrow"><button class="btn sm" type="button" data-keep>Keep</button><button class="btn ghost sm" type="button" data-skip>Skip</button></span></div>`).join('') + (box.length > 1 ? '<button class="linkbtn" type="button" id="skipall">Skip all</button>' : '') + '</div>' : '';
     g('inbox').querySelectorAll('[data-in]').forEach(el => {
       const h = box.find(x => x.id === el.dataset.in);
-      el.querySelector('[data-keep]').onclick = () => { I.inbox = box.filter(x => x !== h); quickAdd(h.url, { addr: h.addr || fromLink(h.url) }); };
+      el.querySelector('[data-keep]').onclick = () => { I.inbox = box.filter(x => x !== h); quickAdd(h.url, { addr: h.addr || fromLink(h.url), price: h.price || '', at: h.at || '' }); };
       el.querySelector('[data-skip]').onclick = () => { I.inbox = box.filter(x => x !== h); save(); drawAll(); };
     });
     if (g('skipall')) g('skipall').onclick = () => { I.inbox = []; save(); drawAll(); };
@@ -321,6 +323,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   };
   g('bm').href = 'javascript:' + encodeURIComponent('(' + BM.toString().replace(/\n\s*/g, ' ') + ')()');
   g('bm').onclick = e => { e.preventDefault(); alert0(); };
+  g('bmcopy').onclick = async () => { try { await navigator.clipboard.writeText(g('bm').href); g('bmcopy').textContent = 'Copied'; } catch (e) { prompt('Copy this:', g('bm').href); } setTimeout(() => g('bmcopy').textContent = 'Copy button', 2500); };
   function alert0() { g('bm').textContent = 'Drag me to your bookmarks bar'; setTimeout(() => g('bm').textContent = '+ First Home', 2500); }
   const qs = new URLSearchParams(location.search);
   if (qs.get('add')) { const u = qs.get('add'); history.replaceState(null, '', location.pathname); if (/^https:\/\//.test(u)) quickAdd(u, { addr: (qs.get('addr') || '').trim(), price: qs.get('price') || '', at: /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(qs.get('at') || '') ? qs.get('at') : '' }); }
