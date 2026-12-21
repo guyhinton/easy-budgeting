@@ -50,6 +50,12 @@ addEventListener('DOMContentLoaded', () => {
   // The page name sits in the header pill ("First Home: Budget"); the long question heading is kept for screen readers only.
   const cur = S.find(s => on(s[0])), sect = document.querySelector('.sect'); if (cur && sect) sect.textContent = 'First Home: ' + cur[2];
   const extras = phone ? [...document.querySelectorAll('[data-more]')] : [];
+  // Not yet on the home screen: offer how to add First Home as its own app.
+  if (phone && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone) {
+    const add = document.createElement('div'); add.dataset.more = 'Add First Home to your phone'; add.dataset.icon = 'ph-device-mobile';
+    add.innerHTML = '<p><img src="/first-home/fh-180.png" alt="" width="56" height="56" style="border-radius:13px;float:left;margin:0 12px 6px 0">First Home works like an app from your home screen, with its own icon.</p><p style="clear:both"><b>iPhone:</b> in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.<br><b>Android:</b> in Chrome, tap <b>&#8942;</b>, then <b>Add to Home screen</b>.</p>';
+    document.body.appendChild(add); extras.push(add);
+  }
   const more = S.slice(4).concat([['/app/', 'ph-wallet', 'My budget', 'My budget'], ['/', 'ph-house', 'Easy Budgeting home', 'Easy Budgeting home']]);
   const nav = document.createElement('nav'); nav.className = 'fhbar'; nav.setAttribute('aria-label', 'Steps');
   nav.innerHTML = S.slice(0, 4).map(s => `<a href="${s[0]}"${on(s[0]) ? ' class="on" aria-current="page"' : ''}><i class="ph ${s[1]}"></i>${s[2]}</a>`).join('')
