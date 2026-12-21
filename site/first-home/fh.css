@@ -1,6 +1,9 @@
+/* Page question heading: shown in the header pill instead (sync.js). */
+.article>h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* First home pages: tighter layout on phones (loaded after each page's own styles). */
 @media (max-width:600px){
   .article h1{font-size:26px;margin-bottom:8px}
+  main.article{padding-top:4px}
   .article .meta{font-size:14px;margin-bottom:12px}
   .stepper{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:4px -20px 6px;padding:0 20px}
   .stepper::-webkit-scrollbar{display:none}

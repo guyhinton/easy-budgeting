@@ -47,6 +47,8 @@ addEventListener('DOMContentLoaded', () => {
   const S = [['/first-home/', 'ph-calculator', 'Budget', 'Budget'], ['/first-home/wants/', 'ph-heart', 'Homes', 'Homes'], ['/first-home/alerts/', 'ph-bell-ringing', 'Alerts', 'Alerts'],
     ['/first-home/inspect/', 'ph-binoculars', 'Inspect', 'Inspect'], ['/first-home/buy/', 'ph-handshake', 'Buy', 'Buy'], ['/first-home/rent/', 'ph-scales', 'Buy vs rent', 'Buy vs rent']];
   const here = location.pathname.replace(/index\.html$/, ''), on = u => here === u;
+  // The page name sits in the header pill ("First Home: Budget"); the long question heading is kept for screen readers only.
+  const cur = S.find(s => on(s[0])), sect = document.querySelector('.sect'); if (cur && sect) sect.textContent = 'First Home: ' + cur[2];
   const extras = phone ? [...document.querySelectorAll('[data-more]')] : [];
   const more = S.slice(4).concat([['/app/', 'ph-wallet', 'My budget', 'My budget'], ['/', 'ph-house', 'Easy Budgeting home', 'Easy Budgeting home']]);
   const nav = document.createElement('nav'); nav.className = 'fhbar'; nav.setAttribute('aria-label', 'Steps');
