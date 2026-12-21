@@ -587,7 +587,9 @@ function mimeText(raw) {
   return out.join('\n').replace(/&amp;/g, '&');
 }
 const LISTING = /^https:\/\/(www\.)?(realestate\.com\.au\/property-[a-z0-9+-]+-\d{6,}|domain\.com\.au\/[a-z0-9-]+-\d{7,})/i;
-const cleanListing = u => { const m = u.match(LISTING); return m ? m[0].replace(/^https:\/\/(?!www\.)/, 'https://www.') : ''; };
+// Gmail wraps links copied from its web page in google.com/url?q=<real link>.
+const unwrap = u => { const g = u.match(/^https:\/\/www\.google\.[a-z.]+\/url\?(?:[^#]*&)?q=([^&#]+)/i); if (!g) return u; try { return decodeURIComponent(g[1]); } catch (e) { return u; } };
+const cleanListing = u => { const m = unwrap(u).match(LISTING); return m ? m[0].replace(/^https:\/\/(?!www\.)/, 'https://www.') : ''; };
 // Price and next inspection as written in plain text (a listing page, or one listing's part of an alert email).
 const PRICE_RE = '\\$\\s?[\\d,.]+\\s*[km]?(?:\\s*(?:-|–|to)\\s*\\$\\s?[\\d,.]+\\s*[km]?)?';
 function priceIn(text) {
@@ -613,13 +615,35 @@ function timeIn(text) {
   return past || {};
 }
 const plainText = html => html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#36;|&dollar;/g, '$').replace(/&#8211;|&ndash;/g, '–').replace(/\s+/g, ' ');
-async function listingsIn(text) {
+const BROWSER = { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', Accept: 'text/html,*/*', 'Accept-Language': 'en-AU,en;q=0.9' };
+// Follow a tracking link to the listing it points at: the Location header, else the page it lands on, else a listing link inside that page.
+async function follow(href, budget) {
+  let u = href;
+  for (let i = 0; i < 3 && !cleanListing(u) && budget.n > 0; i++) {
+    budget.n--;
+    const r = await fetch(u, { method: 'GET', redirect: 'manual', headers: BROWSER }).catch(e => { budget.log.push('err'); return null; });
+    if (!r) break;
+    budget.log.push(r.status);
+    const loc = r.headers.get('Location');
+    if (loc) { u = new URL(loc, u).href; continue; }
+    if (r.status === 200) {
+      const body = (await r.text().catch(() => '')).slice(0, 300000).replace(/&amp;/g, '&');
+      for (const m of body.matchAll(/https:\/\/(?:www\.)?(?:domain|realestate)\.com\.au\/[^\s"'<>)]+/gi)) { if (cleanListing(m[0])) { u = m[0]; break; } }
+    }
+    break;
+  }
+  return u;
+}
+async function listingsIn(text, dbg) {
+  dbg = dbg || {};
   const found = new Map(), pos = [];   // pos: [index in the email, listing url]
   for (const m of text.matchAll(/https:\/\/[^\s"'<>)]+/g)) { const u = cleanListing(m[0]); if (!u) continue; if (!found.has(u)) found.set(u, ''); pos.push([m.index, u]); }
   // Anchors: the text tells us the address, and lets us follow tracking links that point at a home.
   const tracked = [];
-  for (const m of text.matchAll(/<a\b[^>]*href="(https:\/\/[^"]+)"[^>]*>([\s\S]{0,400}?)<\/a>/gi)) {
-    const href = m[1], label = m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), u = cleanListing(href);
+  dbg.links = 0;
+  for (const m of text.matchAll(/<a\b[^>]*?\bhref\s*=\s*["'](https?:\/\/[^"']+)["'][^>]*>([\s\S]{0,3000}?)<\/a>/gi)) {
+    dbg.links++;
+    const href = unwrap(m[1]), label = m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), u = cleanListing(href);
     const addrLike = /^\d+[a-z]?(?:\s*[\/,&-]\s*\d+[a-z]?)*\s+\S+.*\b(st|street|rd|road|ave|avenue|ct|court|pde|parade|cres|crescent|dr|drive|pl|place|gr|grove|tce|terrace|way|lane|ln|cl|close|bvd|boulevard|hwy)\b/i.test(label) || /,\s*[A-Za-z ]+\b(VIC|NSW|QLD|WA|SA|TAS|ACT|NT)\b/.test(label);
     if (u) { if (addrLike && !found.get(u)) found.set(u, label.slice(0, 120)); continue; }
     // Skip settings links by their words; a tracking link's long random code can contain such letters by chance, so only its readable parts count.
@@ -627,24 +651,21 @@ async function listingsIn(text) {
     if (/unsub|preference|manage|privacy|setting|optout|opt-out|login|account/i.test(readable + ' ' + label)) continue;
     if (addrLike || /^(view|see)\b.*\b(property|listing|home|details)/i.test(label)) tracked.push([href, addrLike ? label.slice(0, 120) : '', m.index]);
   }
-  const seen = new Map();
+  dbg.homeLinks = tracked.length;
+  const seen = new Map(), budget = { n: 44, log: [] }, byAddr = new Map();
   // Alert emails list up to about 25 homes. Each tracking link usually takes one hop; keep the total under the Worker's 50 outside calls.
-  let hops = 0;
   for (const [href, label, at] of tracked.slice(0, 30)) {
     let u = seen.get(href);
-    if (u === undefined) {
-      u = href;
-      for (let i = 0; i < 3 && !cleanListing(u) && hops < 44; i++) {
-        hops++; const r = await fetch(u, { method: 'GET', redirect: 'manual' }).catch(() => null); const loc = r && r.headers.get('Location'); if (!loc) break; u = new URL(loc, u).href;
-      }
-      seen.set(href, u);
-    }
-    const c = cleanListing(u); if (!c) continue;
+    if (u === undefined) { u = await follow(href, budget); seen.set(href, u); }
+    // A link we can't follow still gives the home: its address from the link text, and the link itself opens the listing for the person.
+    let c = cleanListing(u);
+    if (!c) { if (!label) continue; const k = label.toLowerCase().replace(/[^a-z0-9]/g, ''); c = byAddr.get(k) || href; byAddr.set(k, c); }
     if (!found.get(c)) found.set(c, label);
     pos.push([at, c]);
     // Other links in the email with the same tracking address belong to this home too.
     for (const m of text.matchAll(new RegExp('href="' + href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"', 'g'))) pos.push([m.index, c]);
   }
+  dbg.hops = budget.log.slice(0, 8).join(',');
   // Each price or inspection time in the email belongs to the home whose link is nearest to it.
   pos.sort((a, b) => a[0] - b[0]);
   const keep = (m, w) => m.replace(/./g, ' ').slice(0, m.length - w.length) + w;   // same length, so positions still line up
@@ -688,13 +709,14 @@ async function emailIn(message, env) {
   if (!u) { message.setReject('Forward from the email address you use to sign in to Easy Budgeting.'); return; }
   if (await limited(env, 'fhmail', u.uid, 60, 3600)) return;
   const raw = await new Response(message.raw).text();
-  const homes = await listingsIn(mimeText(raw.slice(0, 3000000)));
-  if (!homes.length) { await reply('No homes found in that email', `We couldn't find a realestate.com.au or Domain listing link in the email you forwarded.\n\nTip: open the listing, tap Share, and email it to homes@easybudgeting.com.au. Or copy the link and paste it on https://easybudgeting.com.au/first-home/inspect/\n\nEasy Budgeting`); return; }
+  const dbg = {}, homes = await listingsIn(mimeText(raw.slice(0, 3000000)), dbg);
+  if (!homes.length) { await reply('No homes found in that email', `We couldn't find a realestate.com.au or Domain listing link in the email you forwarded.\n\nTip: open the listing, tap Share, and email it to homes@easybudgeting.com.au. Or copy the link and paste it on https://easybudgeting.com.au/first-home/inspect/\n\nEasy Budgeting\n\n(For support: ${raw.length} bytes, links ${dbg.links || 0}, home links ${dbg.homeLinks || 0}, checks ${dbg.hops || '-'})`); return; }
   const bo = await budgetOwner(env, { uid: u.uid, email: u.email });   // a joined partner's forwards go into the shared plan
   const k = 'firsthome:' + bo.uid, cur = await env.EB_KV.get(k), rec = cur ? JSON.parse(cur) : { data: {} };
   const d = rec.data || {}, ins = d.inspect = d.inspect || { homes: [] }, inbox = ins.inbox = Array.isArray(ins.inbox) ? ins.inbox : [];
-  const have = new Set([...(ins.homes || []), ...inbox].map(h => h.url)), now = new Date().toISOString();
-  let n = 0; for (const h of homes) if (!have.has(h.url)) { inbox.push({ id: 'm' + Date.now().toString(36) + n, url: h.url, addr: h.addr, price: h.price, at: h.at, mins: h.mins, got: now }); n++; }
+  const key = h => (h.addr || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const have = new Set([...(ins.homes || []), ...inbox].flatMap(h => [h.url, key(h)]).filter(Boolean)), now = new Date().toISOString();
+  let n = 0; for (const h of homes) if (!have.has(h.url) && !(key(h) && have.has(key(h)))) { have.add(key(h)); inbox.push({ id: 'm' + Date.now().toString(36) + n, url: h.url, addr: h.addr, price: h.price, at: h.at, mins: h.mins, got: now }); n++; }
   ins.inbox = inbox.slice(-40); ins.mailAt = now; d.at = now; rec.data = d; rec.savedAt = now;
   await env.EB_KV.put(k, JSON.stringify(rec));
 }
