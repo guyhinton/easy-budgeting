@@ -49,6 +49,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .hrow2 .pr{font-weight:600}.hrow2 .when{color:var(--muted)}
 .hrow2 select{border:1px solid var(--line);border-radius:8px;background:var(--card);font:600 13px Figtree,system-ui,sans-serif;color:var(--ink);padding:3px 6px;margin-left:auto}
 .settime{display:inline-flex;align-items:center;gap:6px}.settime input{border:1px solid #F2D29B;border-radius:8px;font:13px Figtree,system-ui,sans-serif;padding:3px 6px;background:#FFF8EA}
+.src{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;letter-spacing:.02em}.src.rea{background:#E4002B;color:#fff}.src.dom{background:#0EA800;color:#fff}.src.agt{background:var(--soft);color:var(--brand-d)}
 .hedit{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
 .home.dim{opacity:.55}
 .hrow{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
@@ -229,6 +230,13 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     if (g('skipall')) g('skipall').onclick = () => { I.inbox = []; save(); drawAll(); };
   }
   const STATUS = { watch: 'Watching', seen: 'Seen it', offer: 'Offer / auction', no: 'Not for me' };
+  // Where the listing came from, as a small coloured pill (text only, no logos).
+  function src(u) {
+    let h = ''; try { h = new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; }
+    if (/realestate\.com\.au$/.test(h)) return '<span class="src rea">realestate</span>';
+    if (/domain\.com\.au$/.test(h)) return '<span class="src dom">Domain</span>';
+    return `<span class="src agt">${esc(h.split('.')[0].slice(0, 18))}</span>`;
+  }
   let showNo = false;
   function drawHomes() {
     const hid = I.homes.filter(h => h.status === 'no').length;
@@ -236,7 +244,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     g('homes').innerHTML = (list.length || hid) ? list.map(h => `<div class="home${h.status === 'no' ? ' dim' : ''}" data-id="${h.id}">
       <div class="hrow"><span class="ha">${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.addr || 'Listing')}</a>` : esc(h.addr)}${h.notes ? ' <i class="ph ph-note" title="Has notes"></i>' : ''}</span>
         <span class="stars" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" aria-label="${n} star${n > 1 ? 's' : ''}" class="${n <= h.stars ? 'on' : ''}">★</button>`).join('')}</span></div>
-      <div class="hrow2">${h.busy ? '<span class="hint">Reading the listing…</span>' : h.price ? `<span class="pr">${esc(h.price)}</span>` : ''}
+      <div class="hrow2">${h.url ? src(h.url) : ''}${h.busy ? '<span class="hint">Reading the listing…</span>' : h.price ? `<span class="pr">${esc(h.price)}</span>` : ''}
         ${h.at ? `<span class="when">${dayName(h.at.slice(0, 10))}, ${tm(h.at)}</span>` : `<label class="settime"><span class="needt">Inspection</span><input type="datetime-local" step="300" data-f="at"></label>`}
         <select data-f="status" aria-label="Status">${Object.keys(STATUS).map(k => `<option value="${k}"${h.status === k ? ' selected' : ''}>${STATUS[k]}</option>`).join('')}</select>
         <button type="button" class="linkbtn" data-edit aria-expanded="${h.id === openId}">${h.id === openId ? 'Close' : 'Edit'}</button></div>
