@@ -66,7 +66,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .bsteps .tick{min-height:36px}.bsteps p{margin:0 0 4px 30px;font-size:14px;color:var(--muted)}
 .tips{padding-left:20px;font-size:15px}.tips li{margin:6px 0}
 /* We bought it! */
-.bought{border-radius:16px;padding:14px 16px;margin:0 0 16px;background:var(--inc-soft)}
+.bought{border-radius:16px;padding:14px 16px;margin:16px 0 0;background:var(--inc-soft)}
 .bought h4{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:8px}.bought h4 i{color:var(--inc);font-size:24px}
 .bought p{margin:4px 0}.bought .btnrow{margin-top:10px}.bought .btn{display:inline-flex;align-items:center;gap:6px}
 .bought.ask{background:var(--soft)}.bought.ask h4 i{color:var(--brand-d)}
@@ -98,12 +98,12 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 
   <div class="cols">
   <div class="calcbox">
-    <div id="bought"></div>
     <h3 style="margin-top:0">The home</h3>
     <div id="pick"></div>
     <h3 style="margin-top:0">Buying, step by step</h3>
     <p class="hint" id="steps-h"></p>
     <ol class="bsteps" id="steps"></ol>
+    <div id="bought"></div>
   </div>
 
   <div class="calcbox" data-more="Auction and offer tips" data-icon="ph-gavel">

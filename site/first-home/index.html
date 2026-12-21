@@ -40,13 +40,13 @@
 .jobs.warn{background:#FFF1D6}.jobs.warn i{color:#B7791F}.jobs ul{margin:6px 0 0;padding-left:20px}.jobs li{margin:2px 0}
 .wide{max-width:1240px}
 .sect{margin-left:10px;padding:3px 12px;border-radius:999px;background:var(--soft);color:var(--brand-d);font-size:15px;font-weight:800}
-.hb{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:16px 22px;margin:22px 0}
+.hb{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:18px 0;display:flex;gap:10px;align-items:flex-start;font-size:15px}.hb i{font-size:22px;color:var(--brand-d);flex:none}.hb b{margin-right:4px}
 .nav .btn{white-space:nowrap}
 @media (max-width:480px){.bt{display:none}.sect{margin-left:0}}
 .hb ul{margin:8px 0 0;padding-left:20px}.hb li{margin:0 0 8px}
 @media (min-width:1000px){.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}.cols>.lcol>.calcbox{margin-top:18px}
   .side .calcbox:first-child{margin-top:18px}
-  #helpbox ul{columns:2;column-gap:36px}#helpbox li{break-inside:avoid}}
+}
 .res:empty{display:none}
 .more summary{cursor:pointer;font-weight:700;color:var(--brand-d);min-height:44px;display:flex;align-items:center}
 @media (max-width:600px){.cmp{grid-template-columns:1fr 1fr 1fr;gap:6px}.cmp div{padding:10px}.cmp b{font-size:19px}.cmp span{font-size:12px}.cmp small{font-size:11px}}
@@ -292,10 +292,8 @@
     g('fhbl').textContent = two ? 'Neither of us has owned a home in Australia' : 'I\'ve never owned a home in Australia';
     sums();
     const area = g('area'); area.options[0].text = `${r.city} or a regional city`;
-    const caps = r.cap[0] === r.cap[1] ? `up to ${$m(r.cap[0])}` : `up to ${$m(r.cap[0])} in ${r.city} and regional centres (${$m(r.cap[1])} elsewhere)`;
-    g('helpbox').innerHTML = `<b>Help for first home buyers in ${r.name}</b><ul>${r.notes.map(n => `<li>${n}</li>`).join('')}
-      <li><b>5% Deposit Scheme:</b> buy with a 5% deposit and no lenders mortgage insurance, ${caps}. No income limit.</li>
-      <li>You must <b>live in the home</b>, usually for 6 to 12 months from moving in. Renting out spare rooms while you live there is usually fine, but check with your lender.</li></ul>`;
+    // The full list of help (duty, grants, 5% Deposit Scheme) lives on When to buy, next to the changes coming.
+    g('helpbox').innerHTML = `<i class="ph ph-hand-heart"></i><span><b>${FHR.help(g('state').value).title}</b> Stamp duty, grants and the 5% Deposit Scheme, and changes coming, are on <a href="/first-home/market/#help">When to buy</a>.</span>`;
   }
   // The figure on each closed section heading (shown on phones): what the price is based on.
   function sums() {
