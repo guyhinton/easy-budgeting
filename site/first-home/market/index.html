@@ -38,6 +38,7 @@
 @media (max-width:999px){.ocg{grid-template-columns:1fr 1fr}}
 .for{background:var(--soft);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:600}
 .news{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.news li{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}.news a{font-weight:700;color:var(--ink);text-decoration:none}.news a:hover{text-decoration:underline}.news small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.chg{margin:6px 0 10px;padding-left:20px}.chg li{margin:0 0 8px}.chg .tag{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px;margin-right:6px;background:var(--soft);color:var(--brand-d)}.chg .tag.law{background:#E8F5EE;color:var(--inc)}.chg b.st{display:block;margin-top:4px}
 .srcs{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.srcs li{display:flex;gap:10px;align-items:flex-start}.srcs i{font-size:20px;color:var(--brand-d);margin-top:2px}.srcs a{font-weight:700}.srcs span{display:block;color:var(--muted);font-size:14px}
 .summary{background:var(--inc-soft);border-radius:14px;padding:14px 16px;margin:10px 0}
 .summary p{margin:0 0 8px}.summary p:last-child{margin:0}.summary .g{color:var(--inc)}.summary .bad{color:#C0392B}
@@ -69,6 +70,12 @@
       <li><i class="ph ph-bank"></i><div><a href="https://www.nab.com.au/business/insights/economic-commentary" target="_blank" rel="noopener">NAB economic commentary</a><span>A housing market update each quarter, with price forecasts by city.</span></div></li>
       <li><i class="ph ph-percent"></i><div><a href="https://www.rba.gov.au/monetary-policy/int-rate-decisions/" target="_blank" rel="noopener">Reserve Bank interest rate decisions</a><span>Every rate change and what the Reserve Bank expects next. Rates drive both your borrowing and prices.</span></div></li>
     </ul>
+  </div>
+  <div class="calcbox">
+    <h3 style="margin-top:0" id="chh">Changes coming for first home buyers</h3>
+    <ul class="chg" id="chg"></ul>
+    <details class="more"><summary>Other states and territories</summary><ul class="chg" id="chgo"></ul></details>
+    <p class="note2">Checked 21 December 2026. Promises can change before they become law, so check your state's revenue office before you sign.</p>
   </div>
   </div>
   <div>
@@ -156,6 +163,36 @@
   drawWait();
   // Headlines: fetched by our server from Google News and kept for a few hours, so they stay current without slowing the page.
   const st = aff.state || P.st || '';
+  // Announced and promised changes to first home buyer help, by state (checked 21 December 2026). Update when they become law or lapse.
+  const PROMISE = '<span class="tag">Promised, not law yet</span>', LAW = '<span class="tag law">In place</span>', DATE = '<span class="tag">Deadline</span>';
+  const CHG = {
+    VIC: ['Victoria', [
+      PROMISE + 'The new government (elected 28 November 2026) has promised no stamp duty for first home buyers up to <b>$700,000 from 1 July 2027</b>, then $800,000 in 2028, $900,000 in 2029 and <b>$1 million from 1 July 2030</b>. Today it\'s $600,000, with less duty up to $750,000.',
+      PROMISE + 'The same plan <b>scraps the $10,000 First Home Owner Grant</b> for new homes. It\'s still paid today.',
+      'It needs a law passed by both houses of Parliament, and the government doesn\'t control the upper house. It isn\'t clear yet whether a contract signed before 1 July 2027 that settles after it gets the new rules.',
+      'Worth knowing: if you\'re looking between $600,000 and $700,000, waiting until 1 July 2027 could save all the stamp duty, if the law passes. A brand new home bought now still gets the $10,000 grant.']],
+    NSW: ['New South Wales', [
+      'No changes announced. First home buyers pay no stamp duty up to $800,000, and less up to $1 million.',
+      'These limits weren\'t raised when other duty bands rose on 1 July 2026, so as prices rise, fewer homes fall under them.']],
+    QLD: ['Queensland', [
+      'No changes announced. No stamp duty on a brand new home; established homes have no duty up to $700,000 and less up to $800,000.',
+      LAW + 'Since 1 August 2026, the home and first home concessions need you to be an Australian citizen or permanent resident.']],
+    WA: ['Western Australia', [
+      LAW + 'Raised from 7 May 2026: no stamp duty up to <b>$600,000</b> (was $500,000) and less duty up to <b>$800,000</b> (was $700,000).',
+      LAW + 'The $10,000 First Home Owner Grant now covers homes up to $800,000 south of the 26th parallel, including Perth ($1 million further north).']],
+    SA: ['South Australia', ['No changes announced. No stamp duty on a brand new home, at any price, and a $15,000 grant.']],
+    TAS: ['Tasmania', [
+      LAW + 'The stamp duty exemption for established homes ended on 30 June 2026.',
+      DATE + 'The First Home Owner Grant for new homes is <b>$20,000 until 30 June 2027</b> (it was $30,000). Nothing is announced after that.']],
+    ACT: ['the ACT', [LAW + 'Since 1 July 2026, first home buyers pay no stamp duty at any price, with no income test.']],
+    NT: ['the Northern Territory', [DATE + 'The $50,000 HomeGrown Territory Grant for brand new homes is for contracts signed by <b>30 September 2027</b>.']],
+  };
+  const ALL = ['<b>Everywhere:</b> the federal 5% Deposit Scheme has no limit on places and higher price caps since 1 October 2025. No changes announced.'];
+  const li = a => a.map(t => `<li>${t}</li>`).join('');
+  const mine = CHG[st] ? st : 'VIC';
+  g('chh').textContent = 'Changes coming in ' + CHG[mine][0];
+  g('chg').innerHTML = li(CHG[mine][1].concat(ALL));
+  g('chgo').innerHTML = Object.keys(CHG).filter(k => k !== mine).map(k => `<li><b class="st">${CHG[k][0].replace(/^the /, 'The ')}</b><ul class="chg">${li(CHG[k][1])}</ul></li>`).join('');
   try {
     const r = await fetch('/app/api/market?st=' + encodeURIComponent(st)), j = r.ok ? await r.json() : null;
     if (!j || !j.items || !j.items.length) throw 0;

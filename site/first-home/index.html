@@ -214,7 +214,7 @@
       notes: ['<b>No stamp duty on a brand new home</b>, at any price.', '<b>Established homes:</b> no stamp duty up to $700,000, and less duty up to $800,000.', '<b>First Home Owner Grant:</b> $30,000 for a brand new home under $750,000.'] },
     WA: { name: 'Western Australia', city: 'Perth', cap: [850000, 600000],
       duty: (v, f) => !f || v > 800000 ? GEN.WA(v) : v <= 600000 ? 0 : per100(v, 600000) * 16.15,
-      grant: (v, n) => n && v <= 750000 ? 10000 : 0,
+      grant: (v, n) => n && v <= 800000 ? 10000 : 0,
       notes: ['<b>No stamp duty</b> up to $600,000, and less duty up to $800,000.', '<b>First Home Owner Grant:</b> $10,000 for a brand new home (price limits apply). Not for established homes.'] },
     SA: { name: 'South Australia', city: 'Adelaide', cap: [900000, 500000],
       duty: (v, f, n) => f && n ? 0 : GEN.SA(v),
