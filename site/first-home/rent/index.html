@@ -30,7 +30,8 @@
 .rt td.bad{color:#C0392B;font-weight:700}.rt td.g,.rt .g{color:var(--inc);font-weight:700}
 .bvt tbody th{white-space:nowrap}
 .key{display:none;font-size:13px;color:var(--muted);margin:4px 0 0}
-@media (max-width:600px){.bvt{font-size:12.5px}.bvt td,.bvt th{padding:6px 2px}.bvt tbody th{white-space:normal}.bvt thead th{white-space:normal;vertical-align:bottom}.bvt td small{display:none}.row2 .fl span{font-size:13px}.bvt .w{display:none}.calc .calcbox{padding:14px 12px}.key{display:block}}
+.rr{display:flex;gap:8px}.rr input{flex:1;min-width:0}.rr select{flex:none;width:auto}.share{align-self:end;margin:0 0 12px;font-size:15px;color:var(--muted)}.share b{color:var(--ink)}
+@media (max-width:600px){.rentf,.share{grid-column:1/-1}.share{margin-top:-6px}.bvt{font-size:12.5px}.bvt td,.bvt th{padding:6px 2px}.bvt tbody th{white-space:normal}.bvt thead th{white-space:normal;vertical-align:bottom}.bvt td small{display:none}.row2 .fl span{font-size:13px}.bvt .w{display:none}.calc .calcbox{padding:14px 12px}.key{display:block}}
 .oc{margin:4px 0 6px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.oc summary{cursor:pointer;font-size:15px}.oc summary span{color:var(--muted);font-weight:600}.oc[open] summary{margin-bottom:8px}
 .asm{padding-left:20px;font-size:14px;color:var(--muted);margin:0}.asm li{margin:5px 0}.asm b{color:var(--ink)}
 .ocs{color:var(--muted);font-size:15px;font-weight:600;margin-left:6px}.ocg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:end}.ocg>p{grid-column:1/-1;margin:0}
@@ -53,8 +54,10 @@
   <div class="calcbox">
     <p class="for" id="for"></p>
     <div class="row2">
-      <label class="fl"><span>Rent you pay now (a week)</span><input id="rent" class="money" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="fl rentf"><span>Rent now, whole place</span><span class="rr"><input id="rent" class="money" type="text" inputmode="numeric" autocomplete="off"><select id="rf" aria-label="How often"><option value="w">a week</option><option value="m">a month</option></select></span></label>
+      <label class="fl"><span>Shared between</span><select id="sh"><option value="1">Just me</option><option value="2">2 people</option><option value="3">3 people</option><option value="4">4 people</option><option value="5">5 people</option><option value="6">6 people</option></select></label>
       <label class="fl"><span>Rent and costs rise, % a year</span><input id="gr" type="number" step="0.5" value="3"></label>
+      <p class="share" id="share"></p>
     </div>
     <h3>The first 3 years</h3>
     <div id="three"></div>
@@ -107,12 +110,14 @@
   document.addEventListener('input', e => { const t = e.target; if (!t.classList || !t.classList.contains('money')) return; const raw = t.value.replace(/\D/g, ''); t.value = raw ? money(raw) : ''; }, true);
   const x = load('eb.firsthome.v1').bv, S = load(KEY);
   if (!x || !x.p) { g('for').innerHTML = 'Start with <a href="/first-home/">Budget</a>: it works out the price, loan and buying costs this page uses.'; return; }
-  g('rent').value = S.rent ? money(S.rent) : x.rent ? money(x.rent) : ''; if (S.gr != null) g('gr').value = S.gr; if (S.hg != null) g('hg').value = S.hg;
+  g('rent').value = S.ra ? money(S.ra) : S.rent ? money(S.rent) : x.rent ? money(x.rent) : ''; if (S.rf) g('rf').value = S.rf; if (S.sh) g('sh').value = S.sh; if (S.gr != null) g('gr').value = S.gr; if (S.hg != null) g('hg').value = S.hg;
   ['cr', 'mt'].forEach(k => { if (S[k] != null) g(k).value = S[k]; }); ['wa', 'bi', 'sf'].forEach(k => { if (S[k] != null) g(k).value = money(S[k]); });
   g('for').innerHTML = `For ${x.tried ? 'the price you tried' : 'your top price'} on <a href="/first-home/">Budget</a>, ${$m(x.p)}: a ${$m(x.loan)} loan at ${x.rate}% over ${x.term} years.`;
   function draw() {
-    const rentW = val(g('rent').value), gr = (+g('gr').value || 0) / 100, hg = (+g('hg').value || 0) / 100;
-    try { localStorage.setItem(KEY, JSON.stringify({ rent: rentW, gr: g('gr').value, hg: g('hg').value, cr: g('cr').value, mt: g('mt').value, wa: val(g('wa').value), bi: val(g('bi').value), sf: val(g('sf').value) })); } catch (e) { } FH.touch();
+    const ra = val(g('rent').value), rf = g('rf').value, sh = +g('sh').value || 1, rentW = (rf === 'm' ? ra * 12 / 52 : ra) / sh;
+    g('share').innerHTML = ra && (sh > 1 || rf === 'm') ? `Your share: <b>${$m(rentW)} a week</b>${rf === 'm' ? ` (${$m(rentW * 52 / 12)} a month)` : ''}` : '';
+    const gr = (+g('gr').value || 0) / 100, hg = (+g('hg').value || 0) / 100;
+    try { localStorage.setItem(KEY, JSON.stringify({ rent: rentW, ra, rf, sh, gr: g('gr').value, hg: g('hg').value, cr: g('cr').value, mt: g('mt').value, wa: val(g('wa').value), bi: val(g('bi').value), sf: val(g('sf').value) })); } catch (e) { } FH.touch();
     if (!rentW) { g('three').innerHTML = g('long').innerHTML = '<p class="note2">Add the rent you pay now to compare.</p>'; return; }
     const cr = (+g('cr').value || 0) / 100, mt = (+g('mt').value || 0) / 100, fixed = val(g('wa').value) + val(g('bi').value) + val(g('sf').value);
     const yr1 = x.p * (cr + mt) + fixed; g('ocsum').textContent = `${$m(yr1)} in year 1`;
