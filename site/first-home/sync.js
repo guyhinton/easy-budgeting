@@ -31,3 +31,5 @@ window.FH = (() => {
   addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); timer = null; push(); } });
   return { pull, touch, signed: () => signed };
 })();
+// Phones: the step pills scroll sideways, so bring the current step into view.
+addEventListener('DOMContentLoaded', () => { const s = document.querySelector('.stepper'), on = s && s.querySelector('.on'); if (on && s.scrollWidth > s.clientWidth) s.scrollLeft = on.offsetLeft - 20; });
