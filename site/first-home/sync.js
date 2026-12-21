@@ -45,10 +45,10 @@ addEventListener('DOMContentLoaded', () => {
     const flip = () => set(body.hidden); h.onclick = flip; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
   });
   const S = [['/first-home/', 'ph-calculator', 'Budget', 'Budget'], ['/first-home/wants/', 'ph-heart', 'Homes', 'Homes'], ['/first-home/alerts/', 'ph-bell-ringing', 'Alerts', 'Alerts'],
-    ['/first-home/inspect/', 'ph-binoculars', 'Inspect', 'Inspect'], ['/first-home/buy/', 'ph-handshake', 'Buy', 'Buy'], ['/first-home/rent/', 'ph-scales', 'Buy vs rent', 'Buy vs rent'], ['/first-home/market/', 'ph-trend-up', 'When to buy', 'When to buy']];
+    ['/first-home/inspect/', 'ph-binoculars', 'Inspect', 'Inspect'], ['/first-home/rent/', 'ph-scales', 'Buy vs rent', 'Buy vs rent'], ['/first-home/market/', 'ph-trend-up', 'When to buy', 'When to buy'], ['/first-home/buy/', 'ph-handshake', 'Buy', "Buyer's checklist"]];
   const here = location.pathname.replace(/index\.html$/, ''), on = u => here === u;
   // The page name sits in the header pill ("First Home: Budget"); the long question heading is kept for screen readers only.
-  const cur = S.find(s => on(s[0])), sect = document.querySelector('.sect'); if (cur && sect) sect.textContent = 'First Home: ' + cur[2];
+  const cur = S.find(s => on(s[0])), sect = document.querySelector('.sect'); if (cur && sect) sect.textContent = 'First Home: ' + cur[phone ? 3 : 2];
   // Share First Home: native share (with the poster where the phone allows), WhatsApp, SMS, email, copy, posters.
   const SURL = 'https://easybudgeting.com.au/first-home/', STXT = 'First Home: work out what you can afford, get new listings, plan Saturday inspections and compare buying with renting. Free.';
   const shb = document.createElement('div'); shb.className = 'calcbox fhshare'; shb.dataset.more = 'Share First Home'; shb.dataset.icon = 'ph-share-network';
@@ -85,7 +85,7 @@ addEventListener('DOMContentLoaded', () => {
     + `<button type="button"${more.some(s => on(s[0])) ? ' class="on"' : ''}><i class="ph ph-dots-three-outline"></i>More</button>`;
   const sheet = (title, inner) => { const d = document.createElement('div'); d.className = 'fhsheet'; d.hidden = true; d.innerHTML = `<div class="fhs"><div class="fhh"><b>${title}</b><button type="button" aria-label="Close"><i class="ph ph-x"></i></button></div><div class="fhb"></div></div>`; if (inner) d.querySelector('.fhb').innerHTML = inner; d.onclick = e => { if (e.target === d || e.target.closest('.fhh button')) d.hidden = true; }; document.body.appendChild(d); return d; };
   const panels = extras.map(el => { const p = sheet(el.dataset.more); el.querySelectorAll('details.dsk').forEach(d => d.open = true); p.querySelector('.fhb').appendChild(el); return p; });
-  // More: My budget, Buy, Buy vs rent first; then this page's extras; then home; Share and Add to phone last.
+  // More: My budget, Buy vs rent, When to buy, Buyer's checklist first; then this page's extras; then home; Share and Add to phone last.
   const top3 = [['/app/', 'ph-wallet', 'My budget', 'My budget']].concat(S.slice(4)), last = ['Share First Home', 'Add First Home to your phone'];
   const link = s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`, btn = i => `<button type="button" data-x="${i}"><i class="ph ${extras[i].dataset.icon || 'ph-info'}"></i>${extras[i].dataset.more}</button>`;
   const idx = extras.map((el, i) => i), pageX = idx.filter(i => !last.includes(extras[i].dataset.more)), endX = idx.filter(i => last.includes(extras[i].dataset.more));
@@ -99,4 +99,6 @@ addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(nav);
   nav.querySelector('button').onclick = () => { main.hidden = false; };
   addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.fhsheet').forEach(d => d.hidden = true); });
+  // Going to My budget: remember this page so My budget can show a button straight back here.
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('a[href^="/app/"]')) try { sessionStorage.setItem('eb.fhback', here); } catch (x) { } });
 });

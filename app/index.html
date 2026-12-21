@@ -278,10 +278,18 @@ body.phone:not(.land) .kp b{font-size:clamp(16px,4.6vw,20px)}
 body.land{--rlw:180px}
 #vslot:empty{display:none}body.land .hide-s{display:none}body.land #vslot .vsw button{min-height:34px;padding:0 10px;font-size:13px}
 body.land .bd thead .rl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Back to First Home: shown when you came here from a First Home page (phones: in place of the logo) */
+.fhback{border-color:var(--brand);color:var(--brand-d);font-weight:700;text-decoration:none;flex:none}
+.fhback i{color:var(--brand)}.fhback[hidden]{display:none}
+body.phone .fhback:not([hidden]){flex:0 1 auto;min-width:0;margin-right:auto}
+body.phone .fhback span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.phone .fhback:not([hidden])+.brand{display:none}
+@media print{.fhback{display:none!important}}
 </style>
 </head>
 <body>
 <header class="top">
+  <a class="tbtn fhback" id="fhback" href="/first-home/" hidden><i class="ph ph-arrow-left"></i><span>First Home</span></a>
   <a class="brand" href="/" title="Easy Budgeting home page" aria-label="Easy Budgeting home page">
     <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="8" y="9" width="24" height="22" rx="4" fill="#fff"/><rect x="11.5" y="21" width="4" height="7" rx="1.2" fill="#18845A"/><rect x="18" y="17" width="4" height="11" rx="1.2" fill="#18845A"/><rect x="24.5" y="13" width="4" height="15" rx="1.2" fill="#E0605A"/><path d="M8 13.5h24" stroke="#F6C9C4" stroke-width="1.6"/></svg>
     <div>Easy Budgeting<small>Free household budget board</small></div>
@@ -306,6 +314,14 @@ body.land .bd thead .rl{white-space:nowrap;overflow:hidden;text-overflow:ellipsi
   <button data-nav="more" type="button"><i class="ph ph-dots-three-outline"></i>More</button>
 </nav>
 <div id="dlgs"></div>
+<script>
+// Came from First Home? Show a way straight back to the page you were on (kept for this visit).
+{ const b = document.getElementById('fhback'), ok = p => typeof p === 'string' && /^\/first-home\/[a-z\/-]*$/.test(p);
+  let p = null; try { const r = document.referrer ? new URL(document.referrer) : null;
+    const rp = r && r.pathname.replace(/index\.html$/, '');
+    if (r && r.origin === location.origin && ok(rp)) { p = rp; sessionStorage.setItem('eb.fhback', p); } else p = sessionStorage.getItem('eb.fhback'); } catch (e) { }
+  if (b && ok(p)) { b.href = p; b.hidden = false; } }
+</script>
 <script>
 {
 const $ = s => document.querySelector(s);
