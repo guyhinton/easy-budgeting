@@ -31,7 +31,7 @@
 .pillset{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
 .pillset span{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--inc-soft);color:var(--inc)}
 .pillset span.no{background:var(--exp-soft);color:var(--exp)}
-.bvt th,.bvt td{text-align:right}.bvt td small{display:block;color:var(--muted);font-size:12px;font-weight:400}.bvt tbody th{text-align:left}.rt td.bad{color:#C0392B;font-weight:700}.rt td.g{font-weight:700}
+.bvt th,.bvt td{text-align:right}.bvt td small{display:block;color:var(--muted);font-size:12px;font-weight:400}.bvt tbody th{text-align:left}.rt td.bad{color:#C0392B;font-weight:700}.rt td.bad small{color:#C0392B}.verdict.stress{background:#FCEDEC;border:1px solid #F3C4C0;color:#9B2C2C;border-radius:12px;padding:10px 12px;font-size:15px}.rt td.g{font-weight:700}
 .golink{display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--ink)}.golink>i{font-size:26px;color:var(--brand-d)}.golink span{flex:1;font-size:15px}.golink:hover{border-color:var(--brand)}
 .cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}
 .rt tr.part th{padding-left:22px;font-weight:600;color:var(--muted)}.rt tr.part td{color:var(--muted)}
@@ -273,6 +273,8 @@
     // First year split: interest is the part that's like rent; the rest pays the loan down (your equity). Interest falls each year.
     let bal = x.loan, int1 = 0; for (let k = 0; k < 12; k++) { const i = bal * I.rate / 1200; int1 += i; bal -= rep - i; }
     const intM = int1 / 12, capM = rep - intM;
+    // Mortgage stress, the common definition: repayments over 30% of income before tax (pay before tax, other income and room rent received).
+    const inc = (I.gross + I.oth + I.roomRent) / 12, sp = inc ? rep / inc * 100 : 0, stress = sp > 30;
     return `<div class="pillset">${I.guar ? `<span>Guarantor: no LMI</span>` : x.scheme ? '<span>5% Deposit Scheme: no LMI</span>' : I.fhb ? `<span class="no">Over the ${$k(x.cap)} scheme limit: 20% deposit needed</span>` : ''}${I.fhb && x.d === 0 ? '<span>No stamp duty</span>' : I.fhb && x.d < x.dutyFull ? '<span>Stamp duty discount</span>' : ''}${x.grant ? `<span>${$m(x.grant)} grant</span>` : ''}</div>
       <div class="scroll"><table class="rt"><tbody>
       <tr><th>Price</th><td>${$m(x.p)}</td></tr>
@@ -286,11 +288,12 @@
       <tr><th>Repayments at ${I.rate}%</th><td>${$m(rep)} a month</td></tr>
       <tr class="part"><th>Interest <small>(first year)</small></th><td>${$m(intM)} a month</td></tr>
       <tr class="part"><th>Paying off the loan <small>(first year)</small></th><td>${$m(capM)} a month</td></tr>
+      ${inc ? `<tr><th>Share of your income before tax${I.roomRent ? ' and room rent' : ''}</th><td${stress ? ' class="bad"' : ''}>${Math.round(sp)}%${stress ? ' <small>mortgage stress</small>' : ''}</td></tr>` : ''}
       </tbody></table></div>
       <div class="cmp"><div><span>Interest, per week</span><b>${$m(intM * 12 / 52)}</b><small>gone, like rent</small></div>
       <div><span>Owning, per week</span><b>${$m(net)}</b><small>${I.roomRent ? 'after room rent, ' : ''}incl. rates and insurance</small></div>
       <div><span>Rent now, per week</span><b>${rentNow ? $m(rentNow) : '—'}</b><small>${rentNow ? 'from your budget' : 'not in your budget'}</small></div></div>
-      ${!x.depOk ? `<p class="verdict">${I.guar ? `Even with the guarantee, you're ${$m(x.need - x.deposit)} short of the costs at this price.` : `Your deposit after costs is short by ${$m(x.need - x.deposit)} at this price.`}</p>` : ''}${I.guar && x.guarantee ? `<p class="note2">Your guarantor's property secures ${$m(x.guarantee)} until you pay the loan down to 80% of the value, often 3 to 5 years. If you can't pay, the bank can call on that guarantee, so they should get their own legal advice first.</p>` : ''}${!x.loanOk ? `<p class="verdict">That loan is ${$m(x.loan - lend(I).max)} more than a bank is likely to lend.</p>` : ''}`;
+      ${stress ? `<p class="verdict stress"><i class="ph ph-warning"></i> Mortgage stress: repayments would take ${Math.round(sp)}% of your income before tax${I.roomRent ? ' and room rent' : ''}. Over 30% is the common definition of mortgage stress, leaving little room if rates rise${I.roomRent ? ' or a room sits empty' : ''}.</p>` : ''}      ${!x.depOk ? `<p class="verdict">${I.guar ? `Even with the guarantee, you're ${$m(x.need - x.deposit)} short of the costs at this price.` : `Your deposit after costs is short by ${$m(x.need - x.deposit)} at this price.`}</p>` : ''}${I.guar && x.guarantee ? `<p class="note2">Your guarantor's property secures ${$m(x.guarantee)} until you pay the loan down to 80% of the value, often 3 to 5 years. If you can't pay, the bank can call on that guarantee, so they should get their own legal advice first.</p>` : ''}${!x.loanOk ? `<p class="verdict">That loan is ${$m(x.loan - lend(I).max)} more than a bank is likely to lend.</p>` : ''}`;
   }
 
   // What lenders usually want to see about each applicant's job.
