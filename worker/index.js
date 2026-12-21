@@ -496,6 +496,8 @@ async function listingsIn(text) {
 // Read a listing page for its address, price guide (kept as written, e.g. "$650,000 - $700,000" or "Auction: guide $1.1m")
 // and next inspection. The sites may refuse automated reads; then we return what we have (nothing), and the person types it.
 async function readListing(url) {
+  // realestate.com.au forbids automated reading (robots.txt and terms), so we don't try: the bookmark button reads it in the person's own browser.
+  if (/realestate\.com\.au/i.test(url)) return { got: false, status: 0, blocked: 'rea' };
   let html = '', status = 0;
   try {
     const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', Accept: 'text/html', 'Accept-Language': 'en-AU,en;q=0.9' }, redirect: 'follow' });
