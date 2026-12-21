@@ -163,7 +163,9 @@
       const loan = Math.max(0, I.wp - (X.p - X.loan)), r = X.rate / 1200, n = X.term * 12, rep = r ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n;
       let b = loan, int = 0; for (let m = 0; m < I.wm; m++) { const i = b * r; int += i; b -= rep - i; }
       const mt = (RS.mt != null && RS.mt !== '' ? +RS.mt : .5) / 100, strata = +RS.sf || 0;
-      const owner = ((+X.own || 0) * 12 + I.wp * mt + strata) * t, rooms = (X.rooms || 0) * t, own = int + owner - rooms, rent = rentW * 52 * t;
+      // Rent, room rent, rates and strata rise each year by Buy vs rent's figure (3% unless changed); repairs follow the home's value.
+      const gr = (RS.gr != null && RS.gr !== '' ? +RS.gr : 3) / 100, yrs = f => { let a = 0; for (let m = 0; m < I.wm; m++) a += Math.pow(1 + f, m / 12) / 12; return a; }, G = yrs(gr), H = yrs(I.wg / 100);
+      const owner = ((+X.own || 0) * 12 + strata) * G + I.wp * mt * H, rooms = (X.rooms || 0) * G, own = int + owner - rooms, rent = rentW * 52 * G;
       gap = own - rent;
       html += `<p>Waiting, you'd pay <b>${money(rent)}</b> in rent. Buying now, you'd pay <b>${money(own)}</b>: ${money(int)} loan interest plus ${money(owner)} rates, water, insurance and repairs${rooms ? `, less ${money(rooms)} room rent` : ''}. ${gap >= 0 ? `So renting costs <b>${money(gap)} less</b>.` : `So renting costs <b>${money(-gap)} more</b>.`}</p>`;
     } else html += `<p class="note2">${X && X.p ? 'Add the rent you pay on <a href="/first-home/rent/">Buy vs rent</a>' : 'Work out your price on <a href="/first-home/">Budget</a> and add your rent on <a href="/first-home/rent/">Buy vs rent</a>'} to count rent against loan interest here.</p>`;
