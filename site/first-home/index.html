@@ -129,10 +129,11 @@
 
     <details class="more"><summary>Loan settings</summary>
       <div class="row3">
-        <label class="fl"><span>Interest rate (% a year)</span><input id="rate" type="number" inputmode="decimal" min="0" step="0.05" value="6.9"></label>
+        <label class="fl"><span>Interest rate (% a year)</span><input id="rate" type="number" inputmode="decimal" min="0" step="0.05" value="7.4"></label>
         <label class="fl"><span>Bank's test buffer (%)</span><input id="buf" type="number" inputmode="decimal" min="0" step="0.5" value="3"></label>
         <label class="fl"><span>Loan term (years)</span><input id="term" type="number" inputmode="numeric" min="5" max="30" value="30"></label>
       </div>
+      <p class="note2" id="ratenote">Where this comes from: <a href="https://www.rba.gov.au/statistics/interest-rates/" target="_blank" rel="noopener">Reserve Bank lending rates</a> and <a href="https://www.canstar.com.au/home-loans/" target="_blank" rel="noopener">compare lenders' rates</a>.</p>
       <div class="row2">
         <label class="fl"><span>Owning costs: rates, water, insurance (a month)</span><input id="own" class="money" type="text" inputmode="numeric" autocomplete="off" value="$350"></label>
         <label class="fl"><span>Other buying costs: conveyancer, inspections, loan fees</span><input id="fees" class="money" type="text" inputmode="numeric" autocomplete="off" value="$3,000"></label>
@@ -158,7 +159,7 @@
   </div>
 
   <p class="note2" id="syncnote"></p>
-  <div class="nextrow" style="display:flex;justify-content:flex-end;margin:18px 0"><a class="btn" href="/first-home/wants/">Next: what I want <i class="ph ph-arrow-right"></i></a></div>
+  <div class="nextrow" style="display:flex;justify-content:flex-end;margin:18px 0"><a class="btn" href="/first-home/wants/">Next: Homes <i class="ph ph-arrow-right"></i></a></div>
   <p class="meta">General information only, not financial, credit or legal advice, and it doesn't consider your personal circumstances. Easy Budgeting isn't a lender, mortgage broker or financial adviser: talk to a licensed broker or lender and a conveyancer before you buy (see our <a href="/terms#first-home">terms</a>). Your price range is an estimate: each lender works it out differently. Rent from rooms is taxable income. Rules checked December 2026 with each state's revenue office. Grants and duty rules change often, so check yours before you sign.</p>
 </main>
 <script src="/calc.js"></script>
@@ -352,7 +353,7 @@
         + (g('who').value === '2' ? `<label class="fl"><span>Second applicant's salary before tax (a year)</span><input id="g1" class="money" type="text" inputmode="numeric" autocomplete="off" value="${money(saved().g1)}"></label>` : '');
     g('sals').querySelectorAll('[data-s]').forEach(b => b.onchange = () => { sal[+b.dataset.s].on = b.checked; run(); });
   }
-  function save() { const p = saved(), o = { top: p.top, bv: p.bv, done: p.done, sum: p.sum, names: p.names, wiz: p.wiz, saveM: p.saveM }; document.querySelectorAll('.calcbox input,.calcbox select').forEach(e => { if (e.id) o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } }
+  function save() { const p = saved(), o = { top: p.top, bv: p.bv, done: p.done, sum: p.sum, names: p.names, wiz: p.wiz, saveM: p.saveM, rateOwn: p.rateOwn }; document.querySelectorAll('.calcbox input,.calcbox select').forEach(e => { if (e.id) o[e.id] = e.type === 'checkbox' ? e.checked : e.value; }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } }
   function saved() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
   function restore(skip) { const o = saved(); Object.keys(o).forEach(k => { const e = g(k); if (!e || skip[k]) return; e.type === 'checkbox' ? e.checked = o[k] : e.value = e.classList.contains('money') && o[k] !== '' ? money(o[k]) : o[k]; }); }
 
@@ -381,8 +382,31 @@
     else { restore({}); g('src').innerHTML = `<i class="ph ph-info"></i><div><p>${signed ? 'Your budget has no salary yet.' : 'Start with your budget: it sets your income and living costs here.'} You can also type figures in below.</p><a class="btn sm" href="/app/">${signed ? 'Add my salary' : 'Build or open my budget'}</a></div>`; }
     drawSals();
     budgetName = B && B.name ? B.name.replace(/[<>&]/g, '') : ''; isSigned = signed;
+    await avgRate();
     if (saved().done) { work(); } else { labels(); g('out').innerHTML = HOLD; g('tryout').innerHTML = '<p class="note2">Type a price and press <b>Show</b> to see the costs, deposit and repayments for it.</p>'; const I = inputs(), top = topPrice(I, lend(I)); g('try').placeholder = top ? 'Your top price: ' + $m(top) : 'Type a price'; }
   }
+  // Default interest rate: the Reserve Bank's average new variable rate for owner-occupiers (refreshed by the Worker).
+  // A rate the person typed themselves is kept; "Use the average again" goes back to the RBA figure.
+  let avg = null;
+  const RLINKS = 'Where this comes from: <a href="https://www.rba.gov.au/statistics/interest-rates/" target="_blank" rel="noopener">Reserve Bank lending rates</a> and <a href="https://www.canstar.com.au/home-loans/" target="_blank" rel="noopener">compare lenders\' rates</a>.';
+  function rateNote() {
+    const own = saved().rateOwn, el = g('ratenote');
+    if (!avg) { el.innerHTML = RLINKS; return; }
+    const r = (+avg.rate).toFixed(2).replace(/0$/, '');
+    el.innerHTML = (own ? `You typed your own rate. The average new variable rate for owner-occupiers was ${r}% in ${avg.month} (Reserve Bank). <a href="#" id="rateavg">Use the average again</a>. `
+      : `The average new variable rate for owner-occupiers, ${avg.month} (Reserve Bank). It updates each month unless you type your own. `) + RLINKS;
+    const u = g('rateavg'); if (u) u.onclick = e => { e.preventDefault(); const n = saved(); delete n.rateOwn; localStorage.setItem(KEY, JSON.stringify(n)); g('rate').value = r; g('rate').dispatchEvent(new Event('change', { bubbles: true })); rateNote(); };
+  }
+  async function avgRate() {
+    try {
+      const ac = new AbortController(), t = setTimeout(() => ac.abort(), 3000);
+      const r = await fetch('/app/api/rate', { signal: ac.signal }); clearTimeout(t);
+      const j = r.ok ? await r.json() : null;
+      if (j && j.ok && j.rate > 1 && j.rate < 20) { avg = j; if (!saved().rateOwn) g('rate').value = (+j.rate).toFixed(2).replace(/0$/, ''); }
+    } catch (e) { }
+    rateNote();
+  }
+  g('rate').addEventListener('input', () => { try { const n = saved(); n.rateOwn = true; localStorage.setItem(KEY, JSON.stringify(n)); } catch (e) { } rateNote(); });
   // First visit (or ?guide=1 from More): the step-by-step guide asks for each detail with a reason, then works out the price.
   let budgetName = '', isSigned = false;
   const guide = () => window.FHWizard && FHWizard({ g, $m, money, sal: () => sal, name: () => budgetName, signed: () => isSigned,
