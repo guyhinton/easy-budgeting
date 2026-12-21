@@ -66,3 +66,8 @@ h3.fold.shut{padding-bottom:4px;border-bottom:1px solid var(--line)}
 h3.fold::after,.why{color:var(--muted)}
 .fhshb{margin-left:auto;margin-right:8px;display:inline-flex;align-items:center;gap:6px}
 #saved:empty,#syncnote:empty{display:none}
+/* Desktop: page pills stay in view under the header while scrolling. */
+@media (min-width:601px){
+  .stepper{position:sticky;top:var(--fhhd,68px);z-index:35;background:var(--bg);margin:0 0 4px;padding:8px 0;box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax)}
+  .stepper.stuck{box-shadow:0 0 0 100vmax var(--bg),0 1px 0 100vmax var(--line);clip-path:inset(0 -100vmax -1px)}
+}
