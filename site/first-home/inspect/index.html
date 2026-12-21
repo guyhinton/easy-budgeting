@@ -52,7 +52,16 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .hrow3 .when.past{color:var(--muted);opacity:.75}
 .hrow2 .pr{font-weight:600}.hrow3 .when{color:var(--ink);font-weight:600}
 .hrow3 select{border:1px solid var(--line);border-radius:8px;background:var(--card);font:600 13px Figtree,system-ui,sans-serif;color:var(--ink);padding:3px 6px;margin-left:auto}
-.settime{display:inline-flex;align-items:center;gap:6px}.settime input{border:1px solid #F2D29B;border-radius:8px;font:13px Figtree,system-ui,sans-serif;padding:3px 6px;background:#FFF8EA}
+/* Inspection time on a card: a button (no time yet) or the time itself; an invisible date and time box sits on top, so a tap opens the phone's own picker. */
+.hrow3{flex-wrap:wrap;row-gap:6px}
+.settime{position:relative;display:inline-flex;align-items:center;min-width:0;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.settime input.pick{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;cursor:pointer;z-index:1}
+.settime:focus-within{outline:2px solid var(--brand);outline-offset:2px}
+.addt{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border:1px dashed var(--brand);border-radius:8px;background:var(--card);color:var(--brand-d);font:700 13px/1 Figtree,system-ui,sans-serif;padding:6px 9px}
+.addt i{font-size:16px}
+.settime:hover .addt{background:var(--soft)}
+.settime .when{text-decoration:underline dotted var(--line);text-underline-offset:4px}
+.settime:hover .when{text-decoration-color:var(--brand)}
 .src{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;letter-spacing:.02em}.src.rea{background:#E4002B;color:#fff}.src.dom{background:#0EA800;color:#fff}.src.agt{background:var(--soft);color:var(--brand-d)}
 .rm{flex:none;border:0;background:none;color:#D0342C;font:700 26px/1 Figtree,system-ui,sans-serif;padding:0 2px 0 6px;cursor:pointer}.rm:hover{color:#A01F18}
 .undo{position:sticky;bottom:10px;background:var(--ink);color:#fff;border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600;z-index:5}.undo .linkbtn{color:#FFC9C4;margin-left:6px}
@@ -97,7 +106,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 </head>
 <body>
 <header class="wrap nav wide">
-  <a class="brand" href="/" aria-label="Easy Budgeting home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="5.5" y="8" width="22" height="21" rx="4" fill="#fff"/><path d="M5.5 12.5h22" stroke="#F6C9C4" stroke-width="1.5"/><rect x="9" y="20" width="3.6" height="6" rx="1.1" fill="#18845A"/><rect x="14.7" y="17" width="3.6" height="9" rx="1.1" fill="#18845A"/><rect x="20.4" y="15" width="3.6" height="11" rx="1.1" fill="#E0605A"/><circle cx="29.5" cy="28.5" r="8.6" fill="#E0605A"/><path d="M29.5 21.6 L36 27.4 H34 V34.4 H25 V27.4 H23 Z" fill="#fff" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/><rect x="28" y="29.6" width="3" height="4.8" rx=".7" fill="#E0605A"/></svg><span class="bt">Easy Budgeting</span><span class="sect">First Home</span></a>
+  <a class="brand" href="/first-home/" aria-label="First Home: Budget"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="5.5" y="8" width="22" height="21" rx="4" fill="#fff"/><path d="M5.5 12.5h22" stroke="#F6C9C4" stroke-width="1.5"/><rect x="9" y="20" width="3.6" height="6" rx="1.1" fill="#18845A"/><rect x="14.7" y="17" width="3.6" height="9" rx="1.1" fill="#18845A"/><rect x="20.4" y="15" width="3.6" height="11" rx="1.1" fill="#E0605A"/><circle cx="29.5" cy="28.5" r="8.6" fill="#E0605A"/><path d="M29.5 21.6 L36 27.4 H34 V34.4 H25 V27.4 H23 Z" fill="#fff" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/><rect x="28" y="29.6" width="3" height="4.8" rx=".7" fill="#E0605A"/></svg><span class="bt">Easy Budgeting</span><span class="sect">First Home</span></a>
   <a class="btn sm" href="/app/">My budget</a>
 </header>
 <main class="article calc wide">
@@ -179,6 +188,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   const today = ymd(new Date());
   const nextSat = () => { const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7)); return ymd(d); };
   const dayName = s => new Date(s + 'T12:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+  const TOUCH = matchMedia('(hover:none)').matches;
   const tm = s => { const [H, M] = s.slice(11, 16).split(':').map(Number); return (H % 12 || 12) + ':' + pad(M) + (H < 12 ? 'am' : 'pm'); };
   const mins = s => +s.slice(11, 13) * 60 + +s.slice(14, 16);
 
@@ -265,7 +275,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
         <span class="stars" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" aria-label="${n} star${n > 1 ? 's' : ''}" class="${n <= h.stars ? 'on' : ''}">★</button>`).join('')}</span><button type="button" class="rm" data-rm aria-label="Remove this home" title="Remove">×</button></div>
       <div class="hrow2">${h.url ? src(h.url) : ''}${h.busy ? '<span class="hint">Reading the listing…</span>' : h.price ? `<span class="pr">${esc(h.price)}</span>` : h.nolook ? `<span class="hint" style="margin:0">${/realestate\.com\.au/.test(h.url) ? 'Add the price under Edit (realestate.com.au can’t be read)' : 'No price found: add it under Edit'}</span>` : ''}
 </div>
-      <div class="hrow3">${h.at ? `<span class="when${h.at.slice(0, 10) < today ? ' past' : ''}"><i class="ph ph-calendar-blank"></i> ${dayName(h.at.slice(0, 10))}, ${tm(h.at)}${h.mins && h.mins !== 15 ? '–' + tm(addMins(h.at, h.mins)) : ''}${h.at.slice(0, 10) < today ? ' (past)' : ''}</span>` : `<label class="settime"><span class="needt">Inspection</span><input type="datetime-local" step="300" data-f="at"></label>`}
+      <div class="hrow3"><label class="settime">${h.at ? `<span class="when${h.at.slice(0, 10) < today ? ' past' : ''}"><i class="ph ph-calendar-blank"></i> ${dayName(h.at.slice(0, 10))}, ${tm(h.at)}${h.mins && h.mins !== 15 ? '–' + tm(addMins(h.at, h.mins)) : ''}${h.at.slice(0, 10) < today ? ' (past)' : ''}</span>` : `<span class="addt"><i class="ph ph-calendar-plus"></i>Add inspection time</span>`}<input class="pick" type="datetime-local" step="300" data-at value="${esc(h.at)}" aria-label="${h.at ? 'Change inspection time' : 'Add inspection time'}"></label>
         <select data-f="status" aria-label="Status">${Object.keys(STATUS).map(k => `<option value="${k}"${h.status === k ? ' selected' : ''}>${STATUS[k]}</option>`).join('')}</select>
         <button type="button" class="linkbtn" data-edit aria-expanded="${h.id === openId}">${h.id === openId ? 'Close' : 'Edit'}</button></div>
       ${h.id === openId ? `<div class="hedit">
@@ -280,6 +290,21 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
       el.querySelectorAll('[data-star]').forEach(b => b.onclick = () => { h.stars = h.stars === +b.dataset.star ? 0 : +b.dataset.star; save(); drawAll(); });
       el.querySelector('[data-edit]').onclick = () => { openId = openId === h.id ? '' : h.id; drawHomes(); };
       el.querySelectorAll('[data-f]').forEach(inp => { inp.onchange = () => { h[inp.dataset.f] = inp.value.trim(); if (inp.dataset.f === 'at' && h.at) I.day = h.at.slice(0, 10); save(); drawAll(); }; });
+      // The time button: phones open their own picker on tap; computers get showPicker(), or the Edit panel's field if that can't open.
+      const pick = el.querySelector('[data-at]');
+      if (pick) {
+        let pend = false;
+        const done = () => { if (!pend) return; pend = false; save(); drawAll(); };
+        pick.onchange = () => { h.at = pick.value; if (h.at) I.day = h.at.slice(0, 10); pend = true; if (!TOUCH || document.activeElement !== pick) done(); };
+        pick.onblur = done;
+        pick.onclick = e => {
+          if (TOUCH) return;
+          try { pick.showPicker(); } catch (err) {
+            e.preventDefault(); openId = h.id; drawHomes();
+            const f = g('homes').querySelector(`.home[data-id="${h.id}"] .hedit [data-f="at"]`); if (f) f.focus();
+          }
+        };
+      }
       el.querySelector('[data-rm]').onclick = () => removeHome(h);
       const del = el.querySelector('[data-del]'); if (del) del.onclick = () => removeHome(h);
     });

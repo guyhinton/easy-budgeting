@@ -1,23 +1,43 @@
 /* First home pages: keep "what I can afford" and "what I want" in the person's Easy Budgeting account,
    so they see the same thing on every device. Works without an account too (this device only). */
 window.FH = (() => {
-  const KEYS = { afford: 'eb.firsthome.v1', prefs: 'eb.firsthome.prefs.v1', alerts: 'eb.firsthome.alerts.v1', inspect: 'eb.firsthome.inspect.v1', rent: 'eb.firsthome.rent.v1' }, AT = 'eb.firsthome.at';
-  let signed = false, timer = null, last = '';
+  const KEYS = { afford: 'eb.firsthome.v1', prefs: 'eb.firsthome.prefs.v1', alerts: 'eb.firsthome.alerts.v1', inspect: 'eb.firsthome.inspect.v1', rent: 'eb.firsthome.rent.v1' }, AT = 'eb.firsthome.at', FK = 'eb.firsthome.fk';
+  let signed = false, timer = null, last = '', share = null, shared = false;
+  const hooks = [];
   const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const mine = () => ({ afford: read(KEYS.afford), prefs: read(KEYS.prefs), alerts: read(KEYS.alerts), inspect: read(KEYS.inspect), rent: read(KEYS.rent) });
+  const setLS = (k, v) => { try { v == null || v === '' ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { } };
+  // Put the account copy on this device in place of what's here.
+  const take = d => { Object.keys(KEYS).forEach(k => setLS(KEYS[k], d && d[k] ? JSON.stringify(d[k]) : null)); setLS(AT, d ? d.at || '' : ''); };
+  const note = j => { if ('share' in j) share = j.share || null; if ('shared' in j) shared = !!j.shared; if (j.fk) setLS(FK, j.fk); hooks.forEach(f => { try { f(); } catch (e) { } }); };
+  const who = () => share && share.with ? share.with : 'your partner';
+  function toast(msg) {
+    const t = document.createElement('div'); t.className = 'fhtoast'; t.setAttribute('role', 'status'); t.textContent = msg;
+    const put = () => { document.body.appendChild(t); setTimeout(() => t.remove(), 6000); };
+    document.body ? put() : addEventListener('DOMContentLoaded', put);
+  }
   async function push() {
-    const body = JSON.stringify({ data: Object.assign(mine(), { at: localStorage.getItem(AT) || '' }) });
-    try { const r = await fetch('/app/api/firsthome', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-EB': '1' }, body, keepalive: true }); if (r.status === 401) signed = false; } catch (e) { }
+    const body = JSON.stringify({ data: Object.assign(mine(), { at: localStorage.getItem(AT) || '' }), fk: localStorage.getItem(FK) || undefined });
+    try {
+      const r = await fetch('/app/api/firsthome', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-EB': '1' }, body, keepalive: true });
+      if (r.status === 401) signed = false;
+      if (r.status === 409) { const j = await r.json(); if (j.moved) { take(j.data); note(j); try { sessionStorage.setItem('eb.fhmoved', j.shared ? 'You\'re now seeing the plan you share with ' + who() + '.' : 'This is your own First Home plan again.'); } catch (e) { } location.reload(); } }
+      else if (r.ok) note(await r.json());
+    } catch (e) { }
   }
   // Fetch the account copy; the newer of the account and this device wins.
+  // A plan shared with a partner lives in the owner's account; fk names it. When this device was on another plan
+  // (it just joined or left a shared plan), the account copy replaces this device's, so one person's plan never overwrites the other's.
   async function pull() {
     try {
       const r = await fetch('/app/api/firsthome', { credentials: 'same-origin' }); if (!r.ok) return false;
-      signed = true; const j = await r.json(), d = j.data, here = localStorage.getItem(AT) || '';
-      if (d && (d.at || '') > here) {
-        Object.keys(KEYS).forEach(k => { if (d[k]) localStorage.setItem(KEYS[k], JSON.stringify(d[k])); else localStorage.removeItem(KEYS[k]); });
-        localStorage.setItem(AT, d.at || '');
-      } else if (here && (!d || here > (d.at || ''))) push();
+      signed = true; const j = await r.json(), d = j.data, here = localStorage.getItem(AT) || '', was = localStorage.getItem(FK) || '';
+      if (j.fk && j.fk !== was && (was || j.shared)) {
+        // Pages read this device's copy only after pull() finishes, so they show the right plan straight away.
+        take(d); toast(j.shared ? 'You\'re now seeing the plan you share with ' + ((j.share && j.share.with) || 'your partner') + '.' : 'This is your own First Home plan again.');
+      } else if (d && (d.at || '') > here) take(d);
+      else if (here && (!d || here > (d.at || ''))) { setLS(FK, j.fk); push(); }
+      note(j);
       last = JSON.stringify(mine());
       return true;
     } catch (e) { return false; }
@@ -28,8 +48,17 @@ window.FH = (() => {
     try { localStorage.setItem(AT, new Date().toISOString()); } catch (e) { }
     if (signed) { clearTimeout(timer); timer = setTimeout(push, 800); }
   }
+  // Start a new search: clear every First Home page on this device and, when signed in, the plan in the account (a shared plan for both).
+  async function erase() {
+    clearTimeout(timer); timer = null;
+    Object.values(KEYS).forEach(k => setLS(k, null)); setLS(AT, new Date().toISOString());
+    try { sessionStorage.removeItem('eb.fhback'); } catch (e) { }
+    last = JSON.stringify(mine());
+    if (signed) await push();
+  }
   addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); timer = null; push(); } });
-  return { pull, touch, signed: () => signed };
+  try { const mv = sessionStorage.getItem('eb.fhmoved'); if (mv) { sessionStorage.removeItem('eb.fhmoved'); toast(mv); } } catch (e) { }
+  return { pull, touch, erase, toast, signed: () => signed, share: () => share, shared: () => shared, onShare: f => hooks.push(f) };
 })();
 // Phones: a bottom bar like the main app (4 steps + More) instead of the step pills.
 // Page extras: [data-more="Label"] (with data-icon) moves into the More menu on phones;
@@ -86,17 +115,59 @@ addEventListener('DOMContentLoaded', () => {
     add.innerHTML = '<p><img src="/first-home/fh-180.png" alt="" width="56" height="56" style="border-radius:13px;float:left;margin:0 12px 6px 0">First Home works like an app from your home screen, with its own icon.</p><p style="clear:both"><b>iPhone:</b> in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.<br><b>Android:</b> in Chrome, tap <b>&#8942;</b>, then <b>Add to Home screen</b>.</p>';
     document.body.appendChild(add); extras.push(add);
   }
-  const more = S.slice(4).concat([['/app/', 'ph-wallet', 'My budget', 'My budget'], ['/', 'ph-house', 'Easy Budgeting home', 'Easy Budgeting home']]);
+  const SUM = ['/first-home/summary/', 'ph-file-text', 'For your bank or broker', 'For your bank or broker'];
+  const more = S.slice(4).concat([['/app/', 'ph-wallet', 'My budget', 'My budget'], SUM, ['/', 'ph-house', 'Easy Budgeting home', 'Easy Budgeting home']]);
   const nav = document.createElement('nav'); nav.className = 'fhbar'; nav.setAttribute('aria-label', 'Steps');
   nav.innerHTML = S.slice(0, 4).map(s => `<a href="${s[0]}"${on(s[0]) ? ' class="on" aria-current="page"' : ''}><i class="ph ${s[1]}"></i>${s[2]}</a>`).join('')
     + `<button type="button"${more.some(s => on(s[0])) ? ' class="on"' : ''}><i class="ph ph-dots-three-outline"></i>More</button>`;
-  const sheet = (title, inner) => { const d = document.createElement('div'); d.className = 'fhsheet'; d.hidden = true; d.innerHTML = `<div class="fhs"><div class="fhh"><b>${title}</b><button type="button" aria-label="Close"><i class="ph ph-x"></i></button></div><div class="fhb"></div></div>`; if (inner) d.querySelector('.fhb').innerHTML = inner; d.onclick = e => { if (e.target === d || e.target.closest('.fhh button')) d.hidden = true; }; document.body.appendChild(d); return d; };
+  const sheet = (title, inner) => { const d = document.createElement('div'); d.className = 'fhsheet'; d.hidden = true; d.innerHTML = `<div class="fhs" role="dialog" aria-label="${title}"><div class="fhh"><b>${title}</b><button type="button" aria-label="Close"><i class="ph ph-x"></i></button></div><div class="fhb"></div></div>`; if (inner) d.querySelector('.fhb').innerHTML = inner; d.onclick = e => { if (e.target === d || e.target.closest('.fhh button')) d.hidden = true; }; document.body.appendChild(d); return d; };
   const panels = extras.map(el => { const p = sheet(el.dataset.more); el.querySelectorAll('details.dsk').forEach(d => d.open = true); p.querySelector('.fhb').appendChild(el); return p; });
   // More: My budget, Buy vs rent, When to buy, Buyer's checklist first; then this page's extras; then home; Share and Add to phone last.
   const top3 = [['/app/', 'ph-wallet', 'My budget', 'My budget']].concat(S.slice(4)), last = ['Share First Home', 'Add First Home to your phone'];
   const link = s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`, btn = i => `<button type="button" data-x="${i}"><i class="ph ${extras[i].dataset.icon || 'ph-info'}"></i>${extras[i].dataset.more}</button>`;
   const idx = extras.map((el, i) => i), pageX = idx.filter(i => !last.includes(extras[i].dataset.more)), endX = idx.filter(i => last.includes(extras[i].dataset.more));
-  const main = sheet('More', top3.map(link).join('') + pageX.map(btn).join('') + link(['/', 'ph-house', '', 'Easy Budgeting home']) + endX.map(btn).join(''));
+  // Plan-wide items, on phones in More and on computers in the header's More: partner, broker summary, start again, Easy Budgeting home.
+  const plan = `<button type="button" data-act="partner"><i class="ph ph-users"></i><span class="fhpl">Share with your partner</span></button>` + link(SUM)
+    + `<button type="button" data-act="erase"><i class="ph ph-arrow-counter-clockwise"></i>Start a new search</button>` + link(['/', 'ph-house', '', 'Easy Budgeting home']);
+  const main = sheet('More', top3.map(link).join('') + pageX.map(btn).join('') + plan + endX.map(btn).join(''));
+  const dmore = phone ? null : sheet('More', plan);
+  if (dmore && hdrBtn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ghost fhmoreb'; b.innerHTML = '<i class="ph ph-dots-three-outline"></i> More'; b.onclick = () => { dmore.hidden = false; }; hdrBtn.before(b); }
+
+  // Share with your partner: the same invite as My budget. Once they join, you both see one First Home plan.
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ptab = sheet('Share with your partner');
+  function partnerBody() {
+    const sh = FH.share(), nm = sh ? '<b>' + esc(sh.with) + '</b>' : '';
+    const go = (label, ghost) => `<a class="btn${ghost ? ' ghost' : ''}" href="/app/?partner=1"><i class="ph ph-users"></i> ${label}</a>`;
+    if (!FH.signed()) return `<p>Invite your partner, and you'll both see the same First Home plan on your own phones or computers: your price range, the homes you want, alerts and inspections.</p><p class="note2">First, sign in so your plan is saved to your account. It's free.</p><p>${go('Sign in to share')}</p>`;
+    if (sh && sh.role === 'partner') return `<p>You're using the plan shared by ${nm}. You both see and change the same budget, homes, alerts and inspections.</p><p class="note2">If you both change the same thing at the same time, the later save wins. Changes show when you next open a page.</p><p>${go('Manage sharing', true)}</p>`;
+    if (sh && sh.status === 'joined') return `<p>Shared with ${nm}. You both see and change the same budget, homes, alerts and inspections, and you both get the Friday inspection email if it's on.</p><p class="note2">If you both change the same thing at the same time, the later save wins. Changes show when you next open a page.</p><p>${go('Manage sharing', true)}</p>`;
+    if (sh) return `<p>Invite sent to ${nm}. Once they join, they'll see this plan as well as your budget.</p><p class="note2">The link in the email works for 14 days. They sign in with that email address to join.</p><p>${go('Manage sharing', true)}</p>`;
+    return `<p>Buying together? Invite your partner, and you'll both see and change one plan: your joint price range, the homes you want, alerts and inspections.</p><p class="note2">It's the same invite as My budget, so they'll share your budget too. One partner per plan.</p><p>${go('Invite my partner')}</p>`;
+  }
+  const label = () => { const sh = FH.share(); return sh && (sh.role === 'partner' || sh.status === 'joined') ? 'Shared with ' + sh.with : sh ? 'Invite sent to ' + sh.with : 'Share with your partner'; };
+  FH.onShare(() => { document.querySelectorAll('.fhpl').forEach(e => e.textContent = label()); if (!ptab.hidden) ptab.querySelector('.fhb').innerHTML = partnerBody(); });
+
+  // Start a new search: says what goes and whose, then clears the plan on this device and in the account.
+  const etab = sheet('Start a new search');
+  function eraseBody() {
+    const sh = FH.share(), both = sh && (sh.role === 'partner' || sh.status === 'joined');
+    return `<p>This erases your First Home plan and starts it again from the beginning:</p>
+      <ul class="fhgone"><li>your Budget figures and price range</li><li>the homes and suburbs you want</li><li>your alert setup</li><li>homes you're inspecting, notes and ticked buying steps</li><li>purchase details, if you've bought</li></ul>
+      ${both ? `<p class="fhwarn"><i class="ph ph-users"></i> You share this plan with <b>${esc(sh.with)}</b>, so it's erased for them too.</p>` : ''}
+      <p class="note2">${FH.signed() ? 'It goes from your account and all your devices. ' : ''}My budget isn't changed. You can't undo this.</p>
+      <div class="fhbtns"><button type="button" class="btn ghost" data-keep>Keep my plan</button><button type="button" class="btn" data-erase>Erase and start again</button></div>`;
+  }
+  const openTab = (d, html) => { document.querySelectorAll('.fhsheet').forEach(x => x.hidden = true); d.querySelector('.fhb').innerHTML = html; d.hidden = false; };
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('[data-act]'); if (!a) return;
+    if (a.dataset.act === 'partner') openTab(ptab, partnerBody());
+    if (a.dataset.act === 'erase') {
+      openTab(etab, eraseBody());
+      etab.querySelector('[data-keep]').onclick = () => { etab.hidden = true; };
+      etab.querySelector('[data-erase]').onclick = async ev => { ev.currentTarget.disabled = true; ev.currentTarget.textContent = 'Erasing…'; await FH.erase(); try { sessionStorage.setItem('eb.fhmoved', 'Your First Home plan was erased. Start again here.'); } catch (x) { } location.href = '/first-home/'; };
+    }
+  });
   // Phones: the not-advice disclaimer sits at the bottom of the More sheet, not under each page.
   const disc = phone && mainEl && [...mainEl.querySelectorAll(':scope>p.meta')].find(p => /isn't a lender/.test(p.textContent));
   const saved = phone && document.querySelector('main #saved:not(span), main #syncnote');
