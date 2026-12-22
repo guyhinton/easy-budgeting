@@ -127,3 +127,6 @@ button.wif{padding:0;min-height:28px}.hpf{display:grid;grid-template-columns:rep
 .chev>summary::-webkit-details-marker{display:none}
 .chev>summary::after{content:"\203A";font-size:24px;line-height:1;color:var(--muted);transition:transform .2s}
 .chev[open]>summary{border-bottom:0}.chev[open]>summary::after{transform:rotate(90deg)}
+/* Budget on phones: the top price's table folds behind its heading. */
+.topt h3.shut{border-bottom:0;padding-bottom:0}.topt.shut .scroll,.topt:not(.shut) .tkey{display:none}
+.tkey{margin:0 0 8px;font-size:15px}.tkey .bad{color:#B42A2A;font-weight:700}
