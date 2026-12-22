@@ -5,7 +5,7 @@ import Anthropic from '@anthropic-ai/sdk';
 const MODEL = 'claude-opus-5-6';
 // US dollars per million tokens for that model (December 2026): used for the cost shown on the owner's sign-ups page. Change with MODEL.
 export const PRICE = { in: 4, out: 20 };
-const STATES = { NSW: 'New South Wales (Sydney)', VIC: 'Victoria (Melbourne)', QLD: 'Queensland (Brisbane)', WA: 'Western Australia (Perth)', SA: 'South Australia (Adelaide)', TAS: 'Tasmania (Hobart)', ACT: 'the ACT (Canberra)', NT: 'the Northern Territory (Darwin)' };
+export const STATES = { NSW: 'New South Wales (Sydney)', VIC: 'Victoria (Melbourne)', QLD: 'Queensland (Brisbane)', WA: 'Western Australia (Perth)', SA: 'South Australia (Adelaide)', TAS: 'Tasmania (Hobart)', ACT: 'the ACT (Canberra)', NT: 'the Northern Territory (Darwin)' };
 // The figures accepted, each with its lowest and highest sensible value.
 const NUMS = {
   price: [10000, 1e7], top: [0, 1e7], loan: [0, 1e7], maxLend: [0, 1e7], rate: [0, 25], rep: [0, 1e6], repTest: [0, 1e6], stress: [0, 1000], cash: [0, 1e8], saveM: [0, 1e6], earn: [-50, 50], growth: [-50, 50], months: [1, 60],
@@ -26,7 +26,7 @@ export function cleanFigures(b) {
   return f;
 }
 
-const $ = n => '$' + Math.abs(Math.round(n)).toLocaleString('en-AU');
+export const $ = n => '$' + Math.abs(Math.round(n)).toLocaleString('en-AU');
 export function facts(f) {
   const by = new Date(f.buyBy + '-15T00:00:00Z').toLocaleDateString('en-AU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const wait = v => `${$(v)} ${v >= 0 ? 'better off' : 'worse off'} by waiting`, less = v => `renting costs ${$(v)} ${v >= 0 ? 'less' : 'more'} than owning`;
@@ -102,39 +102,48 @@ export function strayAmounts(answer, given) {
 }
 
 const LEANS = ['buy', 'wait', 'rent', 'balanced'];
-// Returns { guide } or, when there's nothing fit to show, { why } for the logs and the site's owner; and always the tokens used, which are what it cost.
-export async function guidance(env, f, items) {
+// One question to Claude, answered as JSON fitting schema. read(answer, line, lines) tidies it into { out, whole, stray }: whole is false when something is missing,
+// stray lists amounts it wasn't given. Returns { guide } or, when there's nothing fit to show, { why } for the logs and the site's owner; and always the
+// tokens used, which are what it cost.
+export async function ask(env, { system, schema, content, read }) {
   let why = '', fix = ''; const used = { in: 0, out: 0 };
   // baseURL is only for testing against a stand-in server.
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY.trim(), baseURL: env.ANTHROPIC_BASE_URL || undefined, timeout: 60000, maxRetries: 1 });
-  const today = new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Sydney' });
-  const given = facts(f), news = items.map((n, i) => `${i + 1}. ${n.title} (${n.src || 'source not given'}${n.at ? ', ' + n.at.slice(0, 10) : ''})${n.sum ? '\n   ' + n.sum : ''}`).join('\n');
-  const content = `Today is ${today}.\n\n<figures>\n${given}\n</figures>\n\n<headlines>\n${news || 'No headlines are available today. Say that the market news could not be checked, and lean on the figures.'}\n</headlines>`;
+  const line = v => typeof v === 'string' ? v.trim().slice(0, 600) : '', lines = (v, n) => (Array.isArray(v) ? v : []).map(line).filter(Boolean).slice(0, n);
   // A second try if the answer breaks a rule; after that it's better to say nothing than to show a wrong figure.
   for (let go = 0; go < 2; go++) {
     let r;
     try { r = await client.beta.messages.create({
-      model: MODEL, max_tokens: 8000, system: SYSTEM, messages: [{ role: 'user', content: content + fix }],
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
+      model: MODEL, max_tokens: 8000, system, messages: [{ role: 'user', content: content + fix }],
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
       betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
     }); } catch (e) { why = [e && e.status, e && e.message].filter(Boolean).join(' ').slice(0, 400); break; }
     used.in += r.usage.input_tokens; used.out += r.usage.output_tokens;
     if (r.stop_reason !== 'end_turn') { why = 'the AI stopped early: ' + r.stop_reason; continue; }
     let a = null; const block = r.content.filter(b => b.type === 'text').pop();
     try { a = JSON.parse(block.text); } catch (e) { why = 'the AI\'s answer could not be read'; continue; }
-    const line = v => typeof v === 'string' ? v.trim().slice(0, 600) : '', lines = (v, n) => (Array.isArray(v) ? v : []).map(line).filter(Boolean).slice(0, n);
+    const { out, whole, stray } = read(a, line, lines);
+    if (!whole || stray.length) {
+      why = stray.length ? 'the answer quoted figures it wasn\'t given: ' + stray.join(', ') : 'the answer was incomplete';
+      if (stray.length) fix = `\n\nAn earlier draft used ${stray.join(', ')}, which ${stray.length > 1 ? 'are' : 'is'} not in the material above. Quote only amounts that are.`;
+      continue;
+    }
+    return { guide: Object.assign(out, { at: new Date().toISOString() }), used };
+  }
+  return { why, used };
+}
+
+export async function guidance(env, f, items) {
+  const today = new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Sydney' });
+  const given = facts(f), news = items.map((n, i) => `${i + 1}. ${n.title} (${n.src || 'source not given'}${n.at ? ', ' + n.at.slice(0, 10) : ''})${n.sum ? '\n   ' + n.sum : ''}`).join('\n');
+  const content = `Today is ${today}.\n\n<figures>\n${given}\n</figures>\n\n<headlines>\n${news || 'No headlines are available today. Say that the market news could not be checked, and lean on the figures.'}\n</headlines>`;
+  return ask(env, { system: SYSTEM, schema: SCHEMA, content, read: (a, line, lines) => {
     const out = {
       lean: LEANS.includes(a.lean) ? a.lean : 'balanced', strength: a.strength === 'clear' ? 'clear' : 'slight', summary: line(a.summary), figures: lines(a.figures, 3), change: lines(a.change, 2), next: lines(a.next, 2),
       // A news point is kept only with a headline to show for it.
       news: (Array.isArray(a.news) ? a.news : []).map(p => ({ point: line(p && p.point), from: [...new Set((p && p.headlines) || [])].map(i => items[i - 1]).filter(Boolean).slice(0, 3).map(n => ({ title: n.title, src: n.src, link: n.link })) })).filter(p => p.point && p.from.length).slice(0, 3),
+      headlines: items.length,
     };
-    const stray = strayAmounts([out.summary, ...out.figures, ...out.change, ...out.next, ...out.news.map(p => p.point)].join('\n'), given + '\n' + news);
-    if (!out.summary || !out.figures.length || stray.length) {
-      why = stray.length ? 'the answer quoted figures it wasn\'t given: ' + stray.join(', ') : 'the answer was incomplete';
-      if (stray.length) fix = `\n\nAn earlier draft used ${stray.join(', ')}, which ${stray.length > 1 ? 'are' : 'is'} not in the figures or headlines. Quote only amounts that are.`;
-      continue;
-    }
-    return { guide: Object.assign(out, { at: new Date().toISOString(), headlines: items.length }), used };
-  }
-  return { why, used };
+    return { out, whole: out.summary && out.figures.length, stray: strayAmounts([out.summary, ...out.figures, ...out.change, ...out.next, ...out.news.map(p => p.point)].join('\n'), given + '\n' + news) };
+  } });
 }

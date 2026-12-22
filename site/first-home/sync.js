@@ -72,7 +72,7 @@ window.FH = (() => {
   // Start a new search: clear every First Home page on this device and, when signed in, the plan in the account (a shared plan for both).
   async function erase() {
     clearTimeout(timer); timer = null;
-    Object.values(KEYS).forEach(k => setLS(k, null)); setLS('eb.firsthome.guide.v1', null); setLS(AT, new Date().toISOString());
+    Object.values(KEYS).forEach(k => setLS(k, null)); setLS('eb.firsthome.guide.v1', null); setLS('eb.firsthome.plan.v1', null); setLS(AT, new Date().toISOString());
     try { sessionStorage.removeItem('eb.fhback'); } catch (e) { }
     last = JSON.stringify(mine());
     if (signed) await push();
