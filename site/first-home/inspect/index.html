@@ -4,8 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#E0605A">
-<!-- Preview: kept out of search engines until it launches. -->
-<meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="/first-home/fh-192.png"><link rel="apple-touch-icon" href="/first-home/fh-180.png"><link rel="manifest" href="/first-home/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="First Home">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -13,6 +11,8 @@
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/first-home/lib/leaflet.css">
 <title>First home: inspect | Easy Budgeting</title>
+<meta name="description" content="Keep a shortlist of homes, plan your Saturday inspections in order and see them on a map.">
+<link rel="canonical" href="https://easybudgeting.com.au/first-home/inspect/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Easy Budgeting"><meta property="og:title" content="First Home: buy your first home, step by step"><meta property="og:description" content="Work out what you can afford, get new listings, plan Saturday inspections and compare buying with renting."><meta property="og:url" content="https://easybudgeting.com.au/first-home/"><meta property="og:image" content="https://easybudgeting.com.au/first-home/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <style>
 .stepper{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;padding:0;list-style:none}
@@ -46,8 +46,8 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .empty{background:var(--soft);border-radius:14px;padding:14px 16px;font-weight:600}
 .home{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--bg)}
 .addrow{display:flex;gap:8px;margin:4px 0 8px}.addrow input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:16px Figtree,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-.ha{flex:1;font-weight:700;font-size:15px;line-height:1.3;min-width:0}.ha .ph{color:var(--muted)}
-.hrow2{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:14px;margin-top:5px;min-height:22px}
+.ha{flex:1;font-weight:700;font-size:15px;line-height:1.3;min-width:0}.ha .ph{color:var(--muted)}.ha .src{display:inline-block;vertical-align:1px;margin-right:3px}
+.hrow2{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:14px;margin-top:5px;min-height:22px}
 .hrow3{display:flex;align-items:center;gap:10px;font-size:14px;margin-top:6px}
 .hrow3 .when.past{color:var(--muted);opacity:.75}
 .hrow2 .pr{font-weight:600}.hrow3 .when{color:var(--ink);font-weight:600}
@@ -69,7 +69,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .home.dim{opacity:.55}
 .hrow{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .hrow a{font-weight:700}
-.stars{display:flex;flex:none}.stars button{border:0;background:none;font-size:18px;line-height:1;padding:1px;color:var(--line);cursor:pointer}.stars button.on{color:#E8A317}
+.stars{display:flex;flex:none}.stars{margin:-4px -4px -4px auto}.stars button{border:0;background:none;font-size:25px;line-height:1;width:28px;height:36px;padding:0;color:var(--line);cursor:pointer}.stars button.on{color:#E8A317}
 .chips.sm{margin:8px 0 4px}.chips.sm .chip{min-height:34px;padding:0 12px;font-size:14px}
 .home details summary,.more summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--brand-d);padding:6px 0}
 .home textarea{min-height:80px}
@@ -321,9 +321,9 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     const hid = I.homes.filter(h => h.status === 'no').length;
     const list = I.homes.filter(h => showNo || h.status !== 'no').sort((a, b) => (a.status === 'no') - (b.status === 'no') || ((a.at || '9') < (b.at || '9') ? -1 : 1));
     g('homes').innerHTML = (list.length || hid) ? list.map(h => `<div class="home${h.status === 'no' ? ' dim' : ''}" data-id="${h.id}">
-      <div class="hrow"><span class="ha">${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.addr || 'Listing')}</a>` : esc(h.addr)}${h.notes ? ' <i class="ph ph-note" title="Has notes"></i>' : ''}</span>
-        <span class="stars" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" aria-label="${n} star${n > 1 ? 's' : ''}" class="${n <= h.stars ? 'on' : ''}">★</button>`).join('')}</span><button type="button" class="rm" data-rm aria-label="Remove this home" title="Remove">×</button></div>
-      <div class="hrow2">${h.url ? src(h.url) : ''}${h.busy ? '<span class="hint">Reading the listing…</span>' : h.price ? `<span class="pr">${esc(h.price)}</span>` : h.nolook ? `<span class="hint" style="margin:0">${/realestate\.com\.au/.test(h.url) ? 'Add the price under Edit (realestate.com.au can’t be read)' : 'No price found: add it under Edit'}</span>` : ''}
+      <div class="hrow"><span class="ha">${h.url ? src(h.url) + ' ' : ''}${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.addr || 'Listing')}</a>` : esc(h.addr)}${h.notes ? ' <i class="ph ph-note" title="Has notes"></i>' : ''}</span>
+        <button type="button" class="rm" data-rm aria-label="Remove this home" title="Remove">×</button></div>
+      <div class="hrow2">${h.busy ? '<span class="hint">Reading the listing…</span>' : h.price ? `<span class="pr">${esc(h.price)}</span>` : h.nolook ? `<span class="hint" style="margin:0">${/realestate\.com\.au/.test(h.url) ? 'Add the price under Edit (realestate.com.au can’t be read)' : 'No price found: add it under Edit'}</span>` : ''}<span class="stars" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" aria-label="${n} star${n > 1 ? 's' : ''}" class="${n <= h.stars ? 'on' : ''}">★</button>`).join('')}</span>
 </div>
       <div class="hrow3"><label class="settime">${h.at ? `<span class="when${h.at.slice(0, 10) < today ? ' past' : ''}"><i class="ph ph-calendar-blank"></i> ${dayName(h.at.slice(0, 10))}, ${tm(h.at)}${h.mins && h.mins !== 15 ? '–' + tm(addMins(h.at, h.mins)) : ''}${h.at.slice(0, 10) < today ? ' (past)' : ''}</span>` : `<span class="addt"><i class="ph ph-calendar-plus"></i>Add inspection time</span>`}<input class="pick" type="datetime-local" step="300" data-at value="${esc(h.at)}" aria-label="${h.at ? 'Change inspection time' : 'Add inspection time'}"></label>
         ${h.status !== 'no' ? `<a class="wif" href="/first-home/market/?home=${encodeURIComponent(h.id)}#guide"><i class="ph ph-sparkle"></i> Weigh it up</a>` : ''}
@@ -450,7 +450,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     if (!on) g(which + 'mapnote').hidden = true;
     const n = which === 'p' ? I.homes.filter(h => h.at && h.status !== 'no' && h.at.slice(0, 10) === I.day).length : I.homes.filter(h => h.status !== 'no').length;
     btn.parentNode.hidden = !n;
-    btn.innerHTML = on ? '<i class="ph ph-list-bullets"></i> Show list' : '<i class="ph ph-map-trifold"></i> Show map';
+    btn.innerHTML = on ? '<i class="ph ph-list-bullets"></i> Show list' : `<i class="ph ph-map-trifold"></i> ${which === 'p' ? 'Map my route' : 'Show map'}`;
     if (on) drawMap(which);
   }
   document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const w = b.dataset.mv; MV[w] = !MV[w]; setView(w); if (!MV[w]) g(w === 'h' ? 'homes' : 'plan-h').scrollIntoView({ block: 'nearest' }); });

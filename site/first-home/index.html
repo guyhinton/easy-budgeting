@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#E0605A">
-<!-- Preview: kept out of search engines until it launches. -->
-<meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="/first-home/fh-192.png"><link rel="apple-touch-icon" href="/first-home/fh-180.png"><link rel="manifest" href="/first-home/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="First Home">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/icons/phosphor.css">
 <link rel="stylesheet" href="/site.css">
 <title>First home: what can I afford? | Easy Budgeting</title>
+<meta name="description" content="Work out the most you could pay for your first home in Australia, with stamp duty, grants, the 5% Deposit Scheme and what a bank might lend.">
+<link rel="canonical" href="https://easybudgeting.com.au/first-home/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Easy Budgeting"><meta property="og:title" content="First Home: buy your first home, step by step"><meta property="og:description" content="Work out what you can afford, get new listings, plan Saturday inspections and compare buying with renting."><meta property="og:url" content="https://easybudgeting.com.au/first-home/"><meta property="og:image" content="https://easybudgeting.com.au/first-home/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <style>
 .stepper{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;padding:0;list-style:none}
@@ -22,6 +22,7 @@
 .sals{display:grid;gap:2px;margin:0 0 8px}
 .big{display:grid;gap:2px;background:var(--inc-soft);border-radius:16px;padding:16px;margin:12px 0}
 .big span{font-size:14px;font-weight:700;color:var(--muted)}.big b{font-size:clamp(32px,7vw,44px);line-height:1.1;color:var(--inc)}.big small{color:var(--muted);font-size:15px}
+.easy{display:grid;gap:2px;border-top:1px solid rgba(24,132,90,.25);margin-top:10px;padding-top:12px}.big .easy b{font-size:clamp(24px,5vw,30px)}
 .big.warn{background:var(--soft)}.big.warn b{color:var(--brand-d)}
 .limits{font-size:14px;color:var(--muted);margin:0 0 6px}
 .ast{color:inherit;text-decoration:none;font:inherit;font-size:.55em;vertical-align:super;margin-left:2px;border:0;background:none;padding:0 4px;cursor:pointer}.howlink{border:0;background:none;padding:0;font:inherit;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}.fhb .how{margin:0;padding:0;border:0;font-size:15px;color:var(--ink)}.howlead{font-size:16px;margin:0 0 10px}.how{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);line-height:1.5}.how p{margin:0 0 8px}.how b{color:var(--ink)}
@@ -233,7 +234,17 @@
     e.preventDefault(); topOpen = !topOpen; h.parentNode.classList.toggle('shut', !topOpen); h.classList.toggle('shut', !topOpen); h.setAttribute('aria-expanded', topOpen);
   };
   g('out').addEventListener('click', flipTop); g('out').addEventListener('keydown', flipTop);
-  function topPrice(I, L) { let lo = 0, hi = 3e6; if (!at(10000, I, L).ok) return null; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; at(m, I, L).ok ? lo = m : hi = m; } return Math.floor(lo / 5000) * 5000; }
+  // Repayments as a share of income before tax (pay, other income and room rent received). Over 30% is mortgage stress.
+  const share = (x, I) => { const inc = (I.gross + I.oth + I.roomRent) / 12; return inc ? pmt(x.loan, I.rate, I.term) / inc * 100 : 0; };
+  const highest = fits => { let lo = 0, hi = 3e6; if (!fits(10000)) return null; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; fits(m) ? lo = m : hi = m; } return Math.floor(lo / 5000) * 5000; };
+  const topPrice = (I, L) => highest(p => at(p, I, L).ok);
+  // The highest price that also stays out of mortgage stress.
+  const easyPrice = (I, L) => highest(p => { const x = at(p, I, L); return x.ok && share(x, I) <= 30; });
+  // Shown under the maximum only when it's lower: the maximum itself is then in mortgage stress.
+  function easyBox(top, x, I, L) {
+    const e = easyPrice(I, L), of = `of your income${I.roomRent ? ' and room rent' : ''} before tax`; if (!e || e >= top) return '';
+    return `<div class="easy"><span>Comfortable price</span><b>${$k(e)}</b><small>Repayments stay within 30% ${of} (${$m(pmt(at(e, I, L).loan, I.rate, I.term))} a month). At ${$k(top)} they'd take ${Math.round(share(x, I))}%, which is mortgage stress.</small></div>`;
+  }
 
   // The asterisk on the top price: how it was worked out, in plain words.
   // "How we worked this out" opens in a pop-up (bottom sheet on phones), so the result stays short.
@@ -318,6 +329,7 @@
     g('sum1').textContent = g('state').value + ', ' + (two ? 'two of us' : 'just me');
     g('sum2').textContent = inc ? $m(inc) + ' a year' : 'none yet';
     g('sum3').textContent = $m(num('cash'));
+    srcNote();
   }
   // Nothing is worked out until "Work out my price" is pressed. Changing a detail afterwards greys the result until it's worked out again.
   const HOLD = '<div class="ph-hold"><i class="ph ph-house-line"></i><b>Your price range</b>Check your details, then press <b>Work out my price</b></div>';
@@ -350,7 +362,7 @@
     const atTop = top ? at(top, I, L) : null;
     const lim = atTop && atTop.loan < L.max * .97 ? (I.guar ? 'Limited by your savings: they need to cover the buying costs.' : 'Limited by your savings: the deposit and buying costs. A guarantor could help.') : L.max === L.byDti && L.byDti < L.bySurplus ? 'Limited by the 6 times income rule many banks now use.' : 'Limited by what you can repay at a tested rate of ' + (I.rate + I.buf).toFixed(2) + '%.';
     g('out').innerHTML = top === null ? `<div class="big warn"><span>Your top price</span><b>Not yet</b><small>${L.max < 10000 ? 'Your budget has no room for loan repayments at the tested rate.' : 'Your savings don\'t cover the deposit and costs yet.'}</small></div>`
-      : `<div class="big"><span>Maximum house value I could afford</span><b>${$k(top)}<button type="button" class="ast" data-how aria-label="How this was worked out">*</button></b><small><button type="button" class="howlink" data-how>How we worked this out</button></small></div>
+      : `<div class="big"><span>Maximum house value I could afford</span><b>${$k(top)}<button type="button" class="ast" data-how aria-label="How this was worked out">*</button></b><small><button type="button" class="howlink" data-how>How we worked this out</button></small>${easyBox(top, atTop, I, L)}</div>
       ${jobNotes(I).includes('warn') ? jobNotes(I) : ''}${topTable(top, atTop, I)}`;
     howHtml = top === null ? '' : `<p class="howlead">A bank might lend about <b>${$m(L.max)}</b>. ${lim}</p>${jobNotes(I).includes('warn') ? '' : '<p><i class="ph ph-check-circle" style="color:#18845A"></i> Work history looks fine for most lenders.</p>'}${howNote(I, L, atTop)}`;
     const tp = num('try'); g('try').placeholder = top ? 'Your top price: ' + $m(top) : 'Type a price';
@@ -387,6 +399,13 @@
     g('livnote').textContent = 'From your budget: everything except rent, savings and loan repayments. Other income counts at 80%, as banks do.';
   }
 
+  // The note at the top when no salary came from the budget: once one is typed here, it says so instead of asking for one.
+  let noPay = '';
+  function srcNote() {
+    if (!noPay) return; const typed = num('g0') + (g('g1') ? num('g1') : 0) > 0, was = g('src').dataset.typed; if (was === String(typed)) return; g('src').dataset.typed = typed;
+    g('src').innerHTML = typed ? `<i class="ph ph-info"></i><p>Using the income you typed below. <a href="/app/">${noPay === 'in' ? 'Add it to my budget' : 'Build or open my budget'}</a></p>`
+      : `<i class="ph ph-info"></i><div><p>${noPay === 'in' ? 'Your budget has no salary yet.' : 'Start with your budget: it sets your income and living costs here.'} You can also type figures in below.</p><a class="btn sm" href="/app/">${noPay === 'in' ? 'Add my salary' : 'Build or open my budget'}</a></div>`;
+  }
   async function load() {
     const synced = await FH.pull();
     g('syncnote').innerHTML = synced ? '' : '<i class="ph ph-device-mobile"></i> Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
@@ -395,8 +414,8 @@
     if (!B) { try { const loc = JSON.parse(localStorage.getItem('eb.budget.v1') || 'null'); if (loc && Array.isArray(loc.lines)) B = loc; } catch (e) { } }
     const has = B && B.lines && B.lines.some(l => l.salary && +l.amount > 0);
     if (has) { restore({ oth: 1, liv: 1, loans: 1, help: 1 }); fromBudget(B); g('src').className = 'src'; g('src').innerHTML = `<i class="ph ph-check-circle"></i><p>Using ${B.name ? "<b>" + B.name.replace(/[<>&]/g, "") + "</b>" : "your budget"}. Change anything below to try it another way. <a href="/app/">Edit my budget</a></p>`; }
-    else { restore({}); g('src').innerHTML = `<i class="ph ph-info"></i><div><p>${signed ? 'Your budget has no salary yet.' : 'Start with your budget: it sets your income and living costs here.'} You can also type figures in below.</p><a class="btn sm" href="/app/">${signed ? 'Add my salary' : 'Build or open my budget'}</a></div>`; }
-    drawSals();
+    else { restore({}); noPay = signed ? 'in' : 'out'; }
+    drawSals(); srcNote();
     budgetName = B && B.name ? B.name.replace(/[<>&]/g, '') : ''; isSigned = signed;
     await avgRate();
     if (saved().done) { work(); } else { labels(); g('out').innerHTML = HOLD; g('tryout').innerHTML = '<p class="note2">Type a price and press <b>Show</b> to see the costs, deposit and repayments for it.</p>'; const I = inputs(), top = topPrice(I, lend(I)); g('try').placeholder = top ? 'Your top price: ' + $m(top) : 'Type a price'; }

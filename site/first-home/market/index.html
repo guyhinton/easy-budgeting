@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#E0605A">
-<!-- Preview: kept out of search engines until it launches. -->
-<meta name="robots" content="noindex,nofollow">
 <link rel="icon" type="image/png" href="/first-home/fh-192.png"><link rel="apple-touch-icon" href="/first-home/fh-180.png"><link rel="manifest" href="/first-home/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="First Home">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/icons/phosphor.css">
 <link rel="stylesheet" href="/site.css">
 <title>First home: when to buy | Easy Budgeting</title>
+<meta name="description" content="See the latest Australian house price news, and work out whether waiting to buy your first home would leave you better or worse off.">
+<link rel="canonical" href="https://easybudgeting.com.au/first-home/market/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Easy Budgeting"><meta property="og:title" content="First Home: buy your first home, step by step"><meta property="og:description" content="Work out what you can afford, get new listings, plan Saturday inspections and compare buying with renting."><meta property="og:url" content="https://easybudgeting.com.au/first-home/"><meta property="og:image" content="https://easybudgeting.com.au/first-home/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <style>
 .stepper{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;padding:0;list-style:none}
@@ -45,6 +45,10 @@
 .summary{background:var(--inc-soft);border-radius:14px;padding:14px 16px;margin:10px 0}
 .summary p{margin:0 0 8px}.summary p:last-child{margin:0}.summary .g{color:var(--inc)}.summary .bad{color:#C0392B}
 .wtop{font-size:15px}.wsum{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:15px}.wsum th{text-align:left;font-weight:600;padding:5px 0}.wsum td{text-align:right;font-weight:700;padding:5px 0;white-space:nowrap}.wsum tbody tr{border-top:1px solid rgba(0,0,0,.08)}.wsum tfoot tr{border-top:2px solid rgba(0,0,0,.25)}.wsum tfoot th{font-weight:800}.wsum .g{color:#18845A}.wsum .bad{color:#C0392B}
+.wcase{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:15px}.wcase caption{text-align:left;font-weight:700;padding-bottom:4px}.wcase th{text-align:left;font-weight:600;padding:6px 0}.wcase thead th{font-size:13px;color:var(--muted)}.wcase td,.wcase thead th+th{text-align:right;padding:6px 0 6px 6px}.wcase td{font-weight:700}.wcase tbody tr{border-top:1px solid rgba(0,0,0,.08)}.wcase small{color:var(--muted);font-weight:500}.wcase .g{color:#18845A}.wcase .bad{color:#C0392B}
+.wbig{font-size:24px;font-weight:800;line-height:1.2;display:block}.wwk .summary{margin-top:10px}
+@media (min-width:601px){#wset>summary{display:none}}
+@media (max-width:600px){.cols>div{display:contents}#waitbox{order:-1}#wtop{padding:12px}}
 </style>
 <link rel="stylesheet" href="/first-home/fh.css">
 </head>
@@ -96,10 +100,12 @@
   </div>
   </div>
   <div>
-  <div class="calcbox">
+  <div class="calcbox" id="waitbox">
     <h3 style="margin-top:0">Is it worth waiting?</h3>
     <p class="hint">While you wait, your savings keep growing: what you put away each month, plus what they earn invested. Prices can move too. Try your own numbers.</p>
     <p class="note2" id="wwho" hidden>Worked out for <b id="wwt"></b>. <button type="button" class="linkbtn" id="wback">Use any home instead</button></p>
+    <div class="summary" id="wtop"></div>
+    <details class="chev foldk" id="wset"><summary><span>Change these figures<small id="wkey"></small></span></summary>
     <div class="row2">
       <label class="fl"><span>Price at today's prices</span><input id="wp" class="money" type="text" inputmode="numeric"></label>
       <label class="fl"><span>When you'd buy</span><select id="wb"></select></label>
@@ -110,8 +116,9 @@
     </div>
     <label class="tick pcw" hidden><input id="pc" type="checkbox" checked> <span>Count the promised stamp duty changes</span></label>
     <p class="note2" id="wfrom"></p>
-    <div class="summary" id="wait"></div>
     <p class="note2">Not sure what to put for prices? The reports on this page give each city's change over the last year, and forecasts for the next.</p>
+    </details>
+    <div id="wait"></div>
   </div>
   <div class="calcbox">
     <h3 data-fold style="margin-top:0">Signs it's a good time to buy</h3>
@@ -171,28 +178,40 @@
   const X = aff.bv || null, rentW = +RS.rent || (X && +X.rent) || 0;
   const sumsAt = growth => { const [y, m] = I.wb.split('-').map(Number); return FHS.wait({ BY, X, RS, price: price(), work: work(), months: I.wm, when: new Date(y, m - 1, 1), growth, saveM: I.ws, cash: I.wc, earn: I.ir, promised: promise && g('pc').checked, rentW }); };
   const whoNote = () => { const h = home(); g('wwho').hidden = !h; if (h) g('wwt').textContent = name(h) + (work() ? `, with ${money(work())} of work` : ''); };
+  // The same wait if prices fall, stay flat or rise. The person's own figure is one of the three; the others are plain examples.
+  const moves = v => v > 0 ? `rise ${v}% a year` : v < 0 ? `fall ${-v}% a year` : 'stay flat';
+  function whatIf(P) {
+    const rows = [I.wg < 0 ? I.wg : -5, 0, I.wg > 0 ? I.wg : 4].map(v => ({ v, w: sumsAt(v) }));
+    // The yearly price rise where waiting and buying now come out even.
+    let lo = -30, hi = 30; const ends = sumsAt(lo).net > 0 && sumsAt(hi).net < 0; if (ends) for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; sumsAt(m).net > 0 ? lo = m : hi = m; }
+    const even = Math.round(lo * 10) / 10;
+    return `<table class="wcase"><thead><tr><th>If prices</th><th>This home costs</th><th>Waiting leaves you</th></tr></thead><tbody>${rows.map(({ v, w }) => `<tr><th>${moves(v)}${v === I.wg ? ' <small>(your figure)</small>' : ''}</th><td>${money(Math.round((P + w.up) / 1000) * 1000)}</td><td class="${w.net >= 0 ? 'g' : 'bad'}">${money(Math.abs(w.net))} ${w.net >= 0 ? 'better off' : 'worse off'}</td></tr>`).join('')}</tbody></table>`
+      + (ends ? `<p class="note2">Waiting comes out ahead unless prices ${even >= 0 ? `rise more than about ${even}% a year` : `fall by less than about ${-even}% a year`}.</p>` : '');
+  }
   function drawWait() {
     const P = price(), who = home(); I.wb = g('wb').value; const [by, bm] = I.wb.split('-').map(Number), buyD = new Date(by, bm - 1, 1); I.wm = Math.max(1, (by - today.getFullYear()) * 12 + bm - 1 - today.getMonth()); I.wg = +g('wg').value || 0; I.ws = num(g('ws').value); I.wc = num(g('wc').value); I.ir = +g('ir').value || 0;
-    if (!P) { g('wait').innerHTML = '<p>Type a price to see the sums.</p>'; whoNote(); return; }
+    g('wkey').textContent = `${P ? money(P) : 'No price yet'}, buying in ${mName(buyD)}, prices ${moves(I.wg)}`;
+    if (!P) { g('wtop').innerHTML = '<p>Type a price to see the sums.</p>'; g('wait').innerHTML = ''; whoNote(); return; }
     // The sums (shared with Buy vs rent and the guidance above): savings earnings, the price, duty and costs, and rent against owning.
     const pcOn = promise && g('pc').checked, w = sumsAt(I.wg), { earned, up, cNow, cLater, dc, gap, net } = w;
     whoNote();
     const dd = c => new Date(c.from + 'T00:00').toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
     const span = I.wm < 12 ? I.wm + ' month' + (I.wm > 1 ? 's' : '') : (I.wm % 12 ? (I.wm / 12).toFixed(1) : I.wm / 12) + ' year' + (I.wm === 12 ? '' : 's');
-    let html = `<p class="wtop">If you wait until <b>${mName(buyD)}</b>, ${span} from now. Every figure below is the <b>total over those ${span}</b>, not a yearly amount.</p>`
+    const one = I.wm === 1 ? 'month' : I.wm === 12 ? 'year' : '', those = one ? 'that ' + one : 'those ' + span, same = one || span;
+    g('wtop').innerHTML = `<p>Waiting until <b>${mName(buyD)}</b> leaves you <b class="wbig ${net >= 0 ? 'g' : 'bad'}">${money(Math.abs(net))} ${net >= 0 ? 'better off' : 'worse off'}</b> if prices ${moves(I.wg)}.${net < 0 ? ' So if you\'re ready, buying sooner makes sense.' : ''}</p>${whatIf(P)}`;
+    let html = `<p class="wtop">If you wait until <b>${mName(buyD)}</b>, ${span} from now. Every figure here is the <b>total over ${those}</b>, not a yearly amount.</p>`
       + `<p><b>The price:</b> ${who ? esc(name(who)) + ', at ' + money(P) : 'a home costing ' + money(P)} today${who ? ',' : ''} would cost about <b>${money(Math.abs(up))} ${up >= 0 ? 'more' : 'less'}</b> by then.`
       + ` Stamp duty and buying costs${cNow.grant || cLater.grant ? ', less grants,' : ''} would be ${money(cLater.net)} instead of ${money(cNow.net)} now: <b class="${dc <= 0 ? 'g' : 'bad'}">${money(Math.abs(dc))} ${dc <= 0 ? 'less' : 'more'}</b>, paid once.</p>`
       + (cLater.used.length ? `<div class="explain"><p class="note2">Counted: from ${cLater.used.map(c => `${dd(c)}, ${c.note}${c.promised ? ' (promised, not law yet)' : ''}`).join('; ')}.</p></div><button type="button" class="xbtn" data-explain="Stamp duty changes counted"><i class="ph ph-info"></i> Stamp duty changes counted</button>` : '');
     if (X && X.p && rentW) {
       const { int, owner, rooms, cost: own, rent } = w.own;
-      html += `<p><b>Rent against owning:</b> waiting, you'd pay <b>${money(rent)}</b> in rent altogether (about ${money(rent / I.wm)} a month). If you bought now, owning would cost <b>${money(own)}</b> over the same ${span}: ${money(int)} loan interest + ${money(owner)} rates, water, insurance and repairs${rooms ? ` − ${money(rooms)} room rent` : ''}. ${gap >= 0 ? `So renting costs <b class="g">${money(gap)} less</b>.` : `So renting costs <b class="bad">${money(-gap)} more</b>.`}</p>`;
+      html += `<p><b>Rent against owning:</b> waiting, you'd pay <b>${money(rent)}</b> in rent altogether (about ${money(rent / I.wm)} a month). If you bought now, owning would cost <b>${money(own)}</b> over the same ${same}: ${money(int)} loan interest + ${money(owner)} rates, water, insurance and repairs${rooms ? ` − ${money(rooms)} room rent` : ''}. ${gap >= 0 ? `So renting costs <b class="g">${money(gap)} less</b>.` : `So renting costs <b class="bad">${money(-gap)} more</b>.`}</p>`;
     } else html += `<p class="note2">${X && X.p ? 'Add the rent you pay on <a href="/first-home/rent/">Buy vs rent</a>' : 'Work out your price on <a href="/first-home/">Budget</a> and add your rent on <a href="/first-home/rent/">Buy vs rent</a>'} to count rent against loan interest here.</p>`;
-    html += `<p><b>Your savings:</b> invested at ${I.ir}% a year, they'd earn <b class="g">${money(earned)}</b> in total over the ${span}. That's the interest and growth on the ${money(I.wc)} you have now${I.ws ? ` and on the ${money(I.ws)} a month you'd add (${money(I.ws * I.wm)} added in all)` : ''}.${I.ws ? ' The amounts you add aren\'t counted as a gain, because if you bought they would pay the loan down instead.' : ''}</p>`;
+    html += `<p><b>Your savings:</b> invested at ${I.ir}% a year, they'd earn <b class="g">${money(earned)}</b> in total over ${those}. That's the interest and growth on the ${money(I.wc)} you have now${I.ws ? ` and on the ${money(I.ws)} a month you'd add (${money(I.ws * I.wm)} added in all)` : ''}.${I.ws ? ' The amounts you add aren\'t counted as a gain, because if you bought they would pay the loan down instead.' : ''}</p>`;
     const row = (l, v) => `<tr><th>${l}</th><td class="${v >= 0 ? 'g' : 'bad'}">${v >= 0 ? '+' : '−'}${money(Math.abs(v))}</td></tr>`;
     html += `<table class="wsum"><tbody>${row('Savings earnings', earned)}${X && X.p && rentW ? row(gap >= 0 ? 'Rent cheaper than owning' : 'Rent dearer than owning', gap) : ''}${row(dc <= 0 ? 'Lower stamp duty and costs' : 'Higher stamp duty and costs', -dc)}${row(up >= 0 ? 'Higher price' : 'Lower price', -up)}</tbody>
       <tfoot><tr><th>Waiting leaves you, by ${mName(buyD)}</th><td class="${net >= 0 ? 'g' : 'bad'}">${money(Math.abs(net))} ${net >= 0 ? 'better off' : 'worse off'}</td></tr></tfoot></table>`;
-    if (net < 0) html += `<p class="note2">So if you're ready, buying sooner makes sense.</p>`;
-    g('wait').innerHTML = html;
+    g('wait').innerHTML = FHFold('wait', 'How it adds up', `If prices ${moves(I.wg)}`, `<div class="summary">${html}</div>`);
   }
   // The question above the guidance: which home, for how much, and what that means for the deposit, loan and repayments.
   const guess = h => { const r = FHS.guide(h.price); return r.lo ? (r.hi > r.lo ? money(r.lo) + ' to ' + money(r.hi) : money(r.lo)) : ''; };
@@ -234,6 +253,7 @@
       ...(h ? { home: { suburb: FHS.suburb(h.addr), lo: gd.lo, hi: gd.hi, dep: r(d.dep), need: r(d.need), guar: d.guar, work: W } } : {}) };
   }
   const guide = FHGuide.mount(g('guide'), g('gdbody'), figures, () => { const h = home(); return h ? { id: h.id, q: `What if you bought ${name(h)} for ${money(price())} today${work() ? ` and spent ${money(work())} on it` : ''}?` } : null; });
+  const phone = matchMedia('(max-width:600px)'); g('wset').open = !phone.matches; phone.addEventListener('change', () => { g('wset').open = !phone.matches; drawWait(); });
   drawWait(); drawAsk(); if (asked) save(); guide.changed();
   // Headlines: fetched by our server from Google News and kept for a few hours, so they stay current without slowing the page.
   const st = aff.state || P.st || '';
