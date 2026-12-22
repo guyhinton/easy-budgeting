@@ -124,14 +124,13 @@ addEventListener('DOMContentLoaded', () => {
   const here = location.pathname.replace(/index\.html$/, ''), on = u => here === u;
   // The page name sits in the header pill ("First Home: Budget"); the long question heading is kept for screen readers only.
   const cur = S.find(s => on(s[0])), sect = document.querySelector('.sect'); if (cur && sect) sect.textContent = 'First Home: ' + cur[phone ? 3 : 2];
-  // Share First Home: the link itself, native share (with the poster where the device allows), WhatsApp, SMS, email, posters.
+  // Share First Home: the link itself, native share (with the poster where the device allows), WhatsApp, SMS, email. The posters to download are on /share.
   const SURL = 'https://easybudgeting.com.au/first-home/', STXT = 'First Home: work out what you can afford, get new listings, plan Saturday inspections and compare buying with renting.';
   const shb = document.createElement('div'); shb.className = 'calcbox fhshare'; shb.dataset.more = 'Share First Home'; shb.dataset.icon = 'ph-share-network';
   shb.innerHTML = `<h3 style="margin-top:0">Share First Home</h3><div class="shl"><input type="text" readonly value="${SURL.replace(/^https:..|.$/g, '')}" aria-label="Link to First Home"><button type="button" class="btn" data-sh="copy"><i class="ph ph-link"></i> Copy link</button></div><div class="shr"><button type="button" class="btn ghost" data-sh="native"><i class="ph ph-share-network"></i> Share</button>`
     + `<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(STXT + ' ' + SURL)}" target="_blank" rel="noopener"><i class="ph ph-whatsapp-logo"></i> WhatsApp</a>`
     + `<a class="btn ghost" href="sms:?&body=${encodeURIComponent(STXT + ' ' + SURL)}"><i class="ph ph-chat-text"></i> Text</a>`
-    + `<a class="btn ghost" href="mailto:?subject=${encodeURIComponent('First Home')}&body=${encodeURIComponent(STXT + '\n\n' + SURL)}"><i class="ph ph-envelope"></i> Email</a></div>`
-    + `<p class="note2">Posters: <a href="/share/first-home-poster.png" download>square</a> · <a href="/share/first-home-story.png" download>story</a> · <a href="/share/first-home-poster-a4.pdf" download>A4 to print</a></p>`;
+    + `<a class="btn ghost" href="mailto:?subject=${encodeURIComponent('First Home')}&body=${encodeURIComponent(STXT + '\n\n' + SURL)}"><i class="ph ph-envelope"></i> Email</a></div>`;
   const mainEl = document.querySelector('main'), lastMeta = mainEl && [...mainEl.querySelectorAll(':scope>p.meta')].pop();
   const putIn = el => { if (mainEl) lastMeta ? mainEl.insertBefore(el, lastMeta) : mainEl.appendChild(el); };
   const shLink = shb.querySelector('.shl input'), nat = shb.querySelector('[data-sh="native"]'); shLink.onfocus = () => shLink.select(); if (!navigator.share) nat.remove();
