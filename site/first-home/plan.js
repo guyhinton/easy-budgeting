@@ -6,7 +6,7 @@ window.FHPlan = (() => {
   const num = v => +String(v || '').replace(/[^0-9.]/g, '') || 0, money = v => '$' + Math.round(v).toLocaleString('en-AU');
   const $k = v => v >= 1e6 ? '$' + (v / 1e6).toFixed(2).replace(/0$/, '') + 'm' : '$' + Math.round(v / 1000) + 'k';
   const FIT = { good: 'Good fit', possible: 'Possible', unlikely: 'Unlikely' };
-  let openId = '', live = false, busy = '', err = '', left = null;
+  let tried = false, openId = '', live = false, busy = '', err = '', left = null;
   const all = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
   const get = id => all().find(o => o.id === id) || { id, f: {} };
   const put = o => { try { localStorage.setItem(KEY, JSON.stringify([o].concat(all().filter(x => x.id !== o.id)).slice(0, 10))); } catch (e) { } };
@@ -38,6 +38,7 @@ window.FHPlan = (() => {
   const link = h => live ? `<button type="button" class="linkbtn wif" data-plan aria-expanded="${openId === h.id}"><i class="ph ph-hammer"></i> Renovate<span class="phone-hide"> or rebuild</span>?</button>` : '';
   function panel(h) {
     if (!live || openId !== h.id) return '';
+    if (FH.locked() && tried && !get(h.id).a) return `<div class="hedit gd">${FHLockCard('Renovate or rebuild?', 'You\'ve used your free try. Compare living in it, renovating, extending and rebuilding for any home.')}</div>`;
     if (!FH.signed()) return '<div class="hedit gd"><p class="hint">Ask what could be done with this home: live in it, renovate, extend or rebuild. You need to be signed in.</p><a class="btn sm" href="/app/">Sign in</a></div>';
     const s = get(h.id), f = s.f, opt = (v, l, cur) => `<option value="${v}"${(cur || '') === v ? ' selected' : ''}>${l}</option>`;
     const box = (k, l, ph) => `<label class="fl"><span>${l}</span><input type="text" inputmode="numeric" data-p="${k}" value="${esc(f[k])}" placeholder="${ph}"></label>`;
@@ -53,7 +54,7 @@ window.FHPlan = (() => {
     const s = get(h.id), same = s.a && s.key === JSON.stringify(ask(h, s.f, sent)), on = busy === h.id;
     return (s.a ? `<div class="gdans${same ? '' : ' old'}">${same ? '' : '<p class="note2"><b>Something has changed since this was written.</b></p>'}${answer(s.a, h.id)}</div>` : '')
       + `<button type="button" class="btn ${same ? 'go' : s.a ? 'ghost' : ''}" data-ask${on || same ? ' disabled' : ''}>${same ? '<i class="ph ph-check"></i> ' : ''}${on ? 'Weighing it up…' : same ? 'Up to date' : s.a ? 'Weigh it up again' : 'Weigh it up for me'}</button>`
-      + `<p class="note2" role="status">${on ? 'This usually takes under a minute.' : esc(err) || FHGuide.leftNote(left)}</p>${err && left === 0 ? FHGuide.PLUS : ''}`
+      + `<p class="note2" role="status">${on ? 'This usually takes under a minute.' : esc(err) || FHGuide.leftNote(left) || (FH.locked() && !tried ? 'One free try. After that it\'s part of First Home Plus.' : '')}</p>${err && left === 0 ? FHGuide.PLUS : ''}`
       + (same ? '' : '<p class="note2">Pressing this sends the description and details, without the street address or your name, to Anthropic\'s AI, Claude. <a href="/privacy">Privacy</a></p>');
   }
   function wire(el, h, draw, o) {
@@ -73,6 +74,7 @@ window.FHPlan = (() => {
       try {
         const r = await fetch('/app/api/guide/home', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-EB': '1' }, body: JSON.stringify({ home: body }) }), j = await r.json();
         if (j.left != null) left = j.left; else if (j.plus) left = 0;
+        if (j.tried != null) tried = j.tried;
         if (j.ok) put(Object.assign(get(h.id), { key: JSON.stringify(body), a: j.guide }));
         else err = r.status === 401 ? 'You\'ve been signed out. Sign in again, then come back here.' : j.error || 'That didn\'t work. Please try again.';
       } catch (e) { err = 'We couldn\'t reach the server. Check your connection and try again.'; }
@@ -81,6 +83,6 @@ window.FHPlan = (() => {
     fill();
   }
   // on(): once guidance is known to be switched on, the links appear.
-  const ready = draw => FHGuide.on().then(y => { live = y; if (y) draw(); });
+  const ready = draw => Promise.all([FHGuide.on(), FH.locked() && FH.signed() ? fetch('/app/api/plus', { credentials: 'same-origin' }).then(r => r.json()).then(j => { tried = !!j.tried; }).catch(() => { }) : 0]).then(([y]) => { live = y; if (y) draw(); });
   return { link, panel, wire, ready };
 })();

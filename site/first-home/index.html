@@ -21,7 +21,7 @@
 .src.off{background:var(--soft)}.src i{font-size:26px;flex:none;color:var(--inc)}.src.off i{color:var(--brand-d)}.src p{margin:0;font-size:15px}.src .btn{margin-top:8px}
 .sals{display:grid;gap:2px;margin:0 0 8px}
 .big{display:grid;gap:2px;background:var(--inc-soft);border-radius:16px;padding:16px;margin:12px 0}
-.big span{font-size:14px;font-weight:700;color:var(--muted)}.big b{font-size:clamp(32px,7vw,44px);line-height:1.1;color:var(--inc)}.big small{color:var(--muted);font-size:15px}
+.big span{font-size:14px;font-weight:700;color:var(--muted)}.big b{font-size:clamp(32px,7vw,44px);line-height:1.1;color:var(--inc)}.big small{color:var(--muted);font-size:15px}.big small span{font:inherit!important}
 .easy{display:grid;gap:2px;border-top:1px solid rgba(24,132,90,.25);margin-top:10px;padding-top:12px}.big .easy b{font-size:clamp(24px,5vw,30px)}
 .mstag{border:0;background:var(--exp-soft);color:#B42A2A;font:700 13px Figtree,system-ui,sans-serif;border-radius:999px;padding:5px 10px;margin-left:4px;cursor:pointer}
 @media (min-width:601px){.mstag{display:none}}
@@ -64,6 +64,38 @@
 @media (max-width:600px){.calcbar{position:fixed;left:12px;right:12px;bottom:76px;z-index:60;margin:0}.calcbar .btn{box-shadow:0 6px 18px rgba(0,0,0,.2)}.calcbar.fresh{display:none}main{padding-bottom:70px}}
 </style>
 <link rel="stylesheet" href="/first-home/fh.css">
+<style>
+/* Phones: with its sections folded, the whole page fits one portrait screen. Text, rows and gaps grow and shrink with the phone's
+   height and width (svh leaves out the browser's own bars). Opening a section makes the page longer, and it scrolls as usual. */
+@media (max-width:600px) and (max-height:640px){.src:not(.off),.src.off[data-typed=true]{display:none}}
+@media (max-width:600px) and (max-height:600px){main.calc .side .golink{display:none}.lcol>.calcbox{padding-block:3px!important}}   /* short phones: both links are in More too */
+@media (max-width:600px){
+  body{--f:clamp(14px,min(4.1vw,2.05svh),18px);--row:clamp(31px,5.2svh,50px);--gap:clamp(5px,1.3svh,14px);--pad:clamp(8px,1.7svh,16px);--bar:calc(59px + env(safe-area-inset-bottom));padding-bottom:var(--bar)}
+  main.article.calc{box-sizing:border-box;min-height:calc(100svh - var(--fhhd,57px) - var(--bar));padding-top:var(--gap);padding-bottom:var(--gap);display:flex;flex-direction:column}
+  body:has(.calcbar:not(.fresh)) main.article.calc{padding-bottom:70px}
+  .nav.wrap{padding-block:clamp(5px,1.1svh,10px)}
+  main.calc .cols{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-content:space-between}
+  .lcol,main.calc .cols>aside.side{display:contents}
+  .lcol>.calcbox,.res,.trybox,main.calc .cols>aside.side::before{grid-column:1/-1}
+  main.calc .cols>aside.side::before{height:4px;margin:0}
+  main.calc .cols .calcbox{margin:0;padding:var(--pad) 14px;font-size:var(--f)}
+  .src{gap:8px;align-items:center;margin:0 0 4px;padding:clamp(4px,.9svh,10px) 12px}.src i{font-size:20px}.src p{font-size:calc(var(--f) - 1px);line-height:1.35}
+  .src>div{display:flex;flex:1;gap:10px;justify-content:space-between;align-items:center}.src .btn{margin:0;flex:none}
+  main.calc .calcbox h3.fold{font-size:var(--f);line-height:1.2;min-height:var(--row);margin:0;padding:0}
+  .lcol h3.fold.shut:last-of-type,.topt>h3.fold.shut{border-bottom:0}
+  .lcol details.more{margin-top:8px}
+  .big{margin:0;padding:var(--pad) 14px;gap:clamp(0px,.4svh,4px) 14px;line-height:1.35}
+  .big span,.big .easy span{font-size:calc(var(--f) - 2px);line-height:1.2}.big b{font-size:clamp(27px,min(8.6vw,4.7svh),42px)}.big small{font-size:calc(var(--f) - 1.5px)}
+  .big.two{grid-template-columns:repeat(2,minmax(0,1fr))}.big.two .easy{display:contents}
+  .big.two>span,.easy>span{grid-row:1;align-self:end}.big.two>b,.big.two .easy>b{grid-row:2;font-size:clamp(25px,min(8vw,4.4svh),38px)}.big.two>small,.easy>small{grid-row:3}.big.two>.hw{grid-row:4;grid-column:1/-1}
+  .big.two>:not(.easy,.hw){grid-column:1}.big.two .easy>*{grid-column:2}
+.big .hw{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+  .big .mstag{margin:0;padding:3px 9px;font-size:12px}.jobx{font-size:calc(var(--f) - 1px);padding:4px 0 0}
+  .tryrow .btn,.tryrow .fl input{min-height:clamp(38px,5.4svh,48px)}
+  .golink{gap:8px;padding:var(--pad) 12px!important}.golink>i{font-size:20px}.golink span{font-size:calc(var(--f) - 1px);line-height:1.2}
+  .ph-hold{padding:var(--pad) 14px;font-size:var(--f);line-height:1.35}.ph-hold i{display:none}.ph-hold b{font-size:var(--f)}.ph-hold>b:first-of-type{font-size:calc(var(--f) + 2px)}.ph-hold b+b,.ph-hold b~b{display:inline}
+}
+</style>
 </head>
 <body>
 <header class="wrap nav wide">
@@ -104,7 +136,7 @@
       </div>
     </div>
 
-    <h3 data-fold><span>Income from your budget<span class="fsum" id="sum2"></span></span></h3>
+    <h3 data-fold><span>Income<span class="phone-hide"> from your budget</span><span class="fsum" id="sum2"></span></span></h3>
     <div id="sals" class="sals"></div>
     <div class="row2">
       <label class="fl"><span>Other regular income counted (a year)</span><input id="oth" class="money" type="text" inputmode="numeric" autocomplete="off" value="$0"></label>
@@ -117,7 +149,7 @@
     </div>
     <label class="tick"><input id="help" type="checkbox"> <span id="helpl">A HELP (student) debt</span></label>
 
-    <h3 data-fold><span>Your savings and the home<span class="fsum" id="sum3"></span></span></h3>
+    <h3 data-fold><span><span class="phone-hide">Your savings and the home</span><span class="phone-only">Savings and home</span><span class="fsum" id="sum3"></span></span></h3>
     <div class="row2">
       <label class="fl"><span>Savings for the purchase</span><input id="cash" class="money" type="text" inputmode="numeric" autocomplete="off" value="$60,000"></label>
       <label class="fl"><span>Buying</span><select id="kind"><option value="est">An established home</option><option value="new">A brand new home</option></select></label>
@@ -151,7 +183,7 @@
   <div class="calcbox res"><div id="out"></div></div>
 
   <div class="calcbox trybox">
-    <h3 style="margin-top:0">Try a price</h3>
+    <h3 class="phone-hide" style="margin-top:0">Try a price</h3>
     <div class="tryrow"><label class="fl"><span class="phone-hide">Purchase price</span><input id="try" aria-label="Purchase price" class="money" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="go" placeholder="Your top price"></label><button class="btn ghost" type="button" id="trygo"><i class="ph ph-arrow-right"></i> Show</button></div>
     <div id="tryout"></div>
   </div>
@@ -242,9 +274,9 @@
   const easyPrice = (I, L) => highest(p => { const x = at(p, I, L); return x.ok && share(x, I) <= 30; });
   // The result: the maximum and what it costs a month, marked as mortgage stress only when it is. A comfortable price follows only then.
   function priceBox(top, x, I, L) {
-    const sp = share(x, I), e = sp > 30 ? easyPrice(I, L) : 0, month = y => `Repay ${$m(pmt(y.loan, I.rate, I.term))} a month`;
+    const sp = share(x, I), e = sp > 30 ? easyPrice(I, L) : 0, month = y => `<span${e && e < top ? ' class="phone-hide"' : ''}>Repay </span>${$m(pmt(y.loan, I.rate, I.term))} a month`;
     const note = `<div class="mst" hidden><p>At ${$k(top)}, repayments would take ${Math.round(sp)}% of your income${I.roomRent ? ' and room rent' : ''} before tax. Over 30% is called mortgage stress.</p></div>`;
-    return `<div class="big"><span>Maximum house value I could afford</span><b>${$k(top)}<button type="button" class="ast" data-how aria-label="How this was worked out">*</button></b><small>${month(x)}${sp > 30 ? ` ${note}<button type="button" class="mstag" data-explain="Mortgage stress">Mortgage stress</button>` : ''}</small><small><button type="button" class="howlink" data-how>How we worked this out</button></small>
+    return `<div class="big${e && e < top ? ' two' : ''}"><span>Maximum house value I could afford</span><b>${$k(top)}<button type="button" class="ast" data-how aria-label="How this was worked out">*</button></b><small>${month(x)}</small><small class="hw">${sp > 30 ? `${note}<button type="button" class="mstag" data-explain="Mortgage stress">Mortgage stress</button>` : ''}<button type="button" class="howlink" data-how>How we worked this out</button></small>
       ${e && e < top ? `<div class="easy"><span>Comfortable price</span><b>${$k(e)}</b><small>${month(at(e, I, L))}</small></div>` : ''}</div>`;
   }
 
@@ -322,7 +354,7 @@
     sums();
     const area = g('area'); area.options[0].text = `${r.city} or a regional city`;
     // The full list of help (duty, grants, 5% Deposit Scheme) lives on When to buy, next to the changes coming.
-    g('helpbox').innerHTML = `<i class="ph ph-hand-heart"></i><span><b>${FHR.help(g('state').value).title}</b><span class="phone-hide"> Stamp duty, grants, the 5% Deposit Scheme and changes coming.</span></span><i class="ph ph-arrow-right"></i>`;
+    g('helpbox').innerHTML = `<i class="ph ph-hand-heart"></i><span><b><span class="phone-hide">${FHR.help(g('state').value).title}</span><span class="phone-only">Buyer help</span></b><span class="phone-hide"> Stamp duty, grants, the 5% Deposit Scheme and changes coming.</span></span><i class="ph ph-arrow-right"></i>`;
   }
   // The figure on each closed section heading (shown on phones): what the price is based on.
   function sums() {
@@ -341,7 +373,7 @@
   let hold = HOLD;
   function calcFresh(on) { g('calc').className = on ? 'btn go' : shown || hold !== HOLD ? 'btn ghost' : 'btn'; g('calcbar').classList.toggle('fresh', on); }
   // Try a price: a green Show button means the table below is current; a change folds the table away and turns Show white until it's pressed again.
-  function tryFresh(on) { g('trygo').className = on ? 'btn go' : 'btn ghost'; if (!on && tryShown) { tryShown = false; g('tryout').innerHTML = '<p class="note2">Press <b>Show</b> to see the costs, deposit and repayments at this price.</p>'; } }
+  function tryFresh(on) { g('trygo').className = on ? 'btn go' : 'btn ghost'; if (!on && tryShown) { tryShown = false; g('tryout').innerHTML = '<p class="note2 phone-hide">Press <b>Show</b> to see the costs, deposit and repayments at this price.</p>'; } }
   function keep(fromTry) {
     labels(); if (g('who').value === '2' && !sal.length && !g('g1')) { drawSals(); sums(); }
     const o = saved(); save();
@@ -356,6 +388,8 @@
     run(); tryFresh(tryShown && !!g('try').value);
     if (!tryOnly) try { const n = saved(); n.done = true; localStorage.setItem(KEY, JSON.stringify(n)); } catch (e) { }
   }
+  // Phones have no heading above the box, so its hint says what it's for.
+  const tryHint = top => { g('try').placeholder = matchMedia('(max-width:600px)').matches ? 'Try another price' : top ? 'Your top price: ' + $m(top) : 'Type a price'; };
   function run() {
     labels(); if (g('who').value === '2' && !sal.length && !g('g1')) drawSals();
     const I = inputs(), L = lend(I), top = topPrice(I, L);
@@ -365,9 +399,9 @@
     const lim = atTop && atTop.loan < L.max * .97 ? (I.guar ? 'Limited by your savings: they need to cover the buying costs.' : 'Limited by your savings: the deposit and buying costs. A guarantor could help.') : L.max === L.byDti && L.byDti < L.bySurplus ? 'Limited by the 6 times income rule many banks now use.' : 'Limited by what you can repay at a tested rate of ' + (I.rate + I.buf).toFixed(2) + '%.';
     g('out').innerHTML = top === null ? `<div class="big warn"><span>Your top price</span><b>Not yet</b><small>${L.max < 10000 ? 'Your budget has no room for loan repayments at the tested rate.' : 'Your savings don\'t cover the deposit and costs yet.'}</small></div>`
       : `${priceBox(top, atTop, I, L)}
-      ${jobNotes(I).includes('warn') ? jobNotes(I) : ''}${topTable(top, atTop, I)}`;
+      ${jobNotes(I).includes('warn') ? `<div class="explain">${jobNotes(I)}</div><button type="button" class="xbtn jobx" data-explain="Before you apply"><i class="ph ph-warning-circle"></i> Before you apply</button>` : ''}${topTable(top, atTop, I)}`;
     howHtml = top === null ? '' : `<p class="howlead">A bank might lend about <b>${$m(L.max)}</b>. ${lim}</p>${jobNotes(I).includes('warn') ? '' : '<p><i class="ph ph-check-circle" style="color:#18845A"></i> Work history looks fine for most lenders.</p>'}${howNote(I, L, atTop)}${share(atTop, I) > 30 && easyPrice(I, L) ? `<p>The comfortable price is the most you could pay with repayments no more than 30% of your income${I.roomRent ? ' and room rent' : ''} before tax.</p>` : ''}`;
-    const tp = num('try'); g('try').placeholder = top ? 'Your top price: ' + $m(top) : 'Type a price';
+    const tp = num('try'); tryHint(top);
     // Step 6 (buy or rent) works from this price: the one being tried, else the top price.
     const bp = tp || top, bx = bp ? at(bp, I, L) : null;
     try { const o = saved(); o.top = top || 0; o.bv = bx ? { p: bx.p, loan: bx.loan, costs: bx.costs, grant: bx.grant || 0, rate: I.rate, term: I.term, own: I.own, rooms: I.roomRent, rent: Math.round(rentNow), tried: !!tp } : null; o.sum = summary(I, L, top, tp, atTop); o.saveM = Math.round(saveM); localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { }
@@ -405,8 +439,8 @@
   let noPay = '';
   function srcNote() {
     if (!noPay) return; const typed = num('g0') + (g('g1') ? num('g1') : 0) > 0, was = g('src').dataset.typed; if (was === String(typed)) return; g('src').dataset.typed = typed;
-    g('src').innerHTML = typed ? `<i class="ph ph-info"></i><p>Using the income you typed below. <a href="/app/">${noPay === 'in' ? 'Add it to my budget' : 'Build or open my budget'}</a></p>`
-      : `<i class="ph ph-info"></i><div><p>${noPay === 'in' ? 'Your budget has no salary yet.' : 'Start with your budget: it sets your income and living costs here.'}<span class="phone-hide"> You can also type figures in below.</span></p><a class="btn sm" href="/app/">${noPay === 'in' ? 'Add my salary' : 'Build or open my budget'}</a></div>`;
+    g('src').innerHTML = typed ? `<i class="ph ph-info"></i><p>Using the income you typed<span class="phone-hide"> below</span>. <a class="phone-hide" href="/app/">${noPay === 'in' ? 'Add it to my budget' : 'Build or open my budget'}</a></p>`
+      : `<i class="ph ph-info"></i><div><p>${noPay === 'in' ? 'Your budget has no salary yet.' : 'Start with your budget<span class="phone-hide">: it sets your income and living costs here</span>.'}<span class="phone-hide"> You can also type figures in below.</span></p><a class="btn sm" href="/app/">${noPay === 'in' ? 'Add my salary' : '<span class="phone-hide">Build or open</span><span class="phone-only">Open</span> my budget'}</a></div>`;
   }
   async function load() {
     const synced = await FH.pull();
@@ -415,12 +449,12 @@
     try { const r = await fetch('/app/api/budget', { credentials: 'same-origin' }); if (r.ok) { signed = true; const j = await r.json(); B = j.budget; } } catch (e) { }
     if (!B) { try { const loc = JSON.parse(localStorage.getItem('eb.budget.v1') || 'null'); if (loc && Array.isArray(loc.lines)) B = loc; } catch (e) { } }
     const has = B && B.lines && B.lines.some(l => l.salary && +l.amount > 0);
-    if (has) { restore({ oth: 1, liv: 1, loans: 1, help: 1 }); fromBudget(B); g('src').className = 'src'; g('src').innerHTML = `<i class="ph ph-check-circle"></i><p>Using ${B.name ? "<b>" + B.name.replace(/[<>&]/g, "") + "</b>" : "your budget"}.<span class="phone-hide"> Change anything below to try it another way.</span> <a href="/app/">Edit my budget</a></p>`; }
+    if (has) { restore({ oth: 1, liv: 1, loans: 1, help: 1 }); fromBudget(B); g('src').className = 'src'; g('src').innerHTML = `<i class="ph ph-check-circle"></i><p>Using ${B.name ? "<b>" + B.name.replace(/[<>&]/g, "") + "</b>" : "your budget"}.<span class="phone-hide"> Change anything below to try it another way.</span> <a class="phone-hide" href="/app/">Edit my budget</a></p>`; }
     else { restore({}); noPay = signed ? 'in' : 'out'; }
     drawSals(); srcNote();
     budgetName = B && B.name ? B.name.replace(/[<>&]/g, '') : ''; isSigned = signed;
     await avgRate();
-    if (saved().done) { work(); } else { labels(); g('out').innerHTML = HOLD; g('tryout').innerHTML = '<p class="note2 phone-hide">Type a price and press <b>Show</b> to see the costs, deposit and repayments for it.</p>'; const I = inputs(), top = topPrice(I, lend(I)); g('try').placeholder = top ? 'Your top price: ' + $m(top) : 'Type a price'; }
+    if (saved().done) { work(); } else { labels(); g('out').innerHTML = HOLD; g('tryout').innerHTML = '<p class="note2 phone-hide">Type a price and press <b>Show</b> to see the costs, deposit and repayments for it.</p>'; const I = inputs(), top = topPrice(I, lend(I)); tryHint(top); }
   }
   // Default interest rate: the Reserve Bank's average new variable rate for owner-occupiers (refreshed by the Worker).
   // A rate the person typed themselves is kept; "Use the average again" goes back to the RBA figure.

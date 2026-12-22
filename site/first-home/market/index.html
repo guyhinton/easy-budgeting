@@ -48,7 +48,7 @@
 .wcase{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:15px}.wcase caption{text-align:left;font-weight:700;padding-bottom:4px}.wcase th{text-align:left;font-weight:600;padding:6px 0}.wcase thead th{font-size:13px;color:var(--muted)}.wcase td,.wcase thead th+th{text-align:right;padding:6px 0 6px 6px}.wcase td{font-weight:700}.wcase tbody tr{border-top:1px solid rgba(0,0,0,.08)}.wcase small{color:var(--muted);font-weight:500}.wcase .g{color:#18845A}.wcase .bad{color:#C0392B}
 .wbig{font-size:24px;font-weight:800;line-height:1.2;display:block}.wwk .summary{margin-top:10px}
 @media (min-width:601px){#wset>summary{display:none}}
-@media (max-width:600px){.cols>div{display:contents}#waitbox{order:-1}#wtop{padding:12px}}
+@media (max-width:600px){.cols>div{display:contents}#waitbox:not(.locked){order:-1}#wtop{padding:12px}}
 </style>
 <link rel="stylesheet" href="/first-home/fh.css">
 </head>
@@ -76,7 +76,7 @@
   <div>
   <div class="calcbox">
     <h3 style="margin-top:0">Latest market news</h3>
-    <p class="hint" id="newsnote">Headlines about house prices from the last month, refreshed through the day.</p>
+    <p class="hint phone-hide" id="newsnote">Headlines about house prices from the last month, refreshed through the day.</p>
     <ul class="news" id="news"><li>Loading the latest headlines…</li></ul>
   </div>
   <div class="calcbox">
@@ -102,7 +102,7 @@
   <div>
   <div class="calcbox" id="waitbox">
     <h3 style="margin-top:0">Is it worth waiting?</h3>
-    <p class="hint">While you wait, your savings keep growing: what you put away each month, plus what they earn invested. Prices can move too. Try your own numbers.</p>
+    <p class="hint phone-hide">While you wait, your savings keep growing: what you put away each month, plus what they earn invested. Prices can move too. Try your own numbers.</p>
     <p class="note2" id="wwho" hidden>Worked out for <b id="wwt"></b>. <button type="button" class="linkbtn" id="wback">Use any home instead</button></p>
     <div class="summary" id="wtop"></div>
     <details class="chev foldk" id="wset"><summary><span>Change these figures<small id="wkey"></small></span></summary>
@@ -185,8 +185,8 @@
     // The yearly price rise where waiting and buying now come out even.
     let lo = -30, hi = 30; const ends = sumsAt(lo).net > 0 && sumsAt(hi).net < 0; if (ends) for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; sumsAt(m).net > 0 ? lo = m : hi = m; }
     const even = Math.round(lo * 10) / 10;
-    return `<table class="wcase"><thead><tr><th>If prices</th><th>This home costs</th><th>Waiting leaves you</th></tr></thead><tbody>${rows.map(({ v, w }) => `<tr><th>${moves(v)}${v === I.wg ? ' <small>(your figure)</small>' : ''}</th><td>${money(Math.round((P + w.up) / 1000) * 1000)}</td><td class="${w.net >= 0 ? 'g' : 'bad'}">${money(Math.abs(w.net))} ${w.net >= 0 ? 'better off' : 'worse off'}</td></tr>`).join('')}</tbody></table>`
-      + (ends ? `<p class="note2">Waiting comes out ahead ${even > 0 ? `unless prices rise more than about ${even}% a year` : even < 0 ? `only if prices fall more than about ${-even}% a year` : 'only if prices fall'}.</p>` : '');
+    return `<table class="wcase"><thead><tr><th>If prices</th><th class="phone-hide">This home costs</th><th>Waiting leaves you</th></tr></thead><tbody>${rows.map(({ v, w }) => `<tr><th>${moves(v)}${v === I.wg ? ' <small>(your figure)</small>' : ''}</th><td class="phone-hide">${money(Math.round((P + w.up) / 1000) * 1000)}</td><td class="${w.net >= 0 ? 'g' : 'bad'}">${money(Math.abs(w.net))} ${w.net >= 0 ? 'better off' : 'worse off'}</td></tr>`).join('')}</tbody></table>`
+      + (ends ? `<p class="note2 phone-only">You break even if prices ${moves(even)}.</p><p class="note2 phone-hide">Waiting comes out ahead ${even > 0 ? `unless prices rise more than about ${even}% a year` : even < 0 ? `only if prices fall more than about ${-even}% a year` : 'only if prices fall'}.</p>` : '');
   }
   function drawWait() {
     const P = price(), who = home(); I.wb = g('wb').value; const [by, bm] = I.wb.split('-').map(Number), buyD = new Date(by, bm - 1, 1); I.wm = Math.max(1, (by - today.getFullYear()) * 12 + bm - 1 - today.getMonth()); I.wg = +g('wg').value || 0; I.ws = num(g('ws').value); I.wc = num(g('wc').value); I.ir = +g('ir').value || 0;
@@ -198,7 +198,7 @@
     const dd = c => new Date(c.from + 'T00:00').toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
     const span = I.wm < 12 ? I.wm + ' month' + (I.wm > 1 ? 's' : '') : (I.wm % 12 ? (I.wm / 12).toFixed(1) : I.wm / 12) + ' year' + (I.wm === 12 ? '' : 's');
     const one = I.wm === 1 ? 'month' : I.wm === 12 ? 'year' : '', those = one ? 'that ' + one : 'those ' + span, same = one || span;
-    g('wtop').innerHTML = `<p>Waiting until <b>${mName(buyD)}</b> leaves you <b class="wbig ${net >= 0 ? 'g' : 'bad'}">${money(Math.abs(net))} ${net >= 0 ? 'better off' : 'worse off'}</b> if prices ${moves(I.wg)}.${net < 0 ? ' So if you\'re ready, buying sooner makes sense.' : ''}</p>${whatIf(P)}`;
+    g('wtop').innerHTML = `<p>Waiting until <b>${mName(buyD)}</b> leaves you <b class="wbig ${net >= 0 ? 'g' : 'bad'}">${money(Math.abs(net))} ${net >= 0 ? 'better off' : 'worse off'}</b> if prices ${moves(I.wg)}.${net < 0 ? '<span class="phone-hide"> So if you\'re ready, buying sooner makes sense.</span>' : ''}</p>${whatIf(P)}`;
     let html = `<p class="wtop">If you wait until <b>${mName(buyD)}</b>, ${span} from now. Every figure here is the <b>total over ${those}</b>, not a yearly amount.</p>`
       + `<p><b>The price:</b> ${who ? esc(name(who)) + ', at ' + money(P) : 'a home costing ' + money(P)} today${who ? ',' : ''} would cost about <b>${money(Math.abs(up))} ${up >= 0 ? 'more' : 'less'}</b> by then.`
       + ` Stamp duty and buying costs${cNow.grant || cLater.grant ? ', less grants,' : ''} would be ${money(cLater.net)} instead of ${money(cNow.net)} now: <b class="${dc <= 0 ? 'g' : 'bad'}">${money(Math.abs(dc))} ${dc <= 0 ? 'less' : 'more'}</b>, paid once.</p>`
@@ -254,6 +254,8 @@
   }
   const guide = FHGuide.mount(g('guide'), g('gdbody'), figures, () => { const h = home(); return h ? { id: h.id, q: `What if you bought ${name(h)} for ${money(price())} today${work() ? ` and spent ${money(work())} on it` : ''}?` } : null; });
   const phone = matchMedia('(max-width:600px)'); g('wset').open = !phone.matches; phone.addEventListener('change', () => { g('wset').open = !phone.matches; drawWait(); });
+  // The waiting sums are part of First Home Plus. The guidance above, the news and the government help aren't.
+  if (FH.locked()) FHLock(g('waitbox'), 'Is it worth waiting?', 'See if waiting would leave you better or worse off, and what prices would have to do.');
   drawWait(); drawAsk(); if (asked) save(); guide.changed();
   // Headlines: fetched by our server from Google News and kept for a few hours, so they stay current without slowing the page.
   const st = aff.state || P.st || '';
@@ -292,7 +294,10 @@
     const r = await fetch('/app/api/market?st=' + encodeURIComponent(st)), j = r.ok ? await r.json() : null;
     if (!j || !j.items || !j.items.length) throw 0;
     const ago = s => { const d = Math.round((Date.now() - new Date(s)) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'; };
-    g('news').innerHTML = j.items.map(n => `<li><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a><small>${esc(n.src)}${n.at ? ' · ' + ago(n.at) : ''}</small></li>`).join('');
+    const line = n => `<li><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a><small>${esc(n.src)}${n.at ? ' · ' + ago(n.at) : ''}</small></li>`, top = phone.matches ? 3 : j.items.length;
+    g('news').innerHTML = j.items.slice(0, top).map(line).join('');
+    // Phones: the newest three, with the rest folded away.
+    if (j.items.length > top) g('news').insertAdjacentHTML('afterend', `<details class="chev foldk"><summary><span>${j.items.length - top} more headlines</span></summary><ul class="news">${j.items.slice(top).map(line).join('')}</ul></details>`);
   } catch (e) { g('news').innerHTML = '<li>Headlines aren\'t available right now. The regular reports below have the latest figures.</li>'; }
 })();
 </script>
