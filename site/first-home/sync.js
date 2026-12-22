@@ -198,7 +198,8 @@ addEventListener('DOMContentLoaded', () => {
   // More on phones, under small headings: the plan, with partner sharing under When to buy; this page's extras; sharing; the app.
   // Start a new search is always last, away from the everyday items.
   const top3 = [['/app/', 'ph-wallet', 'My budget', 'My budget']].concat(S.slice(4)), SHARE = 'Tell a friend', PHONE = 'Add First Home to your phone';
-  const link = s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`, btn = i => `<button type="button" data-x="${i}"><i class="ph ${extras[i].dataset.icon || 'ph-info'}"></i>${extras[i].dataset.more}</button>`;
+  const tag = el => 'plus' in el.dataset ? '<span class="plustag">Plus</span>' : '';   // shown only to people without First Home Plus
+  const link = s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`, btn = i => `<button type="button" data-x="${i}"><i class="ph ${extras[i].dataset.icon || 'ph-info'}"></i>${extras[i].dataset.more}${tag(extras[i])}</button>`;
   const pick = f => extras.map((el, i) => f(el.dataset.more) ? btn(i) : '').join(''), pageX = pick(n => n !== SHARE && n !== PHONE), group = (name, items) => items ? `<h4 class="fhgrp">${name}</h4>` + items : '';
   // Plan-wide items, on phones in More and on computers in the header's More: guide, partner, broker summary, Plus, Easy Budgeting home, start again.
   const steps = link(['/first-home/?guide=1', 'ph-compass', '', 'Step-by-step guide']), partner = `<button type="button" data-act="partner"><i class="ph ph-users"></i><span class="fhpl">Share with your partner</span></button>`;
@@ -208,7 +209,7 @@ addEventListener('DOMContentLoaded', () => {
   // Computers: page extras marked data-more-all (e.g. the AI email check on Inspect) go in the header's More too.
   const dx = phone ? [] : [...document.querySelectorAll('[data-more-all]')];
   const dpan = dx.map(el => { const p = sheet(el.dataset.more); p.querySelector('.fhb').appendChild(el); return p; });
-  const dmore = phone ? null : sheet('More', steps + partner + dx.map((el, i) => `<button type="button" data-dx="${i}"><i class="ph ${el.dataset.icon || 'ph-info'}"></i>${el.dataset.more}</button>`).join('') + link(SUM) + plus + home + sign + erase);
+  const dmore = phone ? null : sheet('More', steps + partner + dx.map((el, i) => `<button type="button" data-dx="${i}"><i class="ph ${el.dataset.icon || 'ph-info'}"></i>${el.dataset.more}${tag(el)}</button>`).join('') + link(SUM) + plus + home + sign + erase);
   if (dmore) dmore.querySelectorAll('[data-dx]').forEach(b => b.onclick = () => { dmore.hidden = true; dpan[+b.dataset.dx].hidden = false; });
   if (dmore && hdrBtn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ghost fhmoreb'; b.innerHTML = '<i class="ph ph-dots-three-outline"></i> More'; b.onclick = () => { dmore.hidden = false; }; hdrBtn.before(b); }
 
@@ -227,8 +228,8 @@ addEventListener('DOMContentLoaded', () => {
   const label = () => { const sh = FH.share(); return sh && (sh.role === 'partner' || sh.status === 'joined') ? 'Shared with ' + sh.with : sh ? 'Invite sent to ' + sh.with : 'Share with your partner'; };
   FH.onShare(() => { document.querySelectorAll('.fhpl').forEach(e => e.textContent = label()); if (!ptab.hidden) ptab.querySelector('.fhb').innerHTML = partnerBody(); });
 
-  // Depends on who's here: Sign in or Sign out, "My Plus plan" for people who have it, and a Plus tag on the pages partly behind it for people who don't.
-  document.querySelectorAll('.stepper a,.fhs>.fhb>a').forEach(a => { if (/\/(rent|market)\/$/.test(a.getAttribute('href'))) a.insertAdjacentHTML('beforeend', '<span class="plustag">Plus</span>'); });
+  // Depends on who's here: Sign in or Sign out, "My Plus plan" for people who have it, and a Plus tag on what's behind it, or partly behind it, for people who don't.
+  document.querySelectorAll('.stepper a,.fhs>.fhb>a').forEach(a => { if (/\/(rent|market|summary)\/$/.test(a.getAttribute('href'))) a.insertAdjacentHTML('beforeend', '<span class="plustag">Plus</span>'); });
   function whoami() {
     document.body.classList.toggle('fhlocked', FH.locked());
     document.querySelectorAll('.fhplus').forEach(e => e.textContent = FH.plus() ? 'My Plus plan' : 'First Home Plus');

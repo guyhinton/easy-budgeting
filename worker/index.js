@@ -251,7 +251,7 @@ async function hasPlus(env, s) {
 }
 // Answers used this month, counting the partner's where they share one plan.
 const planUsed = async (env, s, plus, month) => await answersUsed(env, s.uid, month) + (plus && plus.mate ? await answersUsed(env, plus.mate, month) : 0);
-// PLUS_GATE = "on" keeps Buy vs rent's tables, "Is it worth waiting?" and Renovate or rebuild (after one free try) for people with Plus. The pages hide their own parts.
+// PLUS_GATE = "on" keeps Buy vs rent's tables, "Is it worth waiting?", Renovate or rebuild (after one free try), the bank summary and the daily email check for people with Plus. The pages hide their own parts.
 const gated = env => env.PLUS_GATE === 'on';
 const answersKey = (uid, month) => `rl:guide:${uid}:${month}`;
 const answersUsed = async (env, uid, month) => parseInt(await env.EB_KV.get(answersKey(uid, month)), 10) || 0;

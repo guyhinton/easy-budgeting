@@ -255,7 +255,7 @@
   const guide = FHGuide.mount(g('guide'), g('gdbody'), figures, () => { const h = home(); return h ? { id: h.id, q: `What if you bought ${name(h)} for ${money(price())} today${work() ? ` and spent ${money(work())} on it` : ''}?` } : null; });
   const phone = matchMedia('(max-width:600px)'); g('wset').open = !phone.matches; phone.addEventListener('change', () => { g('wset').open = !phone.matches; drawWait(); });
   // The waiting sums are part of First Home Plus. The guidance above, the news and the government help aren't.
-  if (FH.locked()) FHLock(g('waitbox'), 'Is it worth waiting?', 'See if waiting would leave you better or worse off, and what prices would have to do.');
+  if (FH.locked()) FHLock(g('waitbox'), 'Is it worth waiting?', `See how much better or worse off waiting would leave you${price() ? ` on a ${money(price())} home` : ''} if prices fall, stay flat or rise.`);
   drawWait(); drawAsk(); if (asked) save(); guide.changed();
   // Headlines: fetched by our server from Google News and kept for a few hours, so they stay current without slowing the page.
   const st = aff.state || P.st || '';

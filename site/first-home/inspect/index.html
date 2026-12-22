@@ -135,7 +135,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
       <p class="desk"><b>On a computer:</b> drag this button to your bookmarks bar: <a class="btn sm bm" id="bm" href="#">+ First Home</a> Then, on any listing, click it once. It adds the home with its address, price and next inspection time.</p>
       <p class="phone"><b>On your phone, with the price filled in:</b> tap <button class="btn sm" type="button" id="bmcopy">Copy button</button>, then bookmark any page and edit the bookmark: name it <b>First Home</b> and paste over its address. On a listing, open your bookmarks and tap <b>First Home</b> (in Chrome on Android, type "First Home" in the address bar and tap it). Works in your phone's browser, not inside the realestate.com.au or Domain apps.</p>
     </details></div>
-    <div class="aibox" id="aibox" data-more="Daily email check by AI" data-icon="ph-robot" data-more-all>
+    <div class="aibox" id="aibox" data-more="Daily email check by AI" data-icon="ph-robot" data-more-all data-plus>
       <label class="aisw"><input type="checkbox" id="ai"><span class="trk"></span><span>Daily email check by your AI assistant</span></label>
       <p class="hint" id="ai-status"></p>
       <div id="ai-steps" hidden>
@@ -510,6 +510,8 @@ Leave out homes that don't match. If nothing matches, don't send anything. Don't
   g('ai-copy').onclick = async () => { const b = g('ai-copy'); try { await navigator.clipboard.writeText(g('ai-prompt').value); } catch (e) { g('ai-prompt').select(); document.execCommand('copy'); } b.innerHTML = '<i class="ph ph-check"></i> Copied'; setTimeout(() => b.innerHTML = '<i class="ph ph-copy"></i> Copy instructions', 2500); };
   fetch('/app/api/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.email) { g('me').innerHTML = '<b>' + esc(j.email) + '</b>'; document.querySelectorAll('.aime').forEach(e => e.innerHTML = '<b>' + esc(j.email) + '</b>'); } }).catch(() => { });
 
+  // Setting up the daily check is part of First Home Plus. Forwarding emails to homes@ yourself isn't.
+  if (FH.locked()) FHLock(g('aibox'), 'New homes, added for you each morning', 'Your AI assistant reads your alert emails, picks the homes that match your search and adds them here. It needs your own paid Claude plan.');
   drawAll(); drawRemind(); drawAi(); FHPlan.ready(drawHomes);
   // Homes kept from a Domain alert email still hold the email's tracking link and no inspection time: look each one up once.
   if (FH.signed()) I.homes.filter(h => !h.at && !h.looked && /^https:\/\/(?!www\.)[a-z0-9-]+\.domain\.com\.au\//i.test(h.url || '')).slice(0, 10).forEach(h => lookUp(h));
