@@ -85,11 +85,15 @@ window.FH = (() => {
 })();
 // A pop-up: a bottom sheet on phones, a centred dialog on computers. Pages use it too (e.g. Budget's "How we worked this out").
 // Long explanations: <div class="explain">…</div><button class="xbtn" data-explain="Title">…</button>. Computers show the text;
-// phones hide it behind the button, which opens it in a pop-up.
+// phones hide it behind the button, which opens it in a pop-up. A word in a table (class xw) can open it too: data-src names the
+// <div class="explain" data-x="…"> after the table.
 // In the pop-up each bold point starts its own line. The pop-up is half height and scrolls on its own; the page behind is
 // held still with the table being explained in view above it.
 document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-explain]'); if (!b) return; const src = b.previousElementSibling; if (!src) return;
+  const b = e.target.closest && e.target.closest('[data-explain]'); if (!b) return;
+  let src = b.previousElementSibling;
+  if (b.dataset.src) for (src = b.closest('.scroll').nextElementSibling; src && src.dataset.x !== b.dataset.src;) src = src.nextElementSibling;
+  if (!src) return;
   const d = window.FHSheet(b.dataset.explain, src.innerHTML); d.classList.add('fhx');
   d.querySelectorAll('.fhb p b').forEach(x => { const t = x.previousSibling; if (t && t.nodeType === 3 && /[.:)!?]\s*$/.test(t.textContent)) x.before(Object.assign(document.createElement('span'), { className: 'xl' })); });
   let tb = null; for (let el = src.previousElementSibling; el && !tb; el = el.previousElementSibling) tb = el.matches('table') ? el : el.querySelector('table');
