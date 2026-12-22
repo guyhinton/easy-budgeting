@@ -53,6 +53,8 @@
   <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">Budget</a></li><li><a href="/first-home/wants/">Homes</a></li><li><a href="/first-home/alerts/">Alerts</a></li><li><a href="/first-home/inspect/">Inspect</a></li><li><a href="/first-home/buy/">Buy</a></li><li class="on"><span>Buy vs rent</span></li><li><a href="/first-home/market/">When to buy</a></li></ol>
   <p class="meta">What owning would cost you compared with renting, year by year, and over 5, 10 and 15 years once the home's value rises.</p>
 
+  <a class="gdlink" id="gdlink" href="/first-home/market/#guide" hidden><i class="ph ph-sparkle"></i><span><b>Buy, rent or wait?</b> Weigh up these figures and the latest market news in one place.</span><i class="ph ph-arrow-right"></i></a>
+
   <div class="cols">
   <div class="calcbox">
     <p class="for" id="for"></p>
@@ -96,6 +98,8 @@
 </main>
 <script src="/first-home/sync.js"></script>
 <script src="/first-home/rules.js"></script>
+<script src="/first-home/sums.js"></script>
+<script src="/first-home/guide.js"></script>
 <script>
 (async () => {
   await FH.pull();
@@ -105,7 +109,7 @@
   const $k1 = n => (n < 0 ? '-$' : '$') + (Math.abs(n) >= 1e6 ? (Math.abs(n) / 1e6).toFixed(2) + 'm' : (Math.abs(n) / 1000).toFixed(1).replace(/\.0$/, '') + 'k');
   const val = v => +String(v == null ? '' : v).replace(/[^\d.]/g, '') || 0, money = v => '$' + Math.round(val(v)).toLocaleString('en-AU');
   const load = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } };
-  const pmt = (P, r, n) => { const i = r / 1200, m = n * 12; return i ? P * i / (1 - Math.pow(1 + i, -m)) : P / m; };
+  const pmt = FHS.repay;
   document.addEventListener('input', e => { const t = e.target; if (!t.classList || !t.classList.contains('money')) return; const raw = t.value.replace(/\D/g, ''); t.value = raw ? money(raw) : ''; }, true);
   const A = load('eb.firsthome.v1'), x = A.bv, S = load(KEY), cashNow = val(A.cash), saveM = +A.saveM || 0;
   if (!x || !x.p) { g('for').innerHTML = 'Start with <a href="/first-home/">Budget</a>: it works out the price, loan and buying costs this page uses.'; return; }
@@ -127,14 +131,7 @@
     if (!rentW) { g('three').innerHTML = g('long').innerHTML = '<p class="note2">Add the rent you pay now to compare.</p>'; return; }
     const mt = (+g('mt').value || 0) / 100, strata = val(g('sf').value);
     const yr1 = ownY + x.p * mt + strata; g('ocsum').textContent = `${$m(yr1)} in year 1`;
-    const rep = pmt(x.loan, x.rate, x.term), rows = []; let bal = x.loan;
-    for (let y = 0; y < 15; y++) {
-      const up = Math.pow(1 + gr, y); let int = 0, prin = 0;
-      for (let m = 0; m < 12 && bal > 0; m++) { const i = bal * x.rate / 1200, pd = Math.min(rep - i, bal); int += i; prin += pd; bal -= pd; }
-      const value = x.p * Math.pow(1 + hg, y), rates = ownY * up, keep = value * mt, other = strata * up;
-      const run = rates + keep + other, rooms = x.rooms * up;
-      rows.push({ n: y + 1, int, run, rates, keep, other, rooms, prin, own: int + run - rooms, rent: rentW * 52 * up, lost: U * Math.pow(1 + ir, y) * ir });
-    }
+    const rep = pmt(x.loan, x.rate, x.term), rows = FHS.years(x, { gr, hg, ir, mt, strata, rentW, U });
     const upto = (n, k) => rows.slice(0, n).reduce((a, r) => a + r[k], 0), wk = v => $m(v / 52) + '/wk', buy = x.costs - x.grant;
     const cell = (v, f = $m) => `<td class="${v >= 0 ? 'g' : 'bad'}">${f(Math.abs(v))}<span class="w"> ${v >= 0 ? 'cheaper' : 'dearer'}</span></td>`;
     const tOwn = upto(3, 'own') + buy + upto(3, 'lost'), tRent = upto(3, 'rent');
@@ -209,6 +206,7 @@
   drawAsm();
   matchMedia('(max-width:600px)').addEventListener('change', draw);
   draw();
+  FHGuide.on().then(y => { g('gdlink').hidden = !y; });
 })();
 </script>
 <script src="/eb-a.js" defer></script>

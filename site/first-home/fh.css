@@ -94,3 +94,14 @@ h3.fold::after,.why{color:var(--muted)}
 .fhb>.aibox{border:0;padding:0;margin:0}
 .xbtn{display:none}
 @media (max-width:600px){.explain{display:none}.xbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 0;font:700 14px Figtree,system-ui,sans-serif;color:var(--brand-d);cursor:pointer}.xbtn i{font-size:18px}.fhx .fhb p{font-size:15px}.fhx .xl{display:block;height:8px}.fhsheet.fhx:not([hidden]){background:rgba(40,20,20,.12)}.fhx .fhs{max-height:48dvh;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}.fhx .fhb{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0}.fhx .fhb p:first-child{margin-top:4px}.xlink{text-decoration:underline;text-underline-offset:3px}.phone-hide{display:none}}
+/* Buy, rent or wait? guidance (guide.js) and the link to it on Buy vs rent. */
+#guide{scroll-margin-top:140px}
+.gd h3 i{color:var(--brand-d)}
+.gdcols h4{margin:12px 0 4px;font-size:15px}.gdcols ul{margin:0;padding-left:20px}.gdcols li{margin:4px 0}.gdcols li small a{color:var(--muted)}
+.gdlean{margin:4px 0 8px}.gdlean b{display:inline-block;padding:5px 14px;border-radius:999px;background:var(--inc-soft);color:var(--inc);font-size:16px}
+.gdsum{font-size:17px;margin:0 0 6px}.gdnot{margin:14px 0 8px}
+.gdans.old .gdcols,.gdans.old .gdsum,.gdans.old .gdlean{opacity:.55}
+.gd .btn{margin-top:8px}.gd .btn:disabled{cursor:default}.gd .btn.go{background:var(--inc);border-color:var(--inc);color:#fff}
+.gdlink{display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none}
+.gdlink[hidden]{display:none}.gdlink i{font-size:22px;color:var(--brand-d)}.gdlink span{flex:1}
+@media (min-width:1000px){.gdcols{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px}}

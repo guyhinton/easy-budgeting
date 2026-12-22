@@ -20,6 +20,9 @@ jobs:
           [ -n "${{ vars.EB_KV_ID }}" ] || missing="$missing EB_KV_ID(variable)"
           if [ -n "$missing" ]; then echo "::error::Add these in Settings > Secrets and variables > Actions:$missing"; exit 1; fi
 
+      - name: Install the Worker's one library (Anthropic's SDK, for the First Home guidance)
+        run: npm ci --no-audit --no-fund
+
       - name: Build the assets folder and fill in settings
         run: |
           rm -rf dist && mkdir -p dist && cp -r site/. dist/ && cp -r app dist/app
@@ -45,8 +48,9 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           STATS_TOKEN: ${{ secrets.STATS_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          for n in SESSION_SECRET RESEND_API_KEY GOOGLE_CLIENT_SECRET STATS_TOKEN; do
+          for n in SESSION_SECRET RESEND_API_KEY GOOGLE_CLIENT_SECRET STATS_TOKEN ANTHROPIC_API_KEY; do
             v="${!n}"
             if [ -n "$v" ]; then printf '%s' "$v" | npx --yes wrangler@4 secret put "$n" --name easy-budgeting; fi
           done
