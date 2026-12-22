@@ -3,14 +3,15 @@
 window.FH = (() => {
   const KEYS = { afford: 'eb.firsthome.v1', prefs: 'eb.firsthome.prefs.v1', alerts: 'eb.firsthome.alerts.v1', inspect: 'eb.firsthome.inspect.v1', rent: 'eb.firsthome.rent.v1' }, AT = 'eb.firsthome.at', FK = 'eb.firsthome.fk', SENT = 'eb.firsthome.sent';
   const WAIT = 5000;   // save this long after the last change, so a run of changes is one save
-  let signed = false, timer = null, last = '', share = null, shared = false, fails = 0;
+  let signed = false, timer = null, last = '', share = null, shared = false, fails = 0, locked = false;
   const hooks = [];
   const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const mine = () => ({ afford: read(KEYS.afford), prefs: read(KEYS.prefs), alerts: read(KEYS.alerts), inspect: read(KEYS.inspect), rent: read(KEYS.rent) });
   const setLS = (k, v) => { try { v == null || v === '' ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { } };
   // Put the account copy on this device in place of what's here.
   const take = d => { Object.keys(KEYS).forEach(k => setLS(KEYS[k], d && d[k] ? JSON.stringify(d[k]) : null)); setLS(AT, d ? d.at || '' : ''); };
-  const note = j => { if ('share' in j) share = j.share || null; if ('shared' in j) shared = !!j.shared; if (j.fk) setLS(FK, j.fk); hooks.forEach(f => { try { f(); } catch (e) { } }); };
+  // locked: some parts need First Home Plus and this person hasn't got it (the Worker decides; see PLUS_GATE in wrangler.toml).
+  const note = j => { if ('gate' in j) locked = !!j.gate && !j.plus; if ('share' in j) share = j.share || null; if ('shared' in j) shared = !!j.shared; if (j.fk) setLS(FK, j.fk); hooks.forEach(f => { try { f(); } catch (e) { } }); };
   const who = () => share && share.with ? share.with : 'your partner';
   function toast(msg) {
     const t = document.createElement('div'); t.className = 'fhtoast'; t.setAttribute('role', 'status'); t.textContent = msg;
@@ -41,7 +42,7 @@ window.FH = (() => {
   // (it just joined or left a shared plan), the account copy replaces this device's, so one person's plan never overwrites the other's.
   async function pull() {
     try {
-      const r = await fetch('/app/api/firsthome', { credentials: 'same-origin' }); if (!r.ok) return false;
+      const r = await fetch('/app/api/firsthome', { credentials: 'same-origin' }); if (!r.ok) { if (r.status === 401) locked = !!(await r.json()).gate; return false; }
       signed = true; const j = await r.json(), d = j.data, here = localStorage.getItem(AT) || '', was = localStorage.getItem(FK) || '';
       if (j.fk && j.fk !== was && (was || j.shared)) {
         // Pages read this device's copy only after pull() finishes, so they show the right plan straight away.
@@ -81,7 +82,7 @@ window.FH = (() => {
   addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
   try { const mv = sessionStorage.getItem('eb.fhmoved'); if (mv) { sessionStorage.removeItem('eb.fhmoved'); toast(mv); } } catch (e) { }
-  return { pull, touch, erase, toast, signed: () => signed, share: () => share, shared: () => shared, onShare: f => hooks.push(f) };
+  return { pull, touch, erase, toast, signed: () => signed, locked: () => locked, share: () => share, shared: () => shared, onShare: f => hooks.push(f) };
 })();
 // A pop-up: a bottom sheet on phones, a centred dialog on computers. Pages use it too (e.g. Budget's "How we worked this out").
 // Long explanations: <div class="explain">…</div><button class="xbtn" data-explain="Title">…</button>. Computers show the text;
@@ -102,6 +103,9 @@ document.addEventListener('click', e => {
   d.hidden = false; d.addEventListener('click', ev => { if (d.hidden) { root.style.overflow = was; d.remove(); } });
 });
 window.FHSheet = (title, inner) => { const d = document.createElement('div'); d.className = 'fhsheet'; d.hidden = true; d.innerHTML = `<div class="fhs" role="dialog" aria-label="${title}"><div class="fhh"><b>${title}</b><button type="button" aria-label="Close"><i class="ph ph-x"></i></button></div><div class="fhb"></div></div>`; if (inner) d.querySelector('.fhb').innerHTML = inner; d.onclick = e => { if (e.target === d || e.target.closest('.fhh button')) d.hidden = true; }; document.body.appendChild(d); return d; };
+// In place of a part that needs First Home Plus. FHLock(box, …) hides what's in the box and shows the card instead.
+window.FHLockCard = (title, text) => `<div class="lock"><i class="ph ph-lock-simple"></i><b>${title}</b><p>${text}</p><div class="lkb"><a class="btn sm" href="/first-home/plus/">See First Home Plus</a>${FH.signed() ? '' : '<a href="/app/">Sign in</a>'}</div></div>`;
+window.FHLock = (box, title, text) => { box.classList.add('locked'); box.insertAdjacentHTML('beforeend', FHLockCard(title, text)); };
 // A section that folds on phones behind its title, with its main result (key) still in view. Computers show it in full under a heading.
 // It stays open when the page redraws it.
 window.FHFold = (id, title, key, inner) => matchMedia('(max-width:600px)').matches

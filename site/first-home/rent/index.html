@@ -39,7 +39,8 @@
 @media (max-width:999px){.ocg{grid-template-columns:1fr 1fr}.ocb{grid-column:1/-1}}
 .for{background:var(--soft);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:600}
 .cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto minmax(0,1fr);gap:10px;margin:8px 0;align-items:stretch}.cmp .vs{align-self:center;font-size:26px;color:var(--ink);margin:0 -4px}.cmp .buy{background:#E6F4EC!important;border:1px solid #BFE3CD}.cmp .buy b{color:#18845A}.cmp .rnt{background:#FBE7E5!important;border:1px solid #F2C4BF}.cmp .rnt b{color:#C0392B}.cmp div{background:var(--bg);border-radius:14px;padding:12px 14px}.cmp span{font-size:14px;font-weight:700;color:var(--muted);display:block}.cmp b{font-size:24px;display:block}.cmp small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
-@media (max-width:600px){.cmp{gap:5px}.cmp .vs{font-size:20px;margin:0 -3px}.cmp div{padding:10px}.cmp b{font-size:19px}.cmp span{font-size:12px}.cmp small{font-size:11px}}
+@media (min-width:601px){#rset>summary{display:none}}#grl[hidden]{display:none}
+@media (max-width:600px){.cmp small,#share:empty{display:none}.cmp span{min-height:2.5em;line-height:1.25}.cmp{gap:5px}.cmp .vs{font-size:20px;margin:0 -3px}.cmp div{padding:10px}.cmp b{font-size:19px}.cmp span{font-size:12px}.cmp small{font-size:11px}}
 </style>
 <link rel="stylesheet" href="/first-home/fh.css">
 </head>
@@ -53,7 +54,7 @@
   <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">Budget</a></li><li><a href="/first-home/wants/">Homes</a></li><li><a href="/first-home/alerts/">Alerts</a></li><li><a href="/first-home/inspect/">Inspect</a></li><li><a href="/first-home/buy/">Buy</a></li><li class="on"><span>Buy vs rent</span></li><li><a href="/first-home/market/">When to buy</a></li></ol>
   <p class="meta">What owning would cost you compared with renting, year by year, and over 5, 10 and 15 years once the home's value rises.</p>
 
-  <a class="gdlink" id="gdlink" href="/first-home/market/#guide" hidden><i class="ph ph-sparkle"></i><span><b>Buy, rent or wait?</b> Weigh up these figures and the latest market news in one place.</span><i class="ph ph-arrow-right"></i></a>
+  <a class="gdlink" id="gdlink" href="/first-home/market/#guide" hidden><i class="ph ph-sparkle"></i><span><b>Buy, rent or wait?</b><span class="phone-hide"> Weigh up these figures and the latest market news in one place.</span></span><i class="ph ph-arrow-right"></i></a>
 
   <div class="cols">
   <div class="calcbox">
@@ -61,18 +62,20 @@
     <div class="row2">
       <label class="fl rentf"><span>Rent now, whole place</span><span class="rr"><input id="rent" class="money" type="text" inputmode="numeric" autocomplete="off"><select id="rf" aria-label="How often"><option value="w">a week</option><option value="m">a month</option></select></span></label>
       <label class="fl"><span>Shared between</span><select id="sh"><option value="1">Just me</option><option value="2">2 people</option><option value="3">3 people</option><option value="4">4 people</option><option value="5">5 people</option><option value="6">6 people</option></select></label>
-      <label class="fl"><span>Rent and costs rise, % a year</span><input id="gr" type="number" step="0.5" value="3"></label>
+      <label class="fl" id="grl"><span>Rent and costs rise, % a year</span><input id="gr" type="number" step="0.5" value="3"></label>
       <p class="share" id="share"></p>
     </div>
-    <h3>The first 3 years</h3>
+    <h3 class="phone-hide" id="h3y">The first 3 years</h3>
     <div id="three"></div>
   </div>
-  <div class="calcbox">
-    <div class="row2">
+  <div class="calcbox" id="lbox">
+    <details class="chev foldk" id="rset" open><summary><span>Change these figures<small id="rkey"></small></span></summary>
+    <div class="row2" id="rrow">
       <label class="fl"><span>Home values rise, % a year</span><input id="hg" type="number" step="0.5" value="4"></label>
       <label class="fl"><span>Savings earn if invested, % a year</span><input id="ir" type="number" step="0.5" value="7"></label>
       <label class="tick pcw" hidden><input id="pc" type="checkbox" checked> <span>Count the promised stamp duty changes</span></label>
     </div>
+    </details>
     <div id="long"></div>
   </div>
   </div>
@@ -110,6 +113,7 @@
   const load = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } };
   const pmt = FHS.repay;
   document.addEventListener('input', e => { const t = e.target; if (!t.classList || !t.classList.contains('money')) return; const raw = t.value.replace(/\D/g, ''); t.value = raw ? money(raw) : ''; }, true);
+  const ph0 = matchMedia('(max-width:600px)').matches;
   const A = load('eb.firsthome.v1'), x = A.bv, S = load(KEY), cashNow = val(A.cash), saveM = +A.saveM || 0;
   if (!x || !x.p) { g('for').innerHTML = 'Start with <a href="/first-home/">Budget</a>: it works out the price, loan and buying costs this page uses.'; return; }
   g('rent').value = S.ra ? money(S.ra) : S.rent ? money(S.rent) : x.rent ? money(x.rent) : ''; if (S.rf) g('rf').value = S.rf; if (S.sh) g('sh').value = S.sh; if (S.gr != null) g('gr').value = S.gr; if (S.hg != null) g('hg').value = S.hg; if (S.ir != null) g('ir').value = S.ir; if (S.pc === false) g('pc').checked = false;
@@ -119,12 +123,17 @@
   if (S.mt != null) g('mt').value = S.mt; if (S.sf != null) g('sf').value = money(S.sf);
   // Rates, water and insurance: one figure, set on Budget and used for lending there too.
   const ownY = (+x.own || 0) * 12; g('ownb').textContent = $m(ownY / 12);
-  g('for').innerHTML = `For ${x.tried ? 'the price you tried' : 'your top price'} on <a href="/first-home/">Budget</a>, ${$m(x.p)}: a ${$m(x.loan)} loan (${Math.round(x.loan / x.p * 100)}% of the price) at ${x.rate}% over ${x.term} years.`;
+  g('for').innerHTML = ph0 ? `At ${$m(x.p)}, ${x.tried ? 'the price you tried' : 'your top price'}` : `For ${x.tried ? 'the price you tried' : 'your top price'} on <a href="/first-home/">Budget</a>, ${$m(x.p)}: a ${$m(x.loan)} loan (${Math.round(x.loan / x.p * 100)}% of the price) at ${x.rate}% over ${x.term} years.`;
+  // The tables over the years are part of First Home Plus; the weekly figures aren't.
+  const locked = FH.locked(); if (locked) { g('h3y').textContent = 'Each week'; FHLock(g('lbox'), 'Owning against renting, over time', 'Year by year, over 5, 10 and 15 years, and what waiting would cost.'); document.querySelectorAll('#grl,[data-more="What these figures assume"]').forEach(e => e.hidden = true); }
+  // Phones: the yearly rises sit together behind one line.
+  if (ph0) { g('rrow').prepend(g('grl')); g('rset').open = false; }
   function draw() {
     const ra = val(g('rent').value), rf = g('rf').value, sh = +g('sh').value || 1, rentW = (rf === 'm' ? ra * 12 / 52 : ra) / sh;
     g('share').innerHTML = ra && (sh > 1 || rf === 'm') ? `Your share: <b>${$m(rentW)} a week</b>${rf === 'm' ? ` (${$m(rentW * 52 / 12)} a month)` : ''}` : '';
     const gr = (+g('gr').value || 0) / 100, hg = (+g('hg').value || 0) / 100, ir = (+g('ir').value || 0) / 100;
     // The savings that go into buying (deposit plus costs, less any grant) could stay invested if you rent instead.
+    g('rkey').textContent = `A year: rent +${g('gr').value || 0}%, homes +${g('hg').value || 0}%, savings +${g('ir').value || 0}%`;
     const U = cashNow || Math.max(0, x.p - x.loan + x.costs - x.grant);
     try { localStorage.setItem(KEY, JSON.stringify({ rent: rentW, ra, rf, sh, gr: g('gr').value, hg: g('hg').value, ir: g('ir').value, pc: g('pc').checked, mt: g('mt').value, sf: val(g('sf').value) })); } catch (e) { } FH.touch();
     if (!rentW) { g('three').innerHTML = g('long').innerHTML = '<p class="note2">Add the rent you pay now to compare.</p>'; return; }
@@ -138,12 +147,13 @@
     const ph = matchMedia('(max-width:600px)').matches, f = ph ? $k1 : $m;
     // Each week in year 1: the cash buying takes, the part of it that's a cost (the rest pays the loan off), and the rent now.
     const r0 = rows[0], cashW = (rep * 12 + r0.run - r0.rooms) / 52, costW = r0.own / 52;
-    g('three').innerHTML = `<div class="cmp"><div class="buy"><span>Buying: cash each week</span><b>${$m(cashW)}</b><small>repayments + rates, insurance, repairs${r0.rooms ? ' − room rent' : ''}</small></div>
+    g('three').innerHTML = `<div class="cmp"><div class="buy"><span>${ph ? 'Buying, a week' : 'Buying: cash each week'}</span><b>${$m(cashW)}</b><small>repayments + rates, insurance, repairs${r0.rooms ? ' − room rent' : ''}</small></div>
       <div class="buy"><span>Of that, a cost</span><b>${$m(costW)}</b><small>interest and running costs; the other ${$m(cashW - costW)} pays off the loan</small></div>
       <i class="ph ph-arrows-left-right vs" aria-label="compared with"></i>
-      <div class="rnt"><span>Renting: each week</span><b>${$m(rentW)}</b><small>your share of the rent now</small></div></div>
+      <div class="rnt"><span>${ph ? 'Renting, a week' : 'Renting: each week'}</span><b>${$m(rentW)}</b><small>your share of the rent now</small></div></div>
       <p class="note2 phone-hide" style="margin-top:0">First year. Compare <b>Of that, a cost</b> with rent: both are money gone. The loan part you keep, as part of the home.</p>
-      ${FHFold('three', ph ? 'Year by year' : '', `Over 3 years, ${ahead(tRent - tOwn)}, before any rise in the home\'s value`, `<div class="scroll"><table class="rt bvt"><thead><tr><th></th><th>Owning costs</th><th>Rent</th><th>Owning is</th></tr></thead><tbody>
+      ${ph ? `<div class="explain"><p><b>Buying, a week:</b> ${$m(cashW)} in the first year: repayments, rates, insurance and repairs${r0.rooms ? ', less room rent' : ''}.</p><p><b>Of that, a cost:</b> ${$m(costW)} is interest and running costs. The other ${$m(cashW - costW)} pays off the loan, so you keep it as part of the home.</p><p><b>Renting, a week:</b> your share of the rent now. Compare it with the cost part of buying.</p></div><button type="button" class="xbtn" data-explain="What these mean"><i class="ph ph-info"></i> What these mean</button>` : ''}
+      ${locked ? '' : FHFold('three', ph ? 'Year by year' : '', `Over 3 years, ${ahead(tRent - tOwn)}, before any rise in the home\'s value`, `<div class="scroll"><table class="rt bvt"><thead><tr><th></th><th>Owning costs</th><th>Rent</th><th>Owning is</th></tr></thead><tbody>
       ${rows.slice(0, 3).map(r => `<tr><th>Year ${r.n}</th><td>${f(r.own)}<small>${wk(r.own)}</small></td><td>${f(r.rent)}<small>${wk(r.rent)}</small></td>${cell(r.rent - r.own, f)}</tr>`).join('')}
       <tr><th>Duty and costs${x.grant ? ' less grant' : ''}</th><td>${f(buy)}</td><td>–</td>${cell(-buy, f)}</tr>
       ${U && ir ? `<tr><th>Lost earnings on your savings</th><td>${f(upto(3, 'lost'))}</td><td>–</td>${cell(-upto(3, 'lost'), f)}</tr>` : ''}

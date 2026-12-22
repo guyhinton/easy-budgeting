@@ -31,12 +31,12 @@ window.FHGuide = (() => {
       if (!f) { body.innerHTML = '<p class="hint">Work out your price on <a href="/first-home/">Budget</a> first. Then this weighs up your figures and the latest market news for you.</p>'; return; }
       if (!FH.signed()) { body.innerHTML = '<p class="hint">Get a short conclusion that weighs up your figures and the latest market news. You need to be signed in.</p><a class="btn" href="/app/">Sign in</a>'; return; }
       const label = busy ? 'Weighing it up…' : !shown ? 'Weigh it up for me' : same ? 'Up to date' : 'Weigh it up again';
-      body.innerHTML = (shown ? '' : '<p class="hint">A short conclusion from your figures on Budget, Buy vs rent and this page, plus the latest market news.</p>')
+      body.innerHTML = (shown ? '' : '<p class="hint">A short conclusion from your figures<span class="phone-hide"> on Budget, Buy vs rent and this page,</span> and the latest market news.</p>')
         + (f.rentW || same ? '' : '<p class="note2">Add your rent on <a href="/first-home/rent/">Buy vs rent</a> to have renting counted too.</p>')
         + (shown ? `<div class="gdans${same ? '' : ' old'}">${same ? '' : `<p class="note2"><b>${sameFigs ? 'The news may have changed since this was written.' : 'Your figures have changed since this was written.'}</b></p>`}${answer(shown.a, shown.q, same)}</div>` : '')
         + `<button type="button" class="btn ${same ? 'go' : shown ? 'ghost' : ''}"${busy || same ? ' disabled' : ''}>${same ? '<i class="ph ph-check"></i> ' : ''}${label}</button>`
         + `<p class="note2" role="status">${busy ? 'This usually takes under a minute.' : esc(err) || leftNote(left)}</p>${err && left === 0 ? PLUS : ''}`
-        + (same ? '' : '<p class="note2">Pressing this sends your figures, without your name or email, to Anthropic\'s AI, Claude. <a href="/privacy">Privacy</a></p>');
+        + (same ? '' : '<p class="note2"><span class="phone-hide">Pressing this sends your figures, without your name or email, to Anthropic\'s AI, Claude.</span><span class="phone-only">Sends your figures, not your name, to Anthropic\'s AI, Claude.</span> <a href="/privacy">Privacy</a></p>');
       const b = body.querySelector('.btn[type=button]'); if (b) b.onclick = ask;
     }
     async function ask() {

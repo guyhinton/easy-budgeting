@@ -146,3 +146,9 @@ body.typing .fhbar{display:none}
   body{padding-bottom:calc(52px + env(safe-area-inset-bottom))}
 }
 @supports (padding:max(0px)){.wrap,.article{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}}
+
+.phone-only{display:none}
+@media (max-width:600px){.phone-only{display:inline}}
+/* First Home Plus: what a page shows in place of a part that needs a plan (FHLock in sync.js). */
+.lock{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center}.lock>i{font-size:26px;color:var(--brand-d);grid-row:span 2}.lock b{font-size:17px}.lock p{margin:0;font-size:15px;color:var(--muted)}.lock .lkb{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:10px;font-size:15px}
+.locked>:not(.lock){display:none!important}.calcbox.locked{align-self:start}
