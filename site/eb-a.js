@@ -17,7 +17,7 @@
   if (!ls) return;
   var day = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
   // First Home pages: each page counts each device once a day (owner-only table in /app/admin).
-  var fm = location.pathname.match(/^\/first-home\/(?:(wants|alerts|inspect|buy|rent|market)\/)?(?:index\.html)?$/);
+  var fm = location.pathname.match(/^\/first-home\/(?:(wants|alerts|inspect|buy|rent|market|plus)\/)?(?:index\.html)?$/);
   if (fm) {
     var fp = fm[1] || 'budget', fk = 'eb.fhday.' + fp;
     if (ls.getItem(fk) !== day) {

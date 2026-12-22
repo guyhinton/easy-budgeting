@@ -51,7 +51,7 @@ import { cleanHome, homePlan } from './homeplan.js';
 //                         ESP_ORIGINS, ERP_ORIGINS (optional extra planner origins for testing, e.g. https://x.workers.dev)
 //                         ADMIN_EMAILS (who may see the sign-up list), NOTIFY_TO (gets an email per new sign-up; default hello@)
 //
-// KV records: user:<email> { uid, email, created, via }, budget:<uid> { budget, savedAt }, code:<email> (10 minutes), invite:<token> (14 days), xp:<code> (planner import, 10 minutes), rl:<kind>:<key> (guess limits), gd:<day> (AI answers and tokens)
+// KV records: user:<email> { uid, email, created, via }, budget:<uid> { budget, savedAt }, code:<email> (10 minutes), invite:<token> (14 days), xp:<code> (planner import, 10 minutes), rl:<kind>:<key> (guess limits), gd:<day> (AI answers and tokens), plus:<uid> { e, p, t } (asked to hear when First Home Plus opens)
 
 const COOKIE = 'eb_s', SESSION_DAYS = 30, CODE_MINUTES = 10, CODE_TRIES = 5, BUDGET_MAX = 300000;
 const json = (o, status = 200, headers = {}) => new Response(JSON.stringify(o), { status, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, headers) });
@@ -185,7 +185,7 @@ async function sendCode(env, email, code) {
 const STATS_TOKEN_NAMES = ['STATS_TOKEN', 'STATS_KEY', 'ADMIN_TOKEN', 'MONITOR_TOKEN', 'SUMMARY_TOKEN', 'ADMIN_API_TOKEN'];
 function statsTokens(env) { return STATS_TOKEN_NAMES.map(n => env[n]).filter(v => typeof v === 'string' && v.trim().length >= 8).map(v => v.trim()); }
 async function collectStats(env) {
-  const [users, budgets] = await Promise.all([listAll(env, 'user:'), listAll(env, 'budget:')]);
+  const [users, budgets, plus] = await Promise.all([listAll(env, 'user:'), listAll(env, 'budget:'), listAll(env, 'plus:')]);
   const day = d => d ? new Date(d).toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }) : '';
   const now = Date.now(), today = day(now), yesterday = day(now - 86400000);
   const since = (list, days) => list.filter(t => t && Date.parse(t) >= now - days * 86400000).length;
@@ -231,6 +231,22 @@ async function marketNews(env, state) {
   if (rec.items.length) await env.EB_KV.put(key, JSON.stringify(rec), { expirationTtl: 6 * 3600 });
   return rec;
 }
+
+// Free AI answers each signed-in person gets in a calendar month (Sydney time).
+const FREE_ANSWERS = 5;
+const answersKey = (uid, month) => `rl:guide:${uid}:${month}`;
+const answersUsed = async (env, uid, month) => parseInt(await env.EB_KV.get(answersKey(uid, month)), 10) || 0;
+const countAnswer = async (env, uid, month, by) => env.EB_KV.put(answersKey(uid, month), String(Math.max(0, await answersUsed(env, uid, month) + by)), { expirationTtl: 60 * 60 * 24 * 32 });
+
+// First Home Plus isn't on sale yet: this tells the site's owner that someone wants it.
+async function notifyPlus(env, email, plan) {
+  const to = env.NOTIFY_TO || 'hello@easybudgeting.com.au';
+  if (!env.RESEND_API_KEY || !to) return;
+  const from = env.MAIL_FROM || 'Easy Budgeting <hello@easybudgeting.com.au>';
+  const text = `Someone wants First Home Plus\n\n${email}\nPlan: ${PLUS[plan]}\n\nThey asked to be emailed when it opens. Nothing was charged.\n\nSee everyone: https://easybudgeting.com.au/app/admin`;
+  await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [to], subject: `Wants First Home Plus: ${email}`, text }) });
+}
+const PLUS = { month: '$19.99 a month', pass: '$39 for 3 months' };
 
 // AI answers per Sydney day, for the sign-ups page: answers given (a), tries that gave none (f), tokens in and out (i, o).
 // h holds the same four for "Renovate or rebuild?", which are included in the totals too.
@@ -378,7 +394,7 @@ async function api(req, env, path) {
     const cur = JSON.parse(await env.EB_KV.get(key) || '{"n":0,"r":0,"app":0}');
     // First Home page visit: one per device, page and day; doesn't change the site-wide device counts.
     if (typeof b.fh === 'string') {
-      if (!/^(budget|wants|alerts|inspect|buy|rent|market)$/.test(b.fh)) return json({ ok: false }, 400);
+      if (!/^(budget|wants|alerts|inspect|buy|rent|market|plus)$/.test(b.fh)) return json({ ok: false }, 400);
       cur.fh = cur.fh || {}; cur.fh[b.fh] = (cur.fh[b.fh] || 0) + 1;
       await env.EB_KV.put(key, JSON.stringify(cur), { expirationTtl: 60 * 60 * 24 * 800 });
       return json({ ok: true });
@@ -416,7 +432,7 @@ async function api(req, env, path) {
 
   if (path === '/admin/users' && m === 'GET') {
     if (!isAdmin(env, s)) return json({ ok: false, error: 'Not found.' }, 404);
-    const [users, budgets] = await Promise.all([listAll(env, 'user:'), listAll(env, 'budget:')]);
+    const [users, budgets, plus] = await Promise.all([listAll(env, 'user:'), listAll(env, 'budget:'), listAll(env, 'plus:')]);
     const saved = new Map(budgets.map(k => [k.name.slice(7), k.metadata || {}]));
     const rows = [];
     for (const k of users) {
@@ -426,7 +442,7 @@ async function api(req, env, path) {
       rows.push({ email: k.name.slice(5), created: md.c, via: md.v, last: md.l, saved: b ? (b.s || 'yes') : null, lines: b && b.n != null ? b.n : null });
     }
     rows.sort((a, b) => String(b.created).localeCompare(String(a.created)));
-    return json({ ok: true, users: rows });
+    return json({ ok: true, users: rows, plus: plus.map(k => k.metadata).filter(Boolean).sort((a, b) => String(b.t).localeCompare(String(a.t))) });
   }
 
   if (path === '/admin/stats' && m === 'GET') {
@@ -521,7 +537,7 @@ async function api(req, env, path) {
     if (tracking) { u = cleanListing(await follow(asked, { n: 3, log: [] })); if (!u) return json({ ok: true, got: false, status: 0 }); }
     return json(Object.assign({ ok: true, url: u }, await readListing(u)));
   }
-  // "Buy, rent or wait?": each answer costs money, so it's counted in KV: 5 a day each, and a daily most for everyone.
+  // "Buy, rent or wait?": each answer costs money, so it's counted in KV: FREE_ANSWERS a month each, and a daily most for everyone. An answer that fails isn't counted against the person.
   // "Renovate or rebuild?" (/guide/home) shares the same limits and is counted separately for the cost table.
   if ((path === '/guide' || path === '/guide/home') && m === 'POST') {
     if (!env.ANTHROPIC_API_KEY) return json({ ok: false, error: 'This isn\'t switched on yet.' }, 503);
@@ -529,14 +545,33 @@ async function api(req, env, path) {
     if (!f) return json({ ok: false, error: plan ? 'Paste a bit more of the listing\'s description, then try again.' : 'Some figures are missing. Check Budget, then try again.' }, 400);
     const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
     const owner = isAdmin(env, s);
-    if (!owner && await limited(env, 'guide', s.uid + ':' + day, 5, 86400)) return json({ ok: false, error: 'You\'ve used today\'s 5 AI answers. Try again tomorrow.' }, 429);
+    if (!owner && limitedHere('guide', s.uid, 6, 60)) return json({ ok: false, error: 'That\'s a lot at once. Please wait a minute, then try again.' }, 429);
+    const month = day.slice(0, 7), used = owner ? 0 : await answersUsed(env, s.uid, month);
+    if (used >= FREE_ANSWERS) return json({ ok: false, plus: true, error: `You've used your ${FREE_ANSWERS} free AI answers this month. You get ${FREE_ANSWERS} more on the 1st.` }, 429);
     if (await limited(env, 'guideall', day, parseInt(env.GUIDE_DAILY_MAX, 10) || 100, 86400)) return json({ ok: false, error: 'This is very popular today. Please try again tomorrow.' }, 429);
+    if (!owner) await countAnswer(env, s.uid, month, 1);
     const g = plan ? await homePlan(env, f) : await guidance(env, f, (await marketNews(env, f.st)).items);
     await countGuide(env, day, g, plan).catch(() => { });
-    if (g.guide) return json({ ok: true, guide: g.guide });
+    if (g.guide) return json(Object.assign({ ok: true, guide: g.guide }, owner ? {} : { left: FREE_ANSWERS - used - 1 }));
+    if (!owner) await countAnswer(env, s.uid, month, -1);
     // The reason goes to the logs, and to the site's owner on screen; everyone else sees the plain message.
     console.log(path + ': failed:', g.why);
     return json({ ok: false, error: 'We couldn\'t put this together just now. Please try again in a few minutes.' + (owner ? ' (Only you see this, as the owner: ' + g.why + ')' : '') }, 502);
+  }
+  // First Home Plus, before it goes on sale: which plan this person asked to hear about, and their free answers left this month.
+  if (path === '/plus' && m === 'GET') {
+    const cur = await env.EB_KV.get('plus:' + s.uid), month = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }).slice(0, 7);
+    return json({ ok: true, email: s.email, plan: cur ? JSON.parse(cur).p : '', left: isAdmin(env, s) ? null : Math.max(0, FREE_ANSWERS - await answersUsed(env, s.uid, month)) });
+  }
+  if (path === '/plus' && m === 'POST') {
+    const plan = (await body()).plan, k = 'plus:' + s.uid;
+    if (limitedHere('plus', s.uid, 20, 3600)) return json({ ok: false, error: 'Too many changes. Please try again later.' }, 429);
+    if (!plan) { await env.EB_KV.delete(k); return json({ ok: true, plan: '' }); }
+    if (!Object.hasOwn(PLUS, plan)) return json({ ok: false, error: 'Please choose a plan.' }, 400);
+    const had = await env.EB_KV.get(k), rec = { e: s.email, p: plan, t: new Date().toISOString() };
+    await env.EB_KV.put(k, JSON.stringify(rec), { metadata: rec });
+    if (!had) await notifyPlus(env, s.email, plan).catch(() => { });
+    return json({ ok: true, plan });
   }
   if (path === '/firsthome' && m === 'GET') { const bo = await budgetOwner(env, s), raw = await env.EB_KV.get('firsthome:' + bo.uid); return json(Object.assign({ ok: true, data: null, savedAt: null }, raw ? JSON.parse(raw) : {}, { fk: bo.uid, shared: bo.uid !== s.uid, share: shareInfo(bo.u) })); }
   if (path === '/firsthome' && m === 'PUT') {
@@ -573,7 +608,7 @@ async function api(req, env, path) {
     const du = await getUser(env, s.email);
     if (du && du.shared) { const o = await getUser(env, du.sharedWith || ''); if (o && o.partner && o.partner.uid === s.uid) { delete o.partner; await putUser(env, o); } }
     if (du && du.partner) { if (du.partner.token) await env.EB_KV.delete('invite:' + du.partner.token); const p = du.partner.status === 'joined' && await getUser(env, du.partner.email); if (p && p.shared === du.uid) { delete p.shared; delete p.sharedWith; await putUser(env, p); } }
-    await env.EB_KV.delete('budget:' + s.uid); await env.EB_KV.delete('firsthome:' + s.uid); await env.EB_KV.delete('fhremind:' + s.uid); await env.EB_KV.delete('user:' + s.email);
+    await env.EB_KV.delete('budget:' + s.uid); await env.EB_KV.delete('firsthome:' + s.uid); await env.EB_KV.delete('fhremind:' + s.uid); await env.EB_KV.delete('plus:' + s.uid); await env.EB_KV.delete('user:' + s.email);
     return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
   }
   return json({ ok: false, error: 'Not found.' }, 404);

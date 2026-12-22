@@ -125,7 +125,7 @@ addEventListener('DOMContentLoaded', () => {
   // The page name sits in the header pill ("First Home: Budget"); the long question heading is kept for screen readers only.
   const cur = S.find(s => on(s[0])), sect = document.querySelector('.sect'); if (cur && sect) sect.textContent = 'First Home: ' + cur[phone ? 3 : 2];
   // Share First Home: native share (with the poster where the phone allows), WhatsApp, SMS, email, copy, posters.
-  const SURL = 'https://easybudgeting.com.au/first-home/', STXT = 'First Home: work out what you can afford, get new listings, plan Saturday inspections and compare buying with renting. Free.';
+  const SURL = 'https://easybudgeting.com.au/first-home/', STXT = 'First Home: work out what you can afford, get new listings, plan Saturday inspections and compare buying with renting.';
   const shb = document.createElement('div'); shb.className = 'calcbox fhshare'; shb.dataset.more = 'Share First Home'; shb.dataset.icon = 'ph-share-network';
   shb.innerHTML = `<h3 style="margin-top:0">Share First Home</h3><div class="shr"><button type="button" class="btn" data-sh="native"><i class="ph ph-share-network"></i> Share</button>`
     + `<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(STXT + ' ' + SURL)}" target="_blank" rel="noopener"><i class="ph ph-whatsapp-logo"></i> WhatsApp</a>`
@@ -166,7 +166,7 @@ addEventListener('DOMContentLoaded', () => {
   const link = s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`, btn = i => `<button type="button" data-x="${i}"><i class="ph ${extras[i].dataset.icon || 'ph-info'}"></i>${extras[i].dataset.more}</button>`;
   const idx = extras.map((el, i) => i), pageX = idx.filter(i => !last.includes(extras[i].dataset.more)), endX = idx.filter(i => last.includes(extras[i].dataset.more));
   // Plan-wide items, on phones in More and on computers in the header's More: partner, broker summary, start again, Easy Budgeting home.
-  const plan = link(['/first-home/?guide=1', 'ph-compass', '', 'Step-by-step guide']) + `<button type="button" data-act="partner"><i class="ph ph-users"></i><span class="fhpl">Share with your partner</span></button>` + link(SUM)
+  const plan = link(['/first-home/?guide=1', 'ph-compass', '', 'Step-by-step guide']) + `<button type="button" data-act="partner"><i class="ph ph-users"></i><span class="fhpl">Share with your partner</span></button>` + link(SUM) + link(['/first-home/plus/', 'ph-sparkle', '', 'First Home Plus'])
     + `<button type="button" data-act="erase"><i class="ph ph-arrow-counter-clockwise"></i>Start a new search</button>` + link(['/', 'ph-house', '', 'Easy Budgeting home']);
   const main = sheet('More', top3.map(link).join('') + pageX.map(btn).join('') + plan + endX.map(btn).join(''));
   // Computers: page extras marked data-more-all (e.g. the AI email check on Inspect) go in the header's More too.

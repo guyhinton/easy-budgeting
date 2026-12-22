@@ -1,7 +1,7 @@
 {
   "name": "First Home",
   "short_name": "First Home",
-  "description": "Work out what you can afford, track homes you like, plan inspections and buy your first home. Free, from Easy Budgeting.",
+  "description": "Work out what you can afford, track homes you like, plan inspections and buy your first home. From Easy Budgeting.",
   "id": "/first-home/",
   "start_url": "/first-home/",
   "scope": "/",
