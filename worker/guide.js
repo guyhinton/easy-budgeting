@@ -25,14 +25,14 @@ export function facts(f) {
   return [
     `State: ${STATES[f.st]}. ${f.two ? 'Two people buying together' : 'One person buying'}${f.fhb ? ', first home buyer' : ', not a first home buyer'}, ${f.isNew ? 'a brand new home' : 'an established home'}.`,
     `Price being weighed up: ${$(f.price)}.${f.top ? ` Their estimated top price: ${$(f.top)}${f.price > f.top * 1.005 ? ' (the price is above it)' : ''}.` : ' Their Budget page found no affordable price yet.'}`,
-    `Loan needed: ${$(f.loan)}. Estimated most a bank might lend: ${$(f.maxLend)}${f.loan > f.maxLend * 1.005 ? ' (the loan is above it)' : ''}.`,
+    `Loan needed: ${$(f.loan)}. That's ${Math.round(f.loan / f.price * 100)}% of the price. Estimated most a bank might lend: ${$(f.maxLend)}${f.loan > f.maxLend * 1.005 ? ' (the loan is above it)' : ''}.`,
     `Interest rate used: ${f.rate}%. Repayments: ${$(f.rep)} a month, or ${$(f.repTest)} a month at the higher rate banks test.`,
     f.stress ? `Repayments as a share of income before tax: ${f.stress}%. Over 30% is commonly called mortgage stress.` : 'Income is not known.',
     `Savings now: ${$(f.cash)}. Saving ${$(f.saveM)} a month. Their assumption for what savings earn: ${f.earn}% a year.`,
     f.rentW ? `Rent now: ${$(f.rentW)} a week (their share).` : 'Rent is not known, so renting costs are not counted in any figure below.',
     `Waiting: they are considering buying in ${by}, ${f.months} month${f.months > 1 ? 's' : ''} from now.`,
     `Their assumption for home prices: ${f.growth < 0 ? 'falling' : 'rising'} ${Math.abs(f.growth)}% a year. On that, the price would be ${$(f.priceUp)} ${f.priceUp >= 0 ? 'higher' : 'lower'} by then.`,
-    `Stamp duty and buying costs less grants: ${$(f.dutyNow)} now, ${$(f.dutyLater)} if they wait.${f.promised ? ' The later figure counts changes the state government has promised but that are not law yet.' : ''}`,
+    `Stamp duty and buying costs less grants: ${$(f.dutyNow)} now, ${$(f.dutyLater)} if they wait, so ${$(f.dutyLater - f.dutyNow)} ${f.dutyLater <= f.dutyNow ? 'less' : 'more'}.${f.promised ? ' The later figure counts changes the state government has promised but that are not law yet.' : ''}`,
     `Savings earnings while waiting: ${$(f.earned)}.${f.rentW ? ` While waiting, ${less(f.ownLess)}.` : ''}`,
     `Overall result of waiting, on their assumption: ${wait(f.waitNet)}. If prices stay flat (0% a year): ${wait(f.waitFlat)}. If prices fall 5% a year: ${wait(f.waitFall)}.`,
     f.rentW ? `Over 5 years, counting the change in the home's value, ${less(f.own5)} on their price assumption, and ${less(f.own5Flat)} if prices stay flat. Over 10 years, ${less(f.own10)} on their assumption.` : '',
@@ -84,22 +84,25 @@ export function strayAmounts(answer, given) {
 }
 
 const LEANS = ['buy', 'wait', 'rent', 'balanced'];
+// Returns { guide } or, when there's nothing fit to show, { why } for the logs and the site's owner.
 export async function guidance(env, f, items) {
+  let why = '', fix = ''; const used = { in: 0, out: 0 };
   // baseURL is only for testing against a stand-in server.
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined, timeout: 60000, maxRetries: 1 });
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY.trim(), baseURL: env.ANTHROPIC_BASE_URL || undefined, timeout: 60000, maxRetries: 1 });
   const today = new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Sydney' });
   const given = facts(f), news = items.map((n, i) => `${i + 1}. ${n.title} (${n.src || 'source not given'}${n.at ? ', ' + n.at.slice(0, 10) : ''})${n.sum ? '\n   ' + n.sum : ''}`).join('\n');
   const content = `Today is ${today}.\n\n<figures>\n${given}\n</figures>\n\n<headlines>\n${news || 'No headlines are available today. Say that the market news could not be checked, and lean on the figures.'}\n</headlines>`;
   // A second try if the answer breaks a rule; after that it's better to say nothing than to show a wrong figure.
   for (let go = 0; go < 2; go++) {
     const r = await client.beta.messages.create({
-      model: MODEL, max_tokens: 8000, system: SYSTEM, messages: [{ role: 'user', content }],
+      model: MODEL, max_tokens: 8000, system: SYSTEM, messages: [{ role: 'user', content: content + fix }],
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
       betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
     });
-    if (r.stop_reason !== 'end_turn') { console.log('guide: stopped', r.stop_reason); continue; }
+    used.in += r.usage.input_tokens; used.out += r.usage.output_tokens;
+    if (r.stop_reason !== 'end_turn') { why = 'the AI stopped early: ' + r.stop_reason; continue; }
     let a = null; const block = r.content.filter(b => b.type === 'text').pop();
-    try { a = JSON.parse(block.text); } catch (e) { console.log('guide: not JSON'); continue; }
+    try { a = JSON.parse(block.text); } catch (e) { why = 'the AI\'s answer could not be read'; continue; }
     const line = v => typeof v === 'string' ? v.trim().slice(0, 600) : '', lines = (v, n) => (Array.isArray(v) ? v : []).map(line).filter(Boolean).slice(0, n);
     const out = {
       lean: LEANS.includes(a.lean) ? a.lean : 'balanced', strength: a.strength === 'clear' ? 'clear' : 'slight', summary: line(a.summary), figures: lines(a.figures, 3), change: lines(a.change, 2), next: lines(a.next, 2),
@@ -107,8 +110,12 @@ export async function guidance(env, f, items) {
       news: (Array.isArray(a.news) ? a.news : []).map(p => ({ point: line(p && p.point), from: [...new Set((p && p.headlines) || [])].map(i => items[i - 1]).filter(Boolean).slice(0, 3).map(n => ({ title: n.title, src: n.src, link: n.link })) })).filter(p => p.point && p.from.length).slice(0, 3),
     };
     const stray = strayAmounts([out.summary, ...out.figures, ...out.change, ...out.next, ...out.news.map(p => p.point)].join('\n'), given + '\n' + news);
-    if (!out.summary || !out.figures.length || stray.length) { console.log('guide: rejected', stray.join(' ')); continue; }
-    return Object.assign(out, { at: new Date().toISOString(), headlines: items.length });
+    if (!out.summary || !out.figures.length || stray.length) {
+      why = stray.length ? 'the answer quoted figures it wasn\'t given: ' + stray.join(', ') : 'the answer was incomplete';
+      if (stray.length) fix = `\n\nAn earlier draft used ${stray.join(', ')}, which ${stray.length > 1 ? 'are' : 'is'} not in the figures or headlines. Quote only amounts that are.`;
+      continue;
+    }
+    return { guide: Object.assign(out, { at: new Date().toISOString(), headlines: items.length }), used };
   }
-  return null;
+  return { why, used };
 }

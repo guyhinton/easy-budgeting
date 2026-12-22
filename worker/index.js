@@ -513,10 +513,14 @@ async function api(req, env, path) {
     if (!env.ANTHROPIC_API_KEY) return json({ ok: false, error: 'This isn\'t switched on yet.' }, 503);
     const f = cleanFigures((await body()).figures); if (!f) return json({ ok: false, error: 'Some figures are missing. Check Budget, then try again.' }, 400);
     const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
-    if (await limited(env, 'guide', s.uid + ':' + day, 5, 86400)) return json({ ok: false, error: 'You\'ve used today\'s 5 goes. Try again tomorrow.' }, 429);
+    const owner = isAdmin(env, s);
+    if (!owner && await limited(env, 'guide', s.uid + ':' + day, 5, 86400)) return json({ ok: false, error: 'You\'ve used today\'s 5 goes. Try again tomorrow.' }, 429);
     if (await limited(env, 'guideall', day, parseInt(env.GUIDE_DAILY_MAX, 10) || 100, 86400)) return json({ ok: false, error: 'This is very popular today. Please try again tomorrow.' }, 429);
-    let g = null; try { g = await guidance(env, f, (await marketNews(env, f.st)).items); } catch (e) { console.log('guide: failed', e && e.status, e && e.name); }
-    return g ? json({ ok: true, guide: g }) : json({ ok: false, error: 'We couldn\'t put this together just now. Please try again in a few minutes.' }, 502);
+    let g; try { g = await guidance(env, f, (await marketNews(env, f.st)).items); } catch (e) { g = { why: [e && e.status, e && e.message].filter(Boolean).join(' ').slice(0, 400) }; }
+    if (g.guide) return json({ ok: true, guide: g.guide });
+    // The reason goes to the logs, and to the site's owner on screen; everyone else sees the plain message.
+    console.log('guide: failed:', g.why);
+    return json({ ok: false, error: 'We couldn\'t put this together just now. Please try again in a few minutes.' + (owner ? ' (Only you see this, as the owner: ' + g.why + ')' : '') }, 502);
   }
   if (path === '/firsthome' && m === 'GET') { const bo = await budgetOwner(env, s), raw = await env.EB_KV.get('firsthome:' + bo.uid); return json(Object.assign({ ok: true, data: null, savedAt: null }, raw ? JSON.parse(raw) : {}, { fk: bo.uid, shared: bo.uid !== s.uid, share: shareInfo(bo.u) })); }
   if (path === '/firsthome' && m === 'PUT') {
