@@ -136,8 +136,8 @@ addEventListener('DOMContentLoaded', () => {
   const cur = S.find(s => on(s[0])), sect = document.querySelector('.sect'); if (cur && sect) sect.textContent = 'First Home: ' + cur[phone ? 3 : 2];
   // Share First Home: the link itself, native share (with the poster where the device allows), WhatsApp, SMS, email. The posters to download are on /share.
   const SURL = 'https://easybudgeting.com.au/first-home/', STXT = 'First Home: work out what you can afford, get new listings, plan Saturday inspections and compare buying with renting.';
-  const shb = document.createElement('div'); shb.className = 'calcbox fhshare'; shb.dataset.more = 'Share First Home'; shb.dataset.icon = 'ph-share-network';
-  shb.innerHTML = `<h3 style="margin-top:0">Share First Home</h3><div class="shl"><input type="text" readonly value="${SURL.replace(/^https:..|.$/g, '')}" aria-label="Link to First Home"><button type="button" class="btn" data-sh="copy"><i class="ph ph-link"></i> Copy link</button></div><div class="shr"><button type="button" class="btn ghost" data-sh="native"><i class="ph ph-share-network"></i> Share</button>`
+  const shb = document.createElement('div'); shb.className = 'calcbox fhshare'; shb.dataset.more = 'Tell a friend'; shb.dataset.icon = 'ph-share-network';
+  shb.innerHTML = `<h3 style="margin-top:0">Tell a friend</h3><div class="shl"><input type="text" readonly value="${SURL.replace(/^https:..|.$/g, '')}" aria-label="Link to First Home"><button type="button" class="btn" data-sh="copy"><i class="ph ph-link"></i> Copy link</button></div><div class="shr"><button type="button" class="btn ghost" data-sh="native"><i class="ph ph-share-network"></i> Share</button>`
     + `<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(STXT + ' ' + SURL)}" target="_blank" rel="noopener"><i class="ph ph-whatsapp-logo"></i> WhatsApp</a>`
     + `<a class="btn ghost" href="sms:?&body=${encodeURIComponent(STXT + ' ' + SURL)}"><i class="ph ph-chat-text"></i> Text</a>`
     + `<a class="btn ghost" href="mailto:?subject=${encodeURIComponent('First Home')}&body=${encodeURIComponent(STXT + '\n\n' + SURL)}"><i class="ph ph-envelope"></i> Email</a></div>`;
@@ -147,7 +147,7 @@ addEventListener('DOMContentLoaded', () => {
   // Desktop: a small Share button in the header, same place on every page, opens the panel in a pop-up; phones get the panel in More.
   const hdrBtn = document.querySelector('header.nav > .btn');
   if (phone) putIn(shb); else if (hdrBtn) {
-    const a = document.createElement('button'), p = window.FHSheet('Share First Home'); a.type = 'button'; a.className = 'btn sm ghost fhshb'; a.innerHTML = '<i class="ph ph-share-network"></i> Share';
+    const a = document.createElement('button'), p = window.FHSheet('Tell a friend'); a.type = 'button'; a.className = 'btn sm ghost fhshb'; a.innerHTML = '<i class="ph ph-share-network"></i> Share';
     p.querySelector('.fhb').appendChild(shb); a.onclick = () => { p.hidden = false; shb.querySelector('[data-sh="copy"]').focus(); }; addEventListener('keydown', e => { if (e.key === 'Escape') p.hidden = true; }); hdrBtn.before(a);
   }
   let poster = null; const getPoster = () => poster || fetch('/share/first-home-poster.png').then(r => r.ok ? r.blob() : null).then(b => (poster = b && new File([b], 'first-home.png', { type: 'image/png' }))).catch(() => null);
@@ -173,19 +173,20 @@ addEventListener('DOMContentLoaded', () => {
     + `<button type="button"${more.some(s => on(s[0])) ? ' class="on"' : ''}><i class="ph ph-dots-three-outline"></i>More</button>`;
   const sheet = window.FHSheet;
   const panels = extras.map(el => { const p = sheet(el.dataset.more); el.querySelectorAll('details.dsk').forEach(d => d.open = true); p.querySelector('.fhb').appendChild(el); return p; });
-  // More: Step-by-step guide, My budget, Buy vs rent, When to buy, Share with your partner, Buyer's checklist; then this page's extras; then home; Share and Add to phone last.
-  const top3 = [['/app/', 'ph-wallet', 'My budget', 'My budget']].concat(S.slice(4)), last = ['Share First Home', 'Add First Home to your phone'];
+  // More on phones, under small headings: the plan, with partner sharing under When to buy; this page's extras; sharing; the app.
+  // Start a new search is always last, away from the everyday items.
+  const top3 = [['/app/', 'ph-wallet', 'My budget', 'My budget']].concat(S.slice(4)), SHARE = 'Tell a friend', PHONE = 'Add First Home to your phone';
   const link = s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`, btn = i => `<button type="button" data-x="${i}"><i class="ph ${extras[i].dataset.icon || 'ph-info'}"></i>${extras[i].dataset.more}</button>`;
-  const idx = extras.map((el, i) => i), pageX = idx.filter(i => !last.includes(extras[i].dataset.more)), endX = idx.filter(i => last.includes(extras[i].dataset.more));
-  // Plan-wide items, on phones in More and on computers in the header's More: guide, partner, broker summary, start again, Easy Budgeting home.
+  const pick = f => extras.map((el, i) => f(el.dataset.more) ? btn(i) : '').join(''), pageX = pick(n => n !== SHARE && n !== PHONE), group = (name, items) => items ? `<h4 class="fhgrp">${name}</h4>` + items : '';
+  // Plan-wide items, on phones in More and on computers in the header's More: guide, partner, broker summary, Plus, Easy Budgeting home, start again.
   const steps = link(['/first-home/?guide=1', 'ph-compass', '', 'Step-by-step guide']), partner = `<button type="button" data-act="partner"><i class="ph ph-users"></i><span class="fhpl">Share with your partner</span></button>`;
-  const plan = link(SUM) + link(['/first-home/plus/', 'ph-sparkle', '', 'First Home Plus'])
-    + `<button type="button" data-act="erase"><i class="ph ph-arrow-counter-clockwise"></i>Start a new search</button>` + link(['/', 'ph-house', '', 'Easy Budgeting home']);
-  const main = sheet('More', steps + top3.slice(0, 3).map(link).join('') + partner + top3.slice(3).map(link).join('') + pageX.map(btn).join('') + plan + endX.map(btn).join(''));
+  const plus = link(['/first-home/plus/', 'ph-sparkle', '', 'First Home Plus']), home = link(['/', 'ph-house', '', 'Easy Budgeting home']), erase = `<button type="button" data-act="erase"><i class="ph ph-arrow-counter-clockwise"></i>Start a new search</button>`;
+  const main = sheet('More', group('Plan', steps + top3.slice(0, 3).map(link).join('') + partner + top3.slice(3).map(link).join(''))
+    + group(/\/(alerts|inspect)\/$/.test(here) ? 'Find and inspect' : 'On this page', pageX) + group('Share', link(SUM) + pick(n => n === SHARE)) + group('App', plus + home + pick(n => n === PHONE) + erase));
   // Computers: page extras marked data-more-all (e.g. the AI email check on Inspect) go in the header's More too.
   const dx = phone ? [] : [...document.querySelectorAll('[data-more-all]')];
   const dpan = dx.map(el => { const p = sheet(el.dataset.more); p.querySelector('.fhb').appendChild(el); return p; });
-  const dmore = phone ? null : sheet('More', steps + partner + dx.map((el, i) => `<button type="button" data-dx="${i}"><i class="ph ${el.dataset.icon || 'ph-info'}"></i>${el.dataset.more}</button>`).join('') + plan);
+  const dmore = phone ? null : sheet('More', steps + partner + dx.map((el, i) => `<button type="button" data-dx="${i}"><i class="ph ${el.dataset.icon || 'ph-info'}"></i>${el.dataset.more}</button>`).join('') + link(SUM) + plus + home + erase);
   if (dmore) dmore.querySelectorAll('[data-dx]').forEach(b => b.onclick = () => { dmore.hidden = true; dpan[+b.dataset.dx].hidden = false; });
   if (dmore && hdrBtn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ghost fhmoreb'; b.innerHTML = '<i class="ph ph-dots-three-outline"></i> More'; b.onclick = () => { dmore.hidden = false; }; hdrBtn.before(b); }
 
