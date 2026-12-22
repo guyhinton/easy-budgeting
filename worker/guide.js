@@ -20,8 +20,8 @@ export function cleanFigures(b) {
   // "What if I bought this home for this price today?": its suburb, the seller's price guide (0 when not known), and the deposit left after costs against the one needed.
   const h = b.home;
   if (h != null) {
-    if (typeof h !== 'object' || ![h.lo, h.hi].every(v => typeof v === 'number' && v >= 0 && v <= 1e8) || ![h.dep, h.need].every(v => typeof v === 'number' && Math.abs(v) <= 1e8)) return null;
-    f.home = { suburb: /^[A-Za-z][A-Za-z' -]{1,39}$/.test(h.suburb) ? h.suburb : '', lo: h.lo, hi: h.hi, dep: h.dep, need: h.need, guar: h.guar === true };
+    if (typeof h !== 'object' || ![h.lo, h.hi, h.work || 0].every(v => typeof v === 'number' && v >= 0 && v <= 1e8) || ![h.dep, h.need].every(v => typeof v === 'number' && Math.abs(v) <= 1e8)) return null;
+    f.home = { suburb: /^[A-Za-z][A-Za-z' -]{1,39}$/.test(h.suburb) ? h.suburb : '', lo: h.lo, hi: h.hi, dep: h.dep, need: h.need, guar: h.guar === true, work: h.work || 0 };
   }
   return f;
 }
@@ -33,8 +33,9 @@ export function facts(f) {
   const h = f.home;
   return [
     h ? `The question is about one particular home${h.suburb ? ' in ' + h.suburb : ''}, bought for ${$(f.price)} today.` : '',
+    h && h.work ? `They would also spend ${$(h.work)} on work to it when they buy, paid from their savings, so ${$(f.price + h.work)} in all. The deposit, loan, repayments and buy or rent results below include that. Any value the work adds is not known and not counted. The results of waiting count only the extra loan interest, as if the same work would be done either way.` : '',
     h ? (h.lo ? `The seller's price guide for it: ${h.hi > h.lo ? $(h.lo) + ' to ' + $(h.hi) : $(h.lo)}${f.price > h.hi ? ' (the price being asked about is above the guide)' : f.price < h.lo ? ' (the price being asked about is below the guide)' : ''}.` : 'The seller\'s price guide for it is not known.') : '',
-    h ? (h.dep < 0 ? `Their savings would not cover the costs at this price: ${$(h.dep)} short${h.guar ? ', though a guarantor is helping' : ''}.` : `Deposit left after stamp duty and costs: ${$(h.dep)}, ${(h.dep / f.price * 100).toFixed(1)}% of the price.`) + (h.guar ? ' A guarantor is helping, so no minimum deposit applies.' : ` Deposit usually needed: ${$(h.need)}${h.dep < h.need - 1 ? ' (they are under it)' : ''}.`) : '',
+    h ? (h.dep < 0 ? `Their savings would not cover the costs at this price: ${$(h.dep)} short${h.guar ? ', though a guarantor is helping' : ''}.` : `Deposit left after stamp duty${h.work ? ', the work' : ''} and costs: ${$(h.dep)}, ${(h.dep / f.price * 100).toFixed(1)}% of the price.`) + (h.guar ? ' A guarantor is helping, so no minimum deposit applies.' : ` Deposit usually needed: ${$(h.need)}${h.dep < h.need - 1 ? ' (they are under it)' : ''}.`) : '',
     `State: ${STATES[f.st]}. ${f.two ? 'Two people buying together' : 'One person buying'}${f.fhb ? ', first home buyer' : ', not a first home buyer'}, ${f.isNew ? 'a brand new home' : 'an established home'}.`,
     `Price being weighed up: ${$(f.price)}.${f.top ? ` Their estimated top price: ${$(f.top)}${f.price > f.top * 1.005 ? ' (the price is above it)' : ''}.` : ' Their Budget page found no affordable price yet.'}`,
     `Loan needed: ${$(f.loan)}. That's ${Math.round(f.loan / f.price * 100)}% of the price. Estimated most a bank might lend: ${$(f.maxLend)}${f.loan > f.maxLend * 1.005 ? ' (the loan is above it)' : ''}.`,
@@ -63,6 +64,7 @@ When the question is about one particular home at one price:
 - Answer that question: what would happen if they bought it at that price today, set against waiting or renting. Open the summary with it, naming the suburb if you have it.
 - "buy" then means the figures and news support buying at that price today. If the price is beyond the deposit or the loan they could get, say so first and don't lean towards buying.
 - You know its suburb, price and price guide, and nothing else. Don't judge the home, its street or whether it is worth the price. Comparing recent sales nearby and a building inspection are theirs to do, and good things to suggest next.
+- If they would also spend money on work, weigh the price and the work together, and say what the work does to the deposit and loan. Don't say it will add value or pay for itself.
 - Price guides are often set below what a home sells for.
 
 What to say and not say:
