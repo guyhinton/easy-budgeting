@@ -102,6 +102,12 @@ document.addEventListener('click', e => {
   d.hidden = false; d.addEventListener('click', ev => { if (d.hidden) { root.style.overflow = was; d.remove(); } });
 });
 window.FHSheet = (title, inner) => { const d = document.createElement('div'); d.className = 'fhsheet'; d.hidden = true; d.innerHTML = `<div class="fhs" role="dialog" aria-label="${title}"><div class="fhh"><b>${title}</b><button type="button" aria-label="Close"><i class="ph ph-x"></i></button></div><div class="fhb"></div></div>`; if (inner) d.querySelector('.fhb').innerHTML = inner; d.onclick = e => { if (e.target === d || e.target.closest('.fhh button')) d.hidden = true; }; document.body.appendChild(d); return d; };
+// A section that folds on phones behind its title, with its main result (key) still in view. Computers show it in full under a heading.
+// It stays open when the page redraws it.
+window.FHFold = (id, title, key, inner) => matchMedia('(max-width:600px)').matches
+  ? `<details class="chev foldk" data-fid="${id}"${FHFold.open[id] ? ' open' : ''}><summary><span>${title}${key ? `<small>${key}</small>` : ''}</span></summary>${inner}</details>` : (title ? `<h3>${title}</h3>` : '') + inner;
+FHFold.open = {};
+document.addEventListener('toggle', e => { const id = e.target.dataset && e.target.dataset.fid; if (id) FHFold.open[id] = e.target.open; }, true);
 // Phones: a bottom bar like the main app (4 steps + More) instead of the step pills.
 // Page extras: [data-more="Label"] (with data-icon) moves into the More menu on phones;
 // h3[data-fold] makes the content up to the next h3 fold away (closed on phones unless data-fold="open").
