@@ -233,6 +233,12 @@ addEventListener('DOMContentLoaded', () => {
   main.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { main.hidden = true; panels[+b.dataset.x].hidden = false; });
   document.body.appendChild(nav);
   nav.querySelector('button').onclick = () => { main.hidden = false; };
+  // The bar steps aside while a box is being typed in, then comes back at the bottom (the small scroll makes an iPhone put it back in place).
+  const types = e => e.target.matches && e.target.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range]):not([readonly])'); let back;
+  if (matchMedia('(pointer:coarse)').matches) {
+    document.addEventListener('focusin', e => { if (types(e)) { clearTimeout(back); document.body.classList.add('typing'); } });
+    document.addEventListener('focusout', e => { if (types(e)) { clearTimeout(back); back = setTimeout(() => { document.body.classList.remove('typing'); scrollTo(scrollX, scrollY + 1); scrollTo(scrollX, scrollY - 1); }, 150); } });
+  }
   addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.fhsheet').forEach(d => d.hidden = true); });
   // Going to My budget: remember this page so My budget can show a button straight back here.
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('a[href^="/app/"]')) try { sessionStorage.setItem('eb.fhback', here); } catch (x) { } });
