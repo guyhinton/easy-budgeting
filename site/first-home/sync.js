@@ -51,10 +51,17 @@ window.FH = (() => {
       else failed();
     } catch (e) { failed(); }
   }
+  // The search's top price (Homes) is Budget's answer until the person types their own. Kept in step here so every page, not just Homes, shows the latest.
+  function follow() {
+    const a = read(KEYS.afford), p = read(KEYS.prefs);
+    if (!a || !a.top || !p || p.max === a.top || (p.max && p.maxAuto === false)) return false;
+    p.max = a.top; p.maxAuto = true; setLS(KEYS.prefs, JSON.stringify(p)); return true;
+  }
+  async function pull() { const ok = await fetchCopy(); if (follow()) touch(); return ok; }
   // Fetch the account copy; the newer of the account and this device wins.
   // A plan shared with a partner lives in the owner's account; fk names it. When this device was on another plan
   // (it just joined or left a shared plan), the account copy replaces this device's, so one person's plan never overwrites the other's.
-  async function pull() {
+  async function fetchCopy() {
     try {
       const r = await fetch('/app/api/firsthome', { credentials: 'same-origin' }); if (!r.ok) { if (r.status === 401) { const j = await r.json(); note({ gate: j.gate, shareOpen: j.shareOpen }); }; return false; }
       signed = true; const j = await r.json(), d = j.data, here = localStorage.getItem(AT) || '', was = localStorage.getItem(FK) || '';
@@ -83,6 +90,7 @@ window.FH = (() => {
   }
   // Call after saving to this device: sends changes to the account a moment later.
   function touch() {
+    follow();
     const now = JSON.stringify(mine()); if (now === last) return; last = now;
     try { localStorage.setItem(AT, new Date().toISOString()); } catch (e) { }
     if (signed) { clearTimeout(timer); timer = setTimeout(push, WAIT); }
