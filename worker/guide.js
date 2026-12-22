@@ -16,6 +16,8 @@ export function cleanFigures(b) {
   if (!b || typeof b !== 'object' || !STATES[b.st] || !/^20\d\d-(0[1-9]|1[0-2])$/.test(b.buyBy)) return null;
   const f = { st: b.st, buyBy: b.buyBy };
   for (const [k, [lo, hi]] of Object.entries(NUMS)) { const v = b[k]; if (typeof v !== 'number' || !(v >= lo && v <= hi)) return null; f[k] = v; }
+  // A different change in home prices for the first year, when they set one.
+  if (b.growth1 != null) { if (typeof b.growth1 !== 'number' || !(Math.abs(b.growth1) <= 50)) return null; f.growth1 = b.growth1; }
   for (const k of ['fhb', 'isNew', 'two', 'promised']) f[k] = b[k] === true;
   // "What if I bought this home for this price today?": its suburb, the seller's price guide (0 when not known), and the deposit left after costs against the one needed.
   const h = b.home;
@@ -44,7 +46,7 @@ export function facts(f) {
     `Savings now: ${$(f.cash)}. Saving ${$(f.saveM)} a month. Their assumption for what savings earn: ${f.earn}% a year.`,
     f.rentW ? `Rent now: ${$(f.rentW)} a week (their share).` : 'Rent is not known, so renting costs are not counted in any figure below.',
     `Waiting: they are considering buying in ${by}, ${f.months} month${f.months > 1 ? 's' : ''} from now.`,
-    `Their assumption for home prices: ${f.growth < 0 ? 'falling' : 'rising'} ${Math.abs(f.growth)}% a year. On that, the price would be ${$(f.priceUp)} ${f.priceUp >= 0 ? 'higher' : 'lower'} by then.`,
+    `Their assumption for home prices: ${f.growth1 == null ? '' : `${f.growth1 < 0 ? 'falling' : 'rising'} ${Math.abs(f.growth1)}% in the first year, then `}${f.growth < 0 ? 'falling' : 'rising'} ${Math.abs(f.growth)}% a year. On that, the price would be ${$(f.priceUp)} ${f.priceUp >= 0 ? 'higher' : 'lower'} by then.`,
     `Stamp duty and buying costs less grants: ${$(f.dutyNow)} now, ${$(f.dutyLater)} if they wait, so ${$(f.dutyLater - f.dutyNow)} ${f.dutyLater <= f.dutyNow ? 'less' : 'more'}.${f.promised ? ' The later figure counts changes the state government has promised but that are not law yet.' : ''}`,
     `Savings earnings while waiting: ${$(f.earned)}.${f.rentW ? ` While waiting, ${less(f.ownLess)}.` : ''}`,
     `Overall result of waiting, on their assumption: ${wait(f.waitNet)}. If prices stay flat (0% a year): ${wait(f.waitFlat)}. If prices fall 5% a year: ${wait(f.waitFall)}.`,
