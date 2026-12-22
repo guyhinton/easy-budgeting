@@ -19,7 +19,7 @@
   var day = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
   // One message per page load at most: this device's visit today, the First Home page if it's one, and opening the app (each counts once a day).
   var hit = {}, set = {};
-  var fm = location.pathname.match(/^\/first-home\/(?:(wants|alerts|inspect|buy|rent|market|plus)\/)?(?:index\.html)?$/), fp = fm && (fm[1] || 'budget');
+  var fm = location.pathname.match(/^\/first-home\/(?:(wants|alerts|inspect|buy|rent|market|plus)\/)?(?:index\.html)?$/), fp = fm ? fm[1] || 'budget' : /^\/buy-my-first-home(\.html)?$/.test(location.pathname) ? 'intro' : '';
   if (fp && ls.getItem('eb.fhday.' + fp) !== day) { hit.fh = fp; set['eb.fhday.' + fp] = day; }
   if (ls.getItem('eb.day') !== day) {
     hit.n = ls.getItem('eb.seen') ? 0 : 1;

@@ -87,6 +87,8 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .aisw input:checked+.trk{background:#18845A}.aisw input:checked+.trk::after{left:23px}
 .aisw input:focus-visible+.trk{outline:2px solid var(--brand);outline-offset:2px}
 #ai-status{margin:6px 0 0}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;margin:8px 0}.seg2 button{border:0;background:none;border-radius:9px;min-height:40px;font:700 15px Figtree,system-ui,sans-serif;color:var(--muted);cursor:pointer}.seg2 [aria-checked=true]{background:var(--inc);color:#fff}
+.cpy{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:600 14px/1.3 ui-monospace,Menlo,Consolas,monospace;padding:7px 10px;margin:4px 0;cursor:pointer;text-align:left;overflow-wrap:anywhere}.cpy i{color:var(--brand-d);font-size:18px;flex:none}.gcode{font-size:20px;letter-spacing:.06em}
 .aisteps{margin:10px 0 2px;padding-left:20px;font-size:15px}.aisteps li{margin:0 0 10px}
 .aiprompt{width:100%;min-height:210px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);margin:6px 0}
 .bm{cursor:grab}
@@ -135,19 +137,29 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
       <p class="desk"><b>On a computer:</b> drag this button to your bookmarks bar: <a class="btn sm bm" id="bm" href="#">+ First Home</a> Then, on any listing, click it once. It adds the home with its address, price and next inspection time.</p>
       <p class="phone"><b>On your phone, with the price filled in:</b> tap <button class="btn sm" type="button" id="bmcopy">Copy button</button>, then bookmark any page and edit the bookmark: name it <b>First Home</b> and paste over its address. On a listing, open your bookmarks and tap <b>First Home</b> (in Chrome on Android, type "First Home" in the address bar and tap it). Works in your phone's browser, not inside the realestate.com.au or Domain apps.</p>
     </details></div>
-    <div class="aibox" id="aibox" data-more="Daily email check by AI" data-icon="ph-robot" data-more-all data-plus>
-      <label class="aisw"><input type="checkbox" id="ai"><span class="trk"></span><span>Daily email check by your AI assistant</span></label>
+    <div class="aibox" id="aibox" data-more="Add new homes each day" data-icon="ph-envelope-simple-open" data-more-all data-plus>
+      <label class="aisw"><input type="checkbox" id="ai"><span class="trk"></span><span>Add new homes from my email each day</span></label>
       <p class="hint" id="ai-status"></p>
       <div id="ai-steps" hidden>
-        <ol class="aisteps">
-          <li><b>Use Claude</b> (a paid plan, on the web or in the app) and turn on its <b>Gmail</b> connector for <span class="aime">the email address you sign in here with</span>. Homes are only accepted from that address.</li>
-          <li><b>Make a scheduled task</b> that runs <b>daily</b>, early in the morning, and paste in these instructions. They're written from your saved search, so copy them again if you change it.
-            <textarea class="aiprompt" id="ai-prompt" readonly></textarea>
-            <button class="btn sm" type="button" id="ai-copy"><i class="ph ph-copy"></i> Copy instructions</button></li>
-          <li><b>Let it send without asking</b> in the task's settings, or it will wait for your OK each morning.</li>
-          <li><b>Run it once now.</b> New homes appear above your list under "From your emails", for you to keep or skip.</li>
-        </ol>
-        <p class="hint">ChatGPT and Gemini can read your Gmail, but in December 2026 they can't reliably send email from a scheduled task. Use Claude for this, or forward alert emails yourself.</p>
+        <div class="seg2" role="radiogroup" aria-label="How to add them"><button type="button" role="radio" data-how="fwd">Any email</button><button type="button" role="radio" data-how="ai">My AI assistant</button></div>
+        <div id="how-fwd">
+          <p class="hint">Your email sends us each realestate.com.au and Domain alert as it arrives. No AI plan needed. Set it up once, on a computer if you can.</p>
+          <label class="fl"><span>My email is with</span><select id="prov"><option value="gmail">Gmail</option><option value="outlook">Outlook or Hotmail</option><option value="icloud">iCloud</option><option value="other">Someone else</option></select></label>
+          <ol class="aisteps" id="fwd-steps"></ol>
+          <p class="hint">Only alerts sent to <span class="aime">the email address you sign in here with</span> are accepted.</p>
+        </div>
+        <div id="how-ai">
+          <p class="hint">It reads agents' emails too, and leaves out homes that don't match your search.</p>
+          <ol class="aisteps">
+            <li><b>Connect your email</b> (<span class="aime">the email address you sign in here with</span>) to an AI assistant that can read and send email on a schedule. Homes are only accepted from that address.
+              <p class="hint">In December 2026: Claude's paid plans can, with Gmail or Outlook. ChatGPT's paid plans may stop to ask before sending. Gemini's scheduled tasks can't send email.</p></li>
+            <li><b>Make a scheduled task</b> that runs <b>daily</b>, early in the morning, and paste in these instructions. They're written from your saved search, so copy them again if you change it.
+              <textarea class="aiprompt" id="ai-prompt" readonly></textarea>
+              <button class="btn sm" type="button" id="ai-copy"><i class="ph ph-copy"></i> Copy instructions</button></li>
+            <li><b>Let it send without asking</b> in its settings, or it will wait for your OK each morning.</li>
+            <li><b>Run it once now.</b> New homes appear above your list under "From your emails", for you to keep or skip.</li>
+          </ol>
+        </div>
       </div>
     </div>
     <div id="inbox"></div>
@@ -471,9 +483,9 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   function alert0() { g('bm').textContent = 'Drag me to your bookmarks bar'; setTimeout(() => g('bm').textContent = '+ First Home', 2500); }
   const qs = new URLSearchParams(location.search);
   if (qs.get('add')) { const u = qs.get('add'); history.replaceState(null, '', location.pathname); if (/^https:\/\//.test(u)) quickAdd(u, { addr: (qs.get('addr') || '').trim(), price: qs.get('price') || '', at: /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(qs.get('at') || '') ? qs.get('at') : '' }); }
-  // Daily email check: the person's AI assistant (Claude with Gmail, on a daily schedule) reads their alert emails and
-  // sends matching homes to homes@, which the Worker puts in "From your emails". The switch only shows the set-up and
-  // remembers that it's on; the Worker notes when the last email arrived (mailAt).
+  // New homes each day (I.ai: on). Two ways (I.how): 'fwd', the person's email forwards its alerts to homes@ by itself, or 'ai', their AI
+  // assistant reads their email on a daily schedule and sends matching homes there. The Worker puts them in "From your emails".
+  // The switch only shows the set-up and remembers that it's on; the Worker notes when the last email arrived (mailAt).
   const ago = iso => { const d = Math.floor((Date.now() - new Date(iso)) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'; };
   async function aiPrompt() {
     const T = { house: 'houses', town: 'townhouses', unit: 'units' }, types = (P.type || ['house', 'town']).map(t => T[t]).filter(Boolean);
@@ -485,13 +497,13 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
       const subs = []; gj.features.forEach(f => { if (pcs.includes(f.properties.pc)) (f.properties.s ? f.properties.s.split(', ') : []).forEach(n => { if (!off.includes(f.properties.pc + ':' + n)) subs.push(n + ' ' + f.properties.pc); }); });
       if (subs.length) where = subs.join(', ');
     } catch (e) { }
-    return `Every day, check my Gmail for emails from the last 24 hours about homes for sale: alerts from realestate.com.au and domain.com.au, and emails from real estate agents (new listings, "just listed", open homes).
+    return `Every day, check my email for messages from the last 24 hours about homes for sale: alerts from realestate.com.au and domain.com.au, and emails from real estate agents (new listings, "just listed", open homes).
 
 Pick out the homes that match my search:
 - ${kinds}${P.beds ? ', ' + P.beds + ' or more bedrooms' : ''}${P.max ? ', priced up to ' + money(P.max) : ''}
 - in ${where}
 
-Then send ONE plain-text email from this Gmail account to homes@easybudgeting.com.au with the subject "New homes". Put each home in its own paragraph:
+Then send ONE plain-text email from this email account to homes@easybudgeting.com.au with the subject "New homes". Put each home in its own paragraph:
 - the full listing link (realestate.com.au/property-... or domain.com.au/...) on its own line
 - the address
 - the price guide, as written
@@ -499,19 +511,59 @@ Then send ONE plain-text email from this Gmail account to homes@easybudgeting.co
 
 Leave out homes that don't match. If nothing matches, don't send anything. Don't reply to, delete or change any other email.`;
   }
+  // Automatic forwarding, for each kind of email. Only alerts are forwarded, never the whole mailbox.
+  const cpy = t => `<button type="button" class="cpy" data-cpy="${esc(t)}"><i class="ph ph-copy"></i><span>${esc(t)}</span></button>`, HM = 'homes@easybudgeting.com.au';
+  const last = '<li><b>That\'s it.</b> Homes from your next alert appear above your list under "From your emails", for you to keep or skip.</li>';
+  const FWD = {
+    gmail: `<li>In Gmail on a computer, open <b>Settings</b>, <b>See all settings</b>, then <b>Forwarding and POP/IMAP</b>. Press <b>Add a forwarding address</b> and enter<br>${cpy(HM)}</li>
+      <li>Gmail sends us a code. Get it here, then type it in on that same Gmail page.<br><button type="button" class="btn sm ghost" id="gcode">Get my code</button> <span id="gcodem" role="status"></span></li>
+      <li>Leave "Disable forwarding" chosen there, so the rest of your mail stays private.</li>
+      <li>Paste this in Gmail's search bar<br>${cpy('from:(realestate.com.au OR domain.com.au)')}<br>open the options at the end of the bar, press <b>Create filter</b>, tick <b>Forward it to</b>, choose our address and press <b>Create filter</b>.</li>`,
+    outlook: `<li>In Outlook on the web, open <b>Settings</b>, <b>Mail</b>, <b>Rules</b>, then <b>Add new rule</b>.</li>
+      <li>For the condition, choose <b>Sender address includes</b> and add both<br>${cpy('realestate.com.au')} ${cpy('domain.com.au')}</li>
+      <li>For the action, choose <b>Forward to</b>, enter this and press <b>Save</b><br>${cpy(HM)}</li>`,
+    icloud: `<li>At icloud.com/mail, open <b>Settings</b>, then <b>Rules</b>, and add a rule.</li>
+      <li>Make it for messages <b>from</b> this sender<br>${cpy('realestate.com.au')}</li>
+      <li>For the action, choose to forward to<br>${cpy(HM)}</li>
+      <li>Add a second rule the same way for<br>${cpy('domain.com.au')}</li>`,
+    other: `<li>In your email's settings, look for <b>Rules</b> or <b>Filters</b>. Some providers, such as Yahoo, charge for automatic forwarding.</li>
+      <li>Choose messages from either of these<br>${cpy('realestate.com.au')} ${cpy('domain.com.au')}</li>
+      <li>Forward them to<br>${cpy(HM)}</li>` };
+  let mine = '';
+  function drawFwd() {
+    const d = (mine.split('@')[1] || ''), p = I.prov || (/^(outlook|hotmail|live|msn)\./.test(d) ? 'outlook' : /^(icloud|me|mac)\.com$/.test(d) ? 'icloud' : !d || /^(gmail|googlemail)\.com$/.test(d) ? 'gmail' : 'other');
+    g('prov').value = p; if (g('fwd-steps').dataset.p === p) return;
+    g('fwd-steps').dataset.p = p; g('fwd-steps').innerHTML = FWD[p] + last;
+    g('fwd-steps').querySelectorAll('[data-cpy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.cpy); b.querySelector('i').className = 'ph ph-check'; setTimeout(() => b.querySelector('i').className = 'ph ph-copy', 2000); } catch (e) { } });
+    // Gmail's email can take a minute, so keep looking for a while.
+    if (g('gcode')) g('gcode').onclick = async () => {
+      const b = g('gcode'), m = g('gcodem'); b.disabled = true; let j = null;
+      for (let i = 0; i < 12 && m.isConnected; i++) {
+        m.textContent = 'Looking for it…'; j = await fetch('/app/api/firsthome/code', { credentials: 'same-origin' }).then(r => r.status === 401 ? { out: true } : r.json()).catch(() => null);
+        if (j && (j.code || j.out)) break; await new Promise(r => setTimeout(r, 5000));
+      }
+      b.disabled = false; m.innerHTML = j && j.code ? `<b class="gcode">${esc(j.code)}</b>` : j && j.out ? '<a href="/app/">Sign in</a> first.' : 'Not here yet. Add the address in Gmail, wait a minute and try again.';
+    };
+  }
   async function drawAi() {
     g('ai').checked = !!I.ai; g('ai-steps').hidden = !I.ai;
-    g('ai-status').innerHTML = !I.ai ? 'Off. Your AI assistant can read your alert emails each morning and send new homes here.'
-      : I.mailAt ? `<i class="ph ph-check-circle" style="color:#18845A"></i> On. Last homes from your email: ${ago(I.mailAt)}.${Date.now() - new Date(I.mailAt) > 3 * 864e5 ? ' Nothing for a few days: check the task is still running.' : ''}`
+    const how = I.how || 'fwd'; g('how-fwd').hidden = how !== 'fwd'; g('how-ai').hidden = how !== 'ai';
+    document.querySelectorAll('[data-how]').forEach(b => b.setAttribute('aria-checked', b.dataset.how === how));
+    if (I.ai && how === 'fwd') drawFwd();
+    g('ai-status').innerHTML = !I.ai ? 'Off. New homes from your alert emails can be added here for you.'
+      : I.mailAt ? `<i class="ph ph-check-circle" style="color:#18845A"></i> On. Last homes from your email: ${ago(I.mailAt)}.${Date.now() - new Date(I.mailAt) > 3 * 864e5 ? ' Nothing for a few days: check your alerts and set-up are still on.' : ''}`
       : 'On. Nothing has arrived yet: set it up with the steps below.';
     if (I.ai && !g('ai-prompt').value) g('ai-prompt').value = await aiPrompt();
   }
-  g('ai').onchange = () => { I.ai = g('ai').checked; save(); drawAi(); };
+  g('ai').onchange = () => { I.ai = g('ai').checked; if (I.ai && !I.how) I.how = 'fwd'; save(); drawAi(); };
+  if (I.ai && !I.how) I.how = 'ai';   // set up before forwarding was offered
+  document.querySelectorAll('[data-how]').forEach(b => b.onclick = () => { I.how = b.dataset.how; save(); drawAi(); });
+  g('prov').onchange = () => { I.prov = g('prov').value; save(); drawFwd(); };
   g('ai-copy').onclick = async () => { const b = g('ai-copy'); try { await navigator.clipboard.writeText(g('ai-prompt').value); } catch (e) { g('ai-prompt').select(); document.execCommand('copy'); } b.innerHTML = '<i class="ph ph-check"></i> Copied'; setTimeout(() => b.innerHTML = '<i class="ph ph-copy"></i> Copy instructions', 2500); };
-  fetch('/app/api/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.email) { g('me').innerHTML = '<b>' + esc(j.email) + '</b>'; document.querySelectorAll('.aime').forEach(e => e.innerHTML = '<b>' + esc(j.email) + '</b>'); } }).catch(() => { });
+  fetch('/app/api/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.email) { mine = j.email; if (I.ai) drawAi(); g('me').innerHTML = '<b>' + esc(j.email) + '</b>'; document.querySelectorAll('.aime').forEach(e => e.innerHTML = '<b>' + esc(j.email) + '</b>'); } }).catch(() => { });
 
-  // Setting up the daily check is part of First Home Plus. Forwarding emails to homes@ yourself isn't.
-  if (FH.locked()) FHLock(g('aibox'), 'New homes, added for you each morning', 'Your AI assistant reads your alert emails, picks the homes that match your search and adds them here. It needs your own paid Claude plan.');
+  // Setting this up is part of First Home Plus. Forwarding emails to homes@ yourself isn't.
+  if (FH.locked()) FHLock(g('aibox'), 'New homes, added for you each day', 'Homes from your realestate.com.au and Domain alerts appear here by themselves, for you to keep or skip. Works with Gmail, Outlook, iCloud and most other email.');
   drawAll(); drawRemind(); drawAi(); FHPlan.ready(drawHomes);
   // Homes kept from a Domain alert email still hold the email's tracking link and no inspection time: look each one up once.
   if (FH.signed()) I.homes.filter(h => !h.at && !h.looked && /^https:\/\/(?!www\.)[a-z0-9-]+\.domain\.com\.au\//i.test(h.url || '')).slice(0, 10).forEach(h => lookUp(h));

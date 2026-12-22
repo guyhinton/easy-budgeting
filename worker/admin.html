@@ -135,7 +135,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   out.addEventListener('click', e => { const b = e.target.closest('[data-unpass]'); if (b) setPass(b.dataset.unpass, false); });
   // First Home: one line per page. A device counts once per page per day, so 7 and 30 days add up the daily counts.
   function fhHtml(by, now, today, sum) {
-    const P = [['budget', 'Budget'], ['wants', 'Homes'], ['alerts', 'Alerts'], ['inspect', 'Inspect'], ['buy', 'Buy'], ['rent', 'Buy vs rent'], ['market', 'When to buy'], ['plus', 'Plus (paid plan)']];
+    const P = [['intro', 'Landing page'], ['budget', 'Budget'], ['wants', 'Homes'], ['alerts', 'Alerts'], ['inspect', 'Inspect'], ['buy', 'Buy'], ['rent', 'Buy vs rent'], ['market', 'When to buy'], ['plus', 'Plus (paid plan)']];
     const f = (d, k) => (d.fh && d.fh[k]) || 0, t = by.get(today) || {};
     const row = (k, name) => `<tr><td>${name}</td><td class="n">${f(t, k)}</td><td class="n">${sum(7, d => f(d, k))}</td><td class="n">${sum(30, d => f(d, k))}</td></tr>`;
     const all = n => sum(n, d => P.reduce((a, [k]) => a + f(d, k), 0));
