@@ -78,6 +78,17 @@ async function limited(env, kind, key, max, ttl) {
   await env.EB_KV.put(k, String(n + 1), { expirationTtl: Math.max(60, ttl) });
   return false;
 }
+// The same limit for signed-in saving and lookups, counted in this Worker's memory instead of KV: a KV count costs one write per save,
+// and the free plan allows 1,000 writes a day. Each running copy of the Worker counts for itself, so the limit is approximate.
+const recent = new Map();
+function limitedHere(kind, key, max, ttl) {
+  const now = Date.now(), k = kind + ':' + key; let r = recent.get(k);
+  if (!r || r.until <= now) {
+    if (recent.size > 5000) for (const [x, v] of recent) if (v.until <= now) recent.delete(x);
+    recent.set(k, r = { n: 0, until: now + ttl * 1000 });
+  }
+  return ++r.n > max;
+}
 // User records carry small metadata (uid, created, via, last sign-in) so the admin list can read them all in one KV list call.
 const userMeta = u => ({ u: u.uid, c: u.created, v: u.via.join(','), l: u.last || u.created });
 async function userFor(env, email, via) {
@@ -470,7 +481,7 @@ async function api(req, env, path) {
     const text = await req.text(); if (text.length > BUDGET_MAX) return json({ ok: false, error: 'That budget is too large to save.' }, 413);
     let b; try { b = JSON.parse(text); } catch (e) { return json({ ok: false, error: 'Bad budget.' }, 400); }
     if (!b || !b.budget || b.budget.v !== 1 || !Array.isArray(b.budget.lines)) return json({ ok: false, error: 'Bad budget.' }, 400);
-    if (await limited(env, 'sv', s.uid, 300, 3600)) return json({ ok: false, error: 'Saving too often. It will save again shortly.' }, 429);
+    if (limitedHere('sv', s.uid, 300, 3600)) return json({ ok: false, error: 'Saving too often. It will save again shortly.' }, 429);
     const bo = await budgetOwner(env, s), raw = await env.EB_KV.get('budget:' + bo.uid), cur = raw ? JSON.parse(raw) : null;
     // The device was working on a different budget (it joined or left a shared budget elsewhere): send back the right one.
     if (b.bk && b.bk !== bo.uid) return json({ ok: false, moved: true, budget: cur ? cur.budget : null, savedAt: cur ? cur.savedAt : null, bk: bo.uid, share: shareInfo(bo.u) }, 409);
@@ -485,7 +496,7 @@ async function api(req, env, path) {
     // A Domain alert email's tracking link (https://<code>.domain.com.au/...): follow it to the listing first.
     const tracking = !u && /^https:\/\/[a-z0-9-]+\.domain\.com\.au\//i.test(asked) && !/^https:\/\/www\./i.test(asked);
     if (!u && !tracking) return json({ ok: false, error: 'Not a listing link.' }, 400);
-    if (await limited(env, 'lst', s.uid, 120, 3600)) return json({ ok: false, error: 'Too many.' }, 429);
+    if (limitedHere('lst', s.uid, 120, 3600)) return json({ ok: false, error: 'Too many.' }, 429);
     if (tracking) { u = cleanListing(await follow(asked, { n: 3, log: [] })); if (!u) return json({ ok: true, got: false, status: 0 }); }
     return json(Object.assign({ ok: true, url: u }, await readListing(u)));
   }
@@ -494,7 +505,7 @@ async function api(req, env, path) {
     const text = await req.text(); if (text.length > 50000) return json({ ok: false, error: 'Too large to save.' }, 413);
     let b; try { b = JSON.parse(text); } catch (e) { return json({ ok: false, error: 'Bad data.' }, 400); }
     if (!b || typeof b.data !== 'object' || !b.data) return json({ ok: false, error: 'Bad data.' }, 400);
-    if (await limited(env, 'fh', s.uid, 600, 3600)) return json({ ok: false, error: 'Saving too often.' }, 429);
+    if (limitedHere('fh', s.uid, 600, 3600)) return json({ ok: false, error: 'Saving too often.' }, 429);
     const bo = await budgetOwner(env, s), k = 'firsthome:' + bo.uid;
     // This device was on the other plan (it joined or left a shared plan elsewhere): send back the right one instead of overwriting it.
     if (b.fk && b.fk !== bo.uid) { const raw = await env.EB_KV.get(k), cur = raw ? JSON.parse(raw) : {}; return json({ ok: false, moved: true, data: cur.data || null, savedAt: cur.savedAt || null, fk: bo.uid, shared: bo.uid !== s.uid, share: shareInfo(bo.u) }, 409); }

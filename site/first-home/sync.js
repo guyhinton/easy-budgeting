@@ -1,8 +1,9 @@
 /* First home pages: keep "what I can afford" and "what I want" in the person's Easy Budgeting account,
    so they see the same thing on every device. Works without an account too (this device only). */
 window.FH = (() => {
-  const KEYS = { afford: 'eb.firsthome.v1', prefs: 'eb.firsthome.prefs.v1', alerts: 'eb.firsthome.alerts.v1', inspect: 'eb.firsthome.inspect.v1', rent: 'eb.firsthome.rent.v1' }, AT = 'eb.firsthome.at', FK = 'eb.firsthome.fk';
-  let signed = false, timer = null, last = '', share = null, shared = false;
+  const KEYS = { afford: 'eb.firsthome.v1', prefs: 'eb.firsthome.prefs.v1', alerts: 'eb.firsthome.alerts.v1', inspect: 'eb.firsthome.inspect.v1', rent: 'eb.firsthome.rent.v1' }, AT = 'eb.firsthome.at', FK = 'eb.firsthome.fk', SENT = 'eb.firsthome.sent';
+  const WAIT = 5000;   // save this long after the last change, so a run of changes is one save
+  let signed = false, timer = null, last = '', share = null, shared = false, fails = 0;
   const hooks = [];
   const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const mine = () => ({ afford: read(KEYS.afford), prefs: read(KEYS.prefs), alerts: read(KEYS.alerts), inspect: read(KEYS.inspect), rent: read(KEYS.rent) });
@@ -16,14 +17,24 @@ window.FH = (() => {
     const put = () => { document.body.appendChild(t); setTimeout(() => t.remove(), 6000); };
     document.body ? put() : addEventListener('DOMContentLoaded', put);
   }
+  // A save didn't reach the account: say so once, and keep trying (30 seconds, then longer, up to 5 minutes).
+  function failed() {
+    setLS(SENT, null);
+    if (!fails++) toast('Not saved to your account yet. Your changes are safe on this device, and we\'ll keep trying.');
+    if (!timer) timer = setTimeout(push, Math.min(300000, 30000 * 2 ** (fails - 1)));
+  }
   async function push() {
+    clearTimeout(timer); timer = null;
+    setLS(SENT, (localStorage.getItem(AT) || '') + '|' + Date.now());
     const body = JSON.stringify({ data: Object.assign(mine(), { at: localStorage.getItem(AT) || '' }), fk: localStorage.getItem(FK) || undefined });
     try {
       const r = await fetch('/app/api/firsthome', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-EB': '1' }, body, keepalive: true });
-      if (r.status === 401) signed = false;
-      if (r.status === 409) { const j = await r.json(); if (j.moved) { take(j.data); note(j); try { sessionStorage.setItem('eb.fhmoved', j.shared ? 'You\'re now seeing the plan you share with ' + who() + '.' : 'This is your own First Home plan again.'); } catch (e) { } location.reload(); } }
-      else if (r.ok) note(await r.json());
-    } catch (e) { }
+      if (r.status === 401) { signed = false; setLS(SENT, null); toast('You\'ve been signed out. Sign in again to save to your account. Your changes are safe on this device.'); }
+      else if (r.status === 413) { setLS(SENT, null); toast('This plan is too big to save to your account. Your changes are safe on this device.'); }
+      else if (r.status === 409) { const j = await r.json(); if (j.moved) { take(j.data); note(j); try { sessionStorage.setItem('eb.fhmoved', j.shared ? 'You\'re now seeing the plan you share with ' + who() + '.' : 'This is your own First Home plan again.'); } catch (e) { } location.reload(); } }
+      else if (r.ok) { if (fails) toast('Saved to your account.'); fails = 0; note(await r.json()); }
+      else failed();
+    } catch (e) { failed(); }
   }
   // Fetch the account copy; the newer of the account and this device wins.
   // A plan shared with a partner lives in the owner's account; fk names it. When this device was on another plan
@@ -36,17 +47,27 @@ window.FH = (() => {
         // Pages read this device's copy only after pull() finishes, so they show the right plan straight away.
         take(d); toast(j.shared ? 'You\'re now seeing the plan you share with ' + ((j.share && j.share.with) || 'your partner') + '.' : 'This is your own First Home plan again.');
       } else if (d && (d.at || '') > here) take(d);
-      else if (here && (!d || here > (d.at || ''))) { setLS(FK, j.fk); push(); }
+      else if (here && (!d || here > (d.at || ''))) {
+        // The page just left may still be sending this same copy: check again shortly instead of sending it twice.
+        const [at, when] = (localStorage.getItem(SENT) || '').split('|');
+        setLS(FK, j.fk); if (at !== here || Date.now() - when > 60000) push(); else setTimeout(recheck, 10000);
+      }
       note(j);
       last = JSON.stringify(mine());
       return true;
     } catch (e) { return false; }
   }
+  async function recheck() {
+    try {
+      const r = await fetch('/app/api/firsthome', { credentials: 'same-origin' }), j = r.ok ? await r.json() : null;
+      if (j && !timer && (localStorage.getItem(AT) || '') > ((j.data && j.data.at) || '')) push();
+    } catch (e) { }
+  }
   // Call after saving to this device: sends changes to the account a moment later.
   function touch() {
     const now = JSON.stringify(mine()); if (now === last) return; last = now;
     try { localStorage.setItem(AT, new Date().toISOString()); } catch (e) { }
-    if (signed) { clearTimeout(timer); timer = setTimeout(push, 800); }
+    if (signed) { clearTimeout(timer); timer = setTimeout(push, WAIT); }
   }
   // Start a new search: clear every First Home page on this device and, when signed in, the plan in the account (a shared plan for both).
   async function erase() {
@@ -56,7 +77,9 @@ window.FH = (() => {
     last = JSON.stringify(mine());
     if (signed) await push();
   }
-  addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); timer = null; push(); } });
+  const flush = () => { if (timer) push(); };
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
   try { const mv = sessionStorage.getItem('eb.fhmoved'); if (mv) { sessionStorage.removeItem('eb.fhmoved'); toast(mv); } } catch (e) { }
   return { pull, touch, erase, toast, signed: () => signed, share: () => share, shared: () => shared, onShare: f => hooks.push(f) };
 })();
