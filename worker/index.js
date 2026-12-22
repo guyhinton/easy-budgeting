@@ -21,7 +21,7 @@ export { VisitCounter } from './counter.js';
 //   POST /app/api/guide          signed in: { figures } (numbers only) in, a short buy, rent or wait conclusion out, from Claude (needs ANTHROPIC_API_KEY; worker/guide.js)
 //   POST /app/api/guide/home     signed in: { home } (listing text and details of one home) in, live in it, renovate or rebuild out (worker/homeplan.js)
 //   GET  /app/api/geo?q=         an address's latitude/longitude (Nominatim, cached in KV geo:<hash>), for the First Home map
-//   GET  /app/api/listing?url=    signed in: address, price guide and next inspection read from a realestate.com.au/Domain listing (when the site allows)
+//   GET  /app/api/listing?url=    signed in: the listing a Domain alert email's tracking link leads to. We never read the listing pages themselves
 //   GET|PUT /app/api/firsthome    the first home buyer pages' own data (afford, wants, alerts, inspect), so it follows them across devices.
 //                                 Shared with a joined partner (planOwner: needs First Home Plus once it's on sale): both read and write the owner's record (firsthome:<owner uid>), last save wins;
 //                                 fk names the record, and a PUT from a device still on the other record gets 409 moved with the right copy.
@@ -566,7 +566,7 @@ async function api(req, env, path) {
     if (!u && !tracking) return json({ ok: false, error: 'Not a listing link.' }, 400);
     if (limitedHere('lst', s.uid, 120, 3600)) return json({ ok: false, error: 'Too many.' }, 429);
     if (tracking) { u = cleanListing(await follow(asked, { n: 3, log: [] })); if (!u) return json({ ok: true, got: false, status: 0 }); }
-    return json(Object.assign({ ok: true, url: u }, await readListing(u)));
+    return json({ ok: true, url: u });
   }
   // "Buy, rent or wait?": each answer costs money, so it's counted in KV: FREE_ANSWERS a month each, and a daily most for everyone. An answer that fails isn't counted against the person.
   // "Renovate or rebuild?" (/guide/home) shares the same limits and is counted separately for the cost table.
@@ -722,14 +722,8 @@ const LISTING = /^https:\/\/(www\.)?(realestate\.com\.au\/property-[a-z0-9+-]+-\
 // Gmail wraps links copied from its web page in google.com/url?q=<real link>.
 const unwrap = u => { const g = u.match(/^https:\/\/www\.google\.[a-z.]+\/url\?(?:[^#]*&)?q=([^&#]+)/i); if (!g) return u; try { return decodeURIComponent(g[1]); } catch (e) { return u; } };
 const cleanListing = u => { const m = unwrap(u).match(LISTING); return m ? m[0].replace(/^https:\/\/(?!www\.)/, 'https://www.') : ''; };
-// Price and next inspection as written in plain text (a listing page, or one listing's part of an alert email).
+// Price and next inspection as written in one listing's part of an alert email.
 const PRICE_RE = '\\$\\s?[\\d,.]+\\s*[km]?(?:\\s*(?:-|–|to)\\s*\\$\\s?[\\d,.]+\\s*[km]?)?';
-function priceIn(text) {
-  let m = text.match(new RegExp('(?:reserve price|price guide|auction guide|offers (?:over|above|from)|buyers? (?:range|guide)|guide|price|from|offers)\\s*:?\\s*' + PRICE_RE, 'i')) || text.match(new RegExp(PRICE_RE + '(?:\\s*(?:plus|\\+))?', 'i'));
-  if (m) return m[0].trim().slice(0, 90);
-  m = text.match(/\b(auction(?: [a-z]{3}[a-z]* \d{1,2} [a-z]{3}[a-z]*)?|contact agent|price on application|expressions of interest|by negotiation|offers invited)\b/i);
-  return m ? m[0].replace(/^./, c => c.toUpperCase()) : '';
-}
 // The next inspection in the text, else the latest one in the past month (shown as past, so the person sees it).
 // Returns { at: 'YYYY-MM-DDTHH:MM', mins } or {}. "11:30am-12:00pm" gives mins 30.
 function timeIn(text) {
@@ -746,7 +740,6 @@ function timeIn(text) {
   }
   return past || {};
 }
-const plainText = html => html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#36;|&dollar;/g, '$').replace(/&#8211;|&ndash;/g, '–').replace(/\s+/g, ' ');
 const BROWSER = { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', Accept: 'text/html,*/*', 'Accept-Language': 'en-AU,en;q=0.9' };
 // Follow a tracking link to the listing it points at: the Location header, else the page it lands on, else a listing link inside that page.
 async function follow(href, budget) {
@@ -810,40 +803,6 @@ async function listingsIn(text, dbg) {
   claim('t', /\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[^\d<]{0,40}?\d{1,2}[:.]\d{2}\s*(?:am|pm)(?:\s*(?:-|–|to)\s*\d{1,2}[:.]\d{2}\s*(?:am|pm))?/gi, m => { const t = timeIn(m[0]); return t.at ? t : null; });
   const order = [...new Set(pos.map(p => p[1]))];
   return order.concat([...found.keys()].filter(u => !order.includes(u))).slice(0, 25).map(url => ({ url, addr: found.get(url) || '', price: (pick[url + 'p'] || {}).v || '', at: ((pick[url + 't'] || {}).v || {}).at || '', mins: ((pick[url + 't'] || {}).v || {}).mins || 15 }));
-}
-// Read a listing page for its address, price guide (kept as written, e.g. "$650,000 - $700,000" or "Auction: guide $1.1m")
-// and next inspection. The sites may refuse automated reads; then we return what we have (nothing), and the person types it.
-async function readListing(url) {
-  // realestate.com.au forbids automated reading (robots.txt and terms), so we don't try: the bookmark button reads it in the person's own browser.
-  if (/realestate\.com\.au/i.test(url)) return { got: false, status: 0, blocked: 'rea' };
-  let html = '', status = 0;
-  try {
-    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', Accept: 'text/html', 'Accept-Language': 'en-AU,en;q=0.9' }, redirect: 'follow' });
-    status = r.status; if (r.ok) html = (await r.text()).slice(0, 3000000);
-  } catch (e) { status = -1; }
-  if (!html) return { got: false, status };
-  const str = q => { try { return JSON.parse('"' + q + '"'); } catch (e) { return q; } };
-  const og = (html.match(/<meta[^>]+property="og:title"[^>]+content="([^"]+)"/i) || html.match(/<title>([^<]+)<\/title>/i) || [])[1] || '';
-  const addr = og.replace(/&amp;/g, '&').replace(/&#x27;|&#39;/g, "'").split(/\s+[-|–]\s+/)[0].trim().slice(0, 120);
-  let price = '';
-  for (const m of html.matchAll(/"(displayPrice|priceDisplay|display|price|priceText)"\s*:\s*"((?:[^"\\]|\\.){2,100})"/g)) {
-    const v = str(m[2]).trim();
-    if (/\$\s?\d|auction|contact agent|offers|price on application|expressions of interest|by negotiation/i.test(v) && !/^https?:/i.test(v)) { price = v; break; }
-  }
-  const text = plainText(html);
-  if (!price) price = priceIn(text);
-  let t = timeIn(text);
-  // Domain's page data lists inspections with start and end times, e.g. "openingDateTime":"2026-12-26T10:00:00+11:00".
-  if (!t.at) {
-    const nowL = new Date(Date.now() + 11 * 3600000).toISOString().slice(0, 16);
-    for (const m of html.matchAll(/"(?:openingDateTime|openingTime|startTime|start)"\s*:\s*"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})[^"]*"(?:[^{}]{0,200}?"(?:closingDateTime|closingTime|endTime|end)"\s*:\s*"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}))?/g)) {
-      if (m[1] < nowL) continue;
-      const mins = m[2] ? (Date.parse(m[2] + 'Z') - Date.parse(m[1] + 'Z')) / 60000 : 15;
-      if (!t.at || m[1] < t.at) t = { at: m[1], mins: mins > 0 && mins <= 180 ? mins : 15 };
-    }
-  }
-  const at = t.at || '', mins = t.mins || 15;
-  return { got: true, status, mins, addr: /\d|,/.test(addr) && !/realestate\.com\.au|domain\.com\.au/i.test(addr) ? addr : '', price, at };
 }
 // Who sent this to homes@. A person forwarding by hand sends it from their own address. Automatic forwards don't always:
 // - Gmail and Outlook.com put the person's address in front of a tag: anna+caf_=homes=…@gmail.com, anna+SRS=…@outlook.com (Gmail's can be in quotes).

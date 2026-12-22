@@ -130,7 +130,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   <div>
   <div class="calcbox">
     <h3 style="margin-top:0">Homes I like</h3>
-    <p class="hint phone-hide">Paste a listing link anywhere on this page and it's added straight away, with its address and price guide where the site allows.</p>
+    <p class="hint phone-hide">Paste a listing link anywhere on this page and it's added straight away with its address. Add the price under Edit, or use the bookmark button below to bring it in.</p>
     <div class="addrow"><input id="url" type="text" inputmode="url" placeholder="Paste a realestate.com.au or Domain link" aria-label="Listing link"><button class="btn" type="button" id="add"><i class="ph ph-plus"></i> Add</button></div>
     <div data-more="Quicker ways to add homes" data-icon="ph-lightning"><details class="more dsk" id="quick" style="margin-top:6px"><summary>Quicker ways to add homes</summary>
       <p><b>From your email or phone:</b> forward a listing or an alert email to <a href="mailto:homes@easybudgeting.com.au">homes@easybudgeting.com.au</a> from <span id="me">the email address you sign in with</span>. In the realestate.com.au or Domain app, tap <b>Share</b>, then <b>Mail</b>. The homes appear here under "From your emails" for you to keep or skip.</p>
@@ -260,19 +260,17 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     if (h.at && h.at.slice(0, 10) >= today) I.day = h.at.slice(0, 10);
     I.homes.push(h); g('url').value = ''; save(); drawAll();
     const el = document.querySelector(`[data-id="${h.id}"]`); if (el) el.scrollIntoView({ block: 'nearest' });
-    if (url && FH.signed() && (!x.price || !x.at)) lookUp(h);
+    if (FH.signed() && tracked(url)) lookUp(h);
   }
-  // Ask the server to read the listing for the price guide (kept exactly as the site words it), address and next inspection.
+  // A link from a Domain alert email goes through a tracking address: ask the server which listing it leads to. The listing itself is never read.
+  function tracked(u) { return /^https:\/\/(?!www\.)[a-z0-9-]+\.domain\.com\.au\//i.test(u || ''); }
   async function lookUp(h) {
     h.busy = true; drawHomes();
     try {
       const r = await fetch('/app/api/listing?url=' + encodeURIComponent(h.url), { credentials: 'same-origin' }), j = r.ok ? await r.json() : {};
-      if (j.url && j.url !== h.url && !I.homes.some(x => x !== h && x.url === j.url)) h.url = j.url;   // a tracking link from an alert email, now the listing itself
+      if (j.url && j.url !== h.url && !I.homes.some(x => x !== h && x.url === j.url)) h.url = j.url;
       h.looked = 1;
-      if (j.price && !h.price) h.price = j.price;
-      h.nolook = !j.price && !h.price;
-      if (j.addr && (!h.addr || h.addr === fromLink(h.url))) h.addr = j.addr;
-      if (j.at && !h.at) { h.at = j.at; if (j.mins) h.mins = j.mins; if (j.at.slice(0, 10) >= today) I.day = j.at.slice(0, 10); }
+      if (!h.addr) h.addr = fromLink(h.url);
     } catch (e) { }
     delete h.busy; save(); drawAll();
   }
@@ -336,7 +334,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     g('homes').innerHTML = (list.length || hid) ? list.map(h => `<div class="home${h.status === 'no' ? ' dim' : ''}" data-id="${h.id}">
       <div class="hrow"><span class="ha">${h.url ? src(h.url) + ' ' : ''}${h.url ? `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.addr || 'Listing')}</a>` : esc(h.addr)}${h.notes ? ' <i class="ph ph-note" title="Has notes"></i>' : ''}</span>
         <button type="button" class="rm" data-rm aria-label="Remove this home" title="Remove">×</button></div>
-      <div class="hrow2">${h.busy ? '<span class="hint">Reading the listing…</span>' : h.price ? `<span class="pr">${esc(h.price)}</span>` : h.nolook ? `<span class="hint" style="margin:0">${/realestate\.com\.au/.test(h.url) ? 'Add the price under Edit (realestate.com.au can’t be read)' : 'No price found: add it under Edit'}</span>` : ''}<span class="stars" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" aria-label="${n} star${n > 1 ? 's' : ''}" class="${n <= h.stars ? 'on' : ''}">★</button>`).join('')}</span>
+      <div class="hrow2">${h.busy ? '<span class="hint">Finding the listing…</span>' : h.price ? `<span class="pr">${esc(h.price)}</span>` : h.url ? '<span class="hint" style="margin:0">Add the price under Edit</span>' : ''}<span class="stars" role="group" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" aria-label="${n} star${n > 1 ? 's' : ''}" class="${n <= h.stars ? 'on' : ''}">★</button>`).join('')}</span>
 </div>
       <div class="hrow3"><label class="settime">${h.at ? `<span class="when${h.at.slice(0, 10) < today ? ' past' : ''}"><i class="ph ph-calendar-blank"></i> ${dayName(h.at.slice(0, 10))}, ${tm(h.at)}${h.mins && h.mins !== 15 ? '–' + tm(addMins(h.at, h.mins)) : ''}${h.at.slice(0, 10) < today ? ' (past)' : ''}</span>` : `<span class="addt"><i class="ph ph-calendar-plus"></i>Add inspection time</span>`}<input class="pick" type="datetime-local" step="300" data-at value="${esc(h.at)}" aria-label="${h.at ? 'Change inspection time' : 'Add inspection time'}"></label>
         ${h.status !== 'no' ? `<a class="wif" href="/first-home/market/?home=${encodeURIComponent(h.id)}#guide"><i class="ph ph-sparkle"></i> Weigh it up</a>` : ''}
@@ -574,8 +572,8 @@ Leave out homes that don't match. If nothing matches, don't send anything. Don't
   // Setting this up is part of First Home Plus. Forwarding emails to homes@ yourself isn't.
   if (FH.locked()) FHLock(g('aibox'), 'New homes, added for you each day', 'Homes from your realestate.com.au and Domain alerts appear here by themselves, for you to keep or skip. Works with Gmail, Outlook, iCloud and most other email.');
   drawAll(); drawRemind(); drawAi(); FHPlan.ready(drawHomes);
-  // Homes kept from a Domain alert email still hold the email's tracking link and no inspection time: look each one up once.
-  if (FH.signed()) I.homes.filter(h => !h.at && !h.looked && /^https:\/\/(?!www\.)[a-z0-9-]+\.domain\.com\.au\//i.test(h.url || '')).slice(0, 10).forEach(h => lookUp(h));
+  // Homes kept from a Domain alert email still hold the email's tracking link: swap each for the listing's own link, once.
+  if (FH.signed()) I.homes.filter(h => !h.looked && tracked(h.url)).slice(0, 10).forEach(h => lookUp(h));
 })();
 </script>
 <script src="/eb-a.js" defer></script>
