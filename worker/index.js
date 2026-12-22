@@ -252,7 +252,7 @@ async function hasPlus(env, s, bo) {
 }
 // Answers used this month, counting the partner's where they share one plan.
 const planUsed = async (env, s, plus, month) => await answersUsed(env, s.uid, month) + (plus && plus.mate ? await answersUsed(env, plus.mate, month) : 0);
-// PLUS_GATE = "on" keeps Buy vs rent's tables, "Is it worth waiting?", Renovate or rebuild (after one free try), the bank summary and the daily email check for people with Plus. The pages hide their own parts.
+// PLUS_GATE = "on" keeps Buy vs rent's tables, "Is it worth waiting?", Renovate or rebuild (after one free try), the bank summary and setting up daily new homes for people with Plus. The pages hide their own parts.
 const gated = env => env.PLUS_GATE === 'on';
 // Sharing My budget is free. Sharing one First Home plan needs First Home Plus on either partner's account once Plus is on sale; without
 // it each keeps their own. PLUS_OPENS (wrangler.toml) is when that starts: until then everyone can share, and partners who joined before it keep sharing.
@@ -609,6 +609,8 @@ async function api(req, env, path) {
     return json({ ok: true, plan });
   }
   if (path === '/firsthome' && m === 'GET') { const bo = await planOwner(env, s), raw = await env.EB_KV.get('firsthome:' + bo.uid), gate = gated(env); return json(Object.assign({ ok: true, data: null, savedAt: null }, raw ? JSON.parse(raw) : {}, { fk: bo.uid, shared: bo.uid !== s.uid, share: bo.share, gate, plus: gate && !!bo.plus, shareOpen: shareOpen(env) })); }
+  // The code Gmail needs before it will forward to homes@ (see gmailCode).
+  if (path === '/firsthome/code' && m === 'GET') return json({ ok: true, code: await env.EB_KV.get('fhcode:' + s.uid) || '' });
   if (path === '/firsthome' && m === 'PUT') {
     const text = await req.text(); if (text.length > 50000) return json({ ok: false, error: 'Too large to save.' }, 413);
     let b; try { b = JSON.parse(text); } catch (e) { return json({ ok: false, error: 'Bad data.' }, 400); }
@@ -837,14 +839,40 @@ async function readListing(url) {
   const at = t.at || '', mins = t.mins || 15;
   return { got: true, status, mins, addr: /\d|,/.test(addr) && !/realestate\.com\.au|domain\.com\.au/i.test(addr) ? addr : '', price, at };
 }
+// Who sent this to homes@. A person forwarding by hand sends it from their own address. Automatic forwards don't always:
+// - Gmail and Outlook.com put the person's address in front of a tag: anna+caf_=homes=…@gmail.com, anna+SRS=…@outlook.com (Gmail's can be in quotes).
+// - Others keep the alert's own sender. Then the person is the one the alert was sent To, but only if Cloudflare says realestate.com.au
+//   or Domain really signed it (its Authentication-Results line, added at the top), so nobody else can add homes to someone's list.
+function emailHead(raw) { const e = raw.search(/\r?\n\r?\n/); return raw.slice(0, e < 0 ? 20000 : e).replace(/\r?\n[ \t]+/g, ' '); }
+async function forwarder(sender, head, env) {
+  const s = String(sender || '').trim().toLowerCase().replace(/^"(.*)"@/, '$1@'), own = normEmail(s), u = own && await getUser(env, own);
+  if (u) return { u, from: own };
+  const tag = s.match(/^([^+@]+)\+(?:caf_|srs)=.*@([^@]+)$/), a = tag && normEmail(tag[1] + '@' + tag[2]), t = a && await getUser(env, a);
+  if (t) return { u: t, from: a };
+  const auth = (head.match(/^authentication-results:.*$/im) || [''])[0];
+  if (/^authentication-results:\s*mx\.cloudflare\.net\b/i.test(auth) && /\bdkim=pass\b[^;]*\bheader\.[di]=@?(?:[a-z0-9-]+\.)*(?:realestate|domain)\.com\.au\b/i.test(auth)) {
+    const to = normEmail(((head.match(/^to:\s*(.*)$/im) || [])[1] || '').replace(/^.*<([^<>]+)>.*$/, '$1')), v = to && await getUser(env, to);
+    if (v) return { u: v, from: to };
+  }
+  return { u: null, from: own };
+}
+// Before Gmail forwards to homes@ it emails us a code the person has to type in. Inspect shows it to the person named in the email (fhcode:<uid>, one day).
+async function gmailCode(head, raw, env) {
+  if (!/^from:.*\bforwarding-noreply@google\.com\b/im.test(head)) return false;
+  const sub = (head.match(/^subject:\s*(.*)$/im) || [])[1] || '', who = normEmail((sub.match(/receive mail from\s+([^\s<>"]+@[^\s<>"]+)/i) || [])[1]), code = (sub.match(/#\s*(\d{5,12})/) || raw.match(/confirmation code:?\s*(\d{5,12})/i) || [])[1];
+  const u = who && await getUser(env, who); if (u && code) await env.EB_KV.put('fhcode:' + u.uid, code, { expirationTtl: 86400 });
+  return true;
+}
 async function emailIn(message, env) {
-  const from = normEmail(message.from), u = from && await getUser(env, from);
+  const raw = await new Response(message.raw).text(), head = emailHead(raw);
+  if (await gmailCode(head, raw, env)) return;
+  const { u, from } = await forwarder(message.from, head, env);
   const reply = async (subject, text) => { if (env.RESEND_API_KEY && from) await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: env.MAIL_FROM || 'Easy Budgeting <hello@easybudgeting.com.au>', to: [from], subject, text }) }).catch(() => {}); };
   if (!u) { message.setReject('Forward from the email address you use to sign in to Easy Budgeting.'); return; }
   if (await limited(env, 'fhmail', u.uid, 60, 3600)) return;
-  const raw = await new Response(message.raw).text();
   const dbg = {}, homes = await listingsIn(mimeText(raw.slice(0, 3000000)), dbg);
-  if (!homes.length) { await reply('No homes found in that email', `We couldn't find a realestate.com.au or Domain listing link in the email you forwarded.\n\nTip: open the listing, tap Share, and email it to homes@easybudgeting.com.au. Or copy the link and paste it on https://easybudgeting.com.au/first-home/inspect/\n\nEasy Budgeting\n\n(For support: ${raw.length} bytes, links ${dbg.links || 0}, home links ${dbg.homeLinks || 0}, checks ${dbg.hops || '-'})`); return; }
+  // At most one of these a day: an automatic forward can include emails with no homes in them.
+  if (!homes.length) { if (!await limited(env, 'fhnone', u.uid, 1, 86400)) await reply('No homes found in that email', `We couldn't find a realestate.com.au or Domain listing link in the email you forwarded.\n\nTip: open the listing, tap Share, and email it to homes@easybudgeting.com.au. Or copy the link and paste it on https://easybudgeting.com.au/first-home/inspect/\n\nEasy Budgeting\n\n(For support: ${raw.length} bytes, links ${dbg.links || 0}, home links ${dbg.homeLinks || 0}, checks ${dbg.hops || '-'})`); return; }
   const bo = await planOwner(env, { uid: u.uid, email: u.email });   // a joined partner's forwards go into the shared plan
   const k = 'firsthome:' + bo.uid, cur = await env.EB_KV.get(k), rec = cur ? JSON.parse(cur) : { data: {} };
   const d = rec.data || {}, ins = d.inspect = d.inspect || { homes: [] }, inbox = ins.inbox = Array.isArray(ins.inbox) ? ins.inbox : [];

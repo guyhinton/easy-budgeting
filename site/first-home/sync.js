@@ -206,7 +206,7 @@ addEventListener('DOMContentLoaded', () => {
   const plus = link(['/first-home/plus/', 'ph-sparkle', '', '<span class="fhplus">First Home Plus</span>']), home = link(['/', 'ph-house', '', 'Easy Budgeting home']), erase = `<button type="button" data-act="erase"><i class="ph ph-arrow-counter-clockwise"></i>Start a new search</button>`, sign = '<span class="fhsign"></span>';
   const main = sheet('More', group('Plan', steps + top3.slice(0, 3).map(link).join('') + partner + top3.slice(3).map(link).join(''))
     + group(/\/(alerts|inspect)\/$/.test(here) ? 'Find and inspect' : 'On this page', pageX) + group('Share', link(SUM) + pick(n => n === SHARE)) + group('App', plus + home + pick(n => n === PHONE) + sign + erase));
-  // Computers: page extras marked data-more-all (e.g. the AI email check on Inspect) go in the header's More too.
+  // Computers: page extras marked data-more-all (e.g. Add new homes each day on Inspect) go in the header's More too.
   const dx = phone ? [] : [...document.querySelectorAll('[data-more-all]')];
   const dpan = dx.map(el => { const p = sheet(el.dataset.more); p.querySelector('.fhb').appendChild(el); return p; });
   const dmore = phone ? null : sheet('More', steps + partner + dx.map((el, i) => `<button type="button" data-dx="${i}"><i class="ph ${el.dataset.icon || 'ph-info'}"></i>${el.dataset.more}${tag(el)}</button>`).join('') + link(SUM) + plus + home + sign + erase);

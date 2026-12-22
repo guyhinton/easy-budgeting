@@ -42,7 +42,7 @@ MAIL_FROM = "Easy Budgeting <hello@easybudgeting.com.au>"
 GOOGLE_CLIENT_ID = ""
 ADMIN_EMAILS = ""   # filled from the ADMIN_EMAILS repository variable at deploy time
 NOTIFY_TO = "hello@easybudgeting.com.au"
-# "on": some First Home parts need First Home Plus (Buy vs rent's tables, "Is it worth waiting?", Renovate or rebuild after one try, the bank summary, the daily email check). "off": everyone gets them.
+# "on": some First Home parts need First Home Plus (Buy vs rent's tables, "Is it worth waiting?", Renovate or rebuild after one try, the bank summary, setting up daily new homes). "off": everyone gets them.
 PLUS_GATE = "on"
 # When First Home Plus goes on sale, as "2027-02-01T00:00:00.000Z". Empty: not on sale, so sharing a First Home plan with a partner is open to everyone.
 PLUS_OPENS = ""
