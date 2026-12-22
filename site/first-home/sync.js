@@ -63,7 +63,17 @@ window.FH = (() => {
 // A pop-up: a bottom sheet on phones, a centred dialog on computers. Pages use it too (e.g. Budget's "How we worked this out").
 // Long explanations: <div class="explain">…</div><button class="xbtn" data-explain="Title">…</button>. Computers show the text;
 // phones hide it behind the button, which opens it in a pop-up.
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-explain]'); if (!b) return; const src = b.previousElementSibling; if (!src) return; const d = window.FHSheet(b.dataset.explain, src.innerHTML); d.classList.add('fhx'); d.hidden = false; d.addEventListener('click', ev => { if (d.hidden) d.remove(); }); });
+// In the pop-up each bold point starts its own line. The pop-up is half height and scrolls on its own; the page behind is
+// held still with the table being explained in view above it.
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-explain]'); if (!b) return; const src = b.previousElementSibling; if (!src) return;
+  const d = window.FHSheet(b.dataset.explain, src.innerHTML); d.classList.add('fhx');
+  d.querySelectorAll('.fhb p b').forEach(x => { const t = x.previousSibling; if (t && t.nodeType === 3 && /[.:)!?]\s*$/.test(t.textContent)) x.before(Object.assign(document.createElement('span'), { className: 'xl' })); });
+  let tb = null; for (let el = src.previousElementSibling; el && !tb; el = el.previousElementSibling) tb = el.matches('table') ? el : el.querySelector('table');
+  if (tb && matchMedia('(max-width:600px)').matches) { const hd = document.querySelector('.fhhead, header'); window.scrollTo({ top: tb.getBoundingClientRect().top + scrollY - (hd ? hd.offsetHeight : 0) - 8 }); }
+  const root = document.documentElement, was = root.style.overflow; root.style.overflow = 'hidden';
+  d.hidden = false; d.addEventListener('click', ev => { if (d.hidden) { root.style.overflow = was; d.remove(); } });
+});
 window.FHSheet = (title, inner) => { const d = document.createElement('div'); d.className = 'fhsheet'; d.hidden = true; d.innerHTML = `<div class="fhs" role="dialog" aria-label="${title}"><div class="fhh"><b>${title}</b><button type="button" aria-label="Close"><i class="ph ph-x"></i></button></div><div class="fhb"></div></div>`; if (inner) d.querySelector('.fhb').innerHTML = inner; d.onclick = e => { if (e.target === d || e.target.closest('.fhh button')) d.hidden = true; }; document.body.appendChild(d); return d; };
 // Phones: a bottom bar like the main app (4 steps + More) instead of the step pills.
 // Page extras: [data-more="Label"] (with data-icon) moves into the More menu on phones;
