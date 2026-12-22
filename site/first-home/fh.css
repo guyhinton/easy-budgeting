@@ -116,3 +116,5 @@ button.wif{padding:0;min-height:28px}.hpf{display:grid;grid-template-columns:rep
 .fit{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--muted);white-space:nowrap}.fit.good{background:var(--inc-soft);color:var(--inc)}.fit.possible{background:#FFF1D6;color:#8A5A00}
 @media (max-width:600px){.hpf{grid-template-columns:1fr 1fr}.hpo p{font-size:14px}}
 .hplan details.more{border-top:0;margin:0;padding:0}
+/* First Home Plus */
+.plusb{margin:4px 0 10px}
