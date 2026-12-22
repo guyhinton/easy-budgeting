@@ -81,7 +81,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   <div class="calcbox">
     <h3 style="margin-top:0">Join local agents' buyer lists</h3>
     <p class="hint">Agents often email their buyer list before a home is advertised. Open the rankings for each suburb, pick the 3 to 5 agencies with the most recent sales, and register as a buyer on their website. Look for "Register", "Subscribe" or "Join our buyer list".</p>
-    <ul class="agents" id="agents"></ul>
+    <details class="chev"><summary id="agents-n">Agency rankings for your suburbs</summary><ul class="agents" id="agents"></ul></details>
 
     <h3 data-fold>Your buyer brief</h3>
     <p class="hint">Paste this into agents' forms or emails. Add your name and phone first.</p>
@@ -167,6 +167,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   }
   function drawAgents() {
     const seen = {};
+    const n = new Set(chosen().map(x => x.s)).size; g('agents-n').textContent = `Agency rankings for ${n === 1 ? 'your suburb' : `your ${n} suburbs`}`;
     g('agents').innerHTML = chosen().filter(x => !seen[x.s] && (seen[x.s] = 1)).map(x => {
       const slug = `${x.s.toLowerCase().replace(/ /g, '-')}-${st}-${x.pc}`;
       return `<li><span>${esc(x.s)} <small class="hint">${x.pc}</small></span><a href="https://www.ratemyagent.com.au/real-estate-profile/sales/${slug}/agencies" target="_blank" rel="noopener">Top agencies <i class="ph ph-arrow-square-out"></i></a></li>`;

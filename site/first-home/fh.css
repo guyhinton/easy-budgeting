@@ -122,3 +122,8 @@ button.wif{padding:0;min-height:28px}.hpf{display:grid;grid-template-columns:rep
 @media (min-width:601px){.fhb>.fhshare{margin:0;box-shadow:none;border:0;padding:0}.fhb>.fhshare>h3:first-child{display:none}}
 .xw{display:none}
 @media (max-width:600px){.xw{display:inline;border:0;background:none;margin:-8px 0;padding:8px 0;font:inherit;color:var(--brand-d);text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}}
+/* A list folded away under its description, with the same chevron as the fold-away headings. */
+.chev>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;font-weight:700;cursor:pointer;list-style:none;border-bottom:1px solid var(--line);-webkit-user-select:none;user-select:none}
+.chev>summary::-webkit-details-marker{display:none}
+.chev>summary::after{content:"\203A";font-size:24px;line-height:1;color:var(--muted);transition:transform .2s}
+.chev[open]>summary{border-bottom:0}.chev[open]>summary::after{transform:rotate(90deg)}
