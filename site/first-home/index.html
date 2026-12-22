@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#E0605A">
 <link rel="icon" type="image/png" href="/first-home/fh-192.png"><link rel="apple-touch-icon" href="/first-home/fh-180.png"><link rel="manifest" href="/first-home/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="First Home">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,6 +23,8 @@
 .big{display:grid;gap:2px;background:var(--inc-soft);border-radius:16px;padding:16px;margin:12px 0}
 .big span{font-size:14px;font-weight:700;color:var(--muted)}.big b{font-size:clamp(32px,7vw,44px);line-height:1.1;color:var(--inc)}.big small{color:var(--muted);font-size:15px}
 .easy{display:grid;gap:2px;border-top:1px solid rgba(24,132,90,.25);margin-top:10px;padding-top:12px}.big .easy b{font-size:clamp(24px,5vw,30px)}
+.mstag{border:0;background:var(--exp-soft);color:#B42A2A;font:700 13px Figtree,system-ui,sans-serif;border-radius:999px;padding:5px 10px;margin-left:4px;cursor:pointer}
+@media (min-width:601px){.mstag{display:none}}
 .big.warn{background:var(--soft)}.big.warn b{color:var(--brand-d)}
 .limits{font-size:14px;color:var(--muted);margin:0 0 6px}
 .ast{color:inherit;text-decoration:none;font:inherit;font-size:.55em;vertical-align:super;margin-left:2px;border:0;background:none;padding:0 4px;cursor:pointer}.howlink{border:0;background:none;padding:0;font:inherit;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}.fhb .how{margin:0;padding:0;border:0;font-size:15px;color:var(--ink)}.howlead{font-size:16px;margin:0 0 10px}.how{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);line-height:1.5}.how p{margin:0 0 8px}.how b{color:var(--ink)}
@@ -125,7 +127,7 @@
       <label class="fl"><span>Rent per room (a week)</span><input id="rr" class="money" type="text" inputmode="numeric" autocomplete="off" value="$250"></label>
     </div>
     <label class="tick"><input id="guar" type="checkbox"> <span>A guarantor will secure part of the loan with their property</span></label>
-    <p class="note2">A guarantee lets you borrow up to the full price plus costs, with no lenders mortgage insurance. It helps with the deposit, not the repayments: banks still check you can afford the loan on your own income. Most lenders only accept close family as guarantors (usually parents, sometimes grandparents, siblings or a partner); very few accept a friend.</p>
+    <div class="explain"><p class="note2">A guarantee lets you borrow up to the full price plus costs, with no lenders mortgage insurance. It helps with the deposit, not the repayments: banks still check you can afford the loan on your own income. Most lenders only accept close family as guarantors (usually parents, sometimes grandparents, siblings or a partner); very few accept a friend.</p></div><button type="button" class="xbtn" data-explain="How a guarantor helps"><i class="ph ph-info"></i> How a guarantor helps</button>
     <label class="tick"><input id="fhb" type="checkbox" checked> <span id="fhbl">I've never owned a home in Australia</span></label>
 
     <details class="more"><summary>Loan settings</summary>
@@ -150,11 +152,11 @@
 
   <div class="calcbox trybox">
     <h3 style="margin-top:0">Try a price</h3>
-    <div class="tryrow"><label class="fl"><span>Purchase price</span><input id="try" class="money" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="go" placeholder="Your top price"></label><button class="btn ghost" type="button" id="trygo"><i class="ph ph-arrow-right"></i> Show</button></div>
+    <div class="tryrow"><label class="fl"><span class="phone-hide">Purchase price</span><input id="try" aria-label="Purchase price" class="money" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="go" placeholder="Your top price"></label><button class="btn ghost" type="button" id="trygo"><i class="ph ph-arrow-right"></i> Show</button></div>
     <div id="tryout"></div>
   </div>
 
-  <a class="calcbox golink" href="/first-home/rent/"><i class="ph ph-scales"></i><span><b>Buy vs rent</b> Owning costs against rent, and the cost of waiting.</span><i class="ph ph-arrow-right"></i></a>
+  <a class="calcbox golink" href="/first-home/rent/"><i class="ph ph-scales"></i><span><b>Buy vs rent</b><span class="phone-hide"> Owning costs against rent, and the cost of waiting.</span></span><i class="ph ph-arrow-right"></i></a>
   <a class="calcbox golink" id="helpbox" href="/first-home/market/#help"></a>
   </aside>
   </div>
@@ -221,13 +223,11 @@
     const need = I.guar ? -.05 * p : (scheme ? .05 : .20) * p, ok = deposit >= need && loan <= L.max + 1, guarantee = I.guar ? Math.max(0, loan - .8 * p) : 0;
     return { p, scheme, grant, d, dutyFull: r.duty(p, false, I.isNew), cap, costs, deposit, loan: Math.max(0, loan), need, ok, depOk: deposit >= need, loanOk: loan <= L.max + 1, guarantee };
   }
-  // The top price's table: on phones it's folded behind its heading, with the loan, repayments and any mortgage stress still in view.
+  // The top price's table: on phones it's folded behind its heading; the repayments are in the box above.
   let topOpen = false;
   function topTable(top, x, I) {
     if (!matchMedia('(max-width:600px)').matches) return `<h3>At ${$k(top)}</h3>${table(x, I)}`;
-    const rep = pmt(x.loan, I.rate, I.term), inc = (I.gross + I.oth + I.roomRent) / 12, sp = inc ? rep / inc * 100 : 0;
-    return `<div class="topt${topOpen ? '' : ' shut'}"><h3 class="fold${topOpen ? '' : ' shut'}" tabindex="0" role="button" aria-expanded="${topOpen}">At ${$k(top)}</h3>
-      <p class="tkey">Borrow ${$m(x.loan)} and repay ${$m(rep)} a month${inc ? `: <span${sp > 30 ? ' class="bad"' : ''}>${Math.round(sp)}% of your income${I.roomRent ? ' and room rent' : ''} before tax${sp > 30 ? ', mortgage stress' : ''}</span>` : ''}.</p>${table(x, I)}</div>`;
+    return `<div class="topt${topOpen ? '' : ' shut'}"><h3 class="fold${topOpen ? '' : ' shut'}" tabindex="0" role="button" aria-expanded="${topOpen}">Costs and loan at ${$k(top)}</h3>${table(x, I)}</div>`;
   }
   const flipTop = e => {
     const h = e.target.closest('.topt>h3'); if (!h || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
@@ -240,10 +240,12 @@
   const topPrice = (I, L) => highest(p => at(p, I, L).ok);
   // The highest price that also stays out of mortgage stress.
   const easyPrice = (I, L) => highest(p => { const x = at(p, I, L); return x.ok && share(x, I) <= 30; });
-  // Shown under the maximum only when it's lower: the maximum itself is then in mortgage stress.
-  function easyBox(top, x, I, L) {
-    const e = easyPrice(I, L), of = `of your income${I.roomRent ? ' and room rent' : ''} before tax`; if (!e || e >= top) return '';
-    return `<div class="easy"><span>Comfortable price</span><b>${$k(e)}</b><small>Repayments stay within 30% ${of} (${$m(pmt(at(e, I, L).loan, I.rate, I.term))} a month). At ${$k(top)} they'd take ${Math.round(share(x, I))}%, which is mortgage stress.</small></div>`;
+  // The result: the maximum and what it costs a month, marked as mortgage stress only when it is. A comfortable price follows only then.
+  function priceBox(top, x, I, L) {
+    const sp = share(x, I), e = sp > 30 ? easyPrice(I, L) : 0, month = y => `Repay ${$m(pmt(y.loan, I.rate, I.term))} a month`;
+    const note = `<div class="mst" hidden><p>At ${$k(top)}, repayments would take ${Math.round(sp)}% of your income${I.roomRent ? ' and room rent' : ''} before tax. Over 30% is called mortgage stress.</p></div>`;
+    return `<div class="big"><span>Maximum house value I could afford</span><b>${$k(top)}<button type="button" class="ast" data-how aria-label="How this was worked out">*</button></b><small>${month(x)}${sp > 30 ? ` ${note}<button type="button" class="mstag" data-explain="Mortgage stress">Mortgage stress</button>` : ''}</small><small><button type="button" class="howlink" data-how>How we worked this out</button></small>
+      ${e && e < top ? `<div class="easy"><span>Comfortable price</span><b>${$k(e)}</b><small>${month(at(e, I, L))}</small></div>` : ''}</div>`;
   }
 
   // The asterisk on the top price: how it was worked out, in plain words.
@@ -320,7 +322,7 @@
     sums();
     const area = g('area'); area.options[0].text = `${r.city} or a regional city`;
     // The full list of help (duty, grants, 5% Deposit Scheme) lives on When to buy, next to the changes coming.
-    g('helpbox').innerHTML = `<i class="ph ph-hand-heart"></i><span><b>${FHR.help(g('state').value).title}</b> Stamp duty, grants, the 5% Deposit Scheme and changes coming.</span><i class="ph ph-arrow-right"></i>`;
+    g('helpbox').innerHTML = `<i class="ph ph-hand-heart"></i><span><b>${FHR.help(g('state').value).title}</b><span class="phone-hide"> Stamp duty, grants, the 5% Deposit Scheme and changes coming.</span></span><i class="ph ph-arrow-right"></i>`;
   }
   // The figure on each closed section heading (shown on phones): what the price is based on.
   function sums() {
@@ -362,16 +364,16 @@
     const atTop = top ? at(top, I, L) : null;
     const lim = atTop && atTop.loan < L.max * .97 ? (I.guar ? 'Limited by your savings: they need to cover the buying costs.' : 'Limited by your savings: the deposit and buying costs. A guarantor could help.') : L.max === L.byDti && L.byDti < L.bySurplus ? 'Limited by the 6 times income rule many banks now use.' : 'Limited by what you can repay at a tested rate of ' + (I.rate + I.buf).toFixed(2) + '%.';
     g('out').innerHTML = top === null ? `<div class="big warn"><span>Your top price</span><b>Not yet</b><small>${L.max < 10000 ? 'Your budget has no room for loan repayments at the tested rate.' : 'Your savings don\'t cover the deposit and costs yet.'}</small></div>`
-      : `<div class="big"><span>Maximum house value I could afford</span><b>${$k(top)}<button type="button" class="ast" data-how aria-label="How this was worked out">*</button></b><small><button type="button" class="howlink" data-how>How we worked this out</button></small>${easyBox(top, atTop, I, L)}</div>
+      : `${priceBox(top, atTop, I, L)}
       ${jobNotes(I).includes('warn') ? jobNotes(I) : ''}${topTable(top, atTop, I)}`;
-    howHtml = top === null ? '' : `<p class="howlead">A bank might lend about <b>${$m(L.max)}</b>. ${lim}</p>${jobNotes(I).includes('warn') ? '' : '<p><i class="ph ph-check-circle" style="color:#18845A"></i> Work history looks fine for most lenders.</p>'}${howNote(I, L, atTop)}`;
+    howHtml = top === null ? '' : `<p class="howlead">A bank might lend about <b>${$m(L.max)}</b>. ${lim}</p>${jobNotes(I).includes('warn') ? '' : '<p><i class="ph ph-check-circle" style="color:#18845A"></i> Work history looks fine for most lenders.</p>'}${howNote(I, L, atTop)}${share(atTop, I) > 30 && easyPrice(I, L) ? `<p>The comfortable price is the most you could pay with repayments no more than 30% of your income${I.roomRent ? ' and room rent' : ''} before tax.</p>` : ''}`;
     const tp = num('try'); g('try').placeholder = top ? 'Your top price: ' + $m(top) : 'Type a price';
     // Step 6 (buy or rent) works from this price: the one being tried, else the top price.
     const bp = tp || top, bx = bp ? at(bp, I, L) : null;
     try { const o = saved(); o.top = top || 0; o.bv = bx ? { p: bx.p, loan: bx.loan, costs: bx.costs, grant: bx.grant || 0, rate: I.rate, term: I.term, own: I.own, rooms: I.roomRent, rent: Math.round(rentNow), tried: !!tp } : null; o.sum = summary(I, L, top, tp, atTop); o.saveM = Math.round(saveM); localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { }
     FH.touch();
     if (!shown) g('out').innerHTML = hold;
-    g('tryout').innerHTML = tp && tryShown ? table(at(tp, I, L), I) : '<p class="note2">Type a price and press <b>Show</b> to see the costs, deposit and repayments for it.</p>';
+    g('tryout').innerHTML = tp && tryShown ? table(at(tp, I, L), I) : '<p class="note2 phone-hide">Type a price and press <b>Show</b> to see the costs, deposit and repayments for it.</p>';
   }
 
 
@@ -404,7 +406,7 @@
   function srcNote() {
     if (!noPay) return; const typed = num('g0') + (g('g1') ? num('g1') : 0) > 0, was = g('src').dataset.typed; if (was === String(typed)) return; g('src').dataset.typed = typed;
     g('src').innerHTML = typed ? `<i class="ph ph-info"></i><p>Using the income you typed below. <a href="/app/">${noPay === 'in' ? 'Add it to my budget' : 'Build or open my budget'}</a></p>`
-      : `<i class="ph ph-info"></i><div><p>${noPay === 'in' ? 'Your budget has no salary yet.' : 'Start with your budget: it sets your income and living costs here.'} You can also type figures in below.</p><a class="btn sm" href="/app/">${noPay === 'in' ? 'Add my salary' : 'Build or open my budget'}</a></div>`;
+      : `<i class="ph ph-info"></i><div><p>${noPay === 'in' ? 'Your budget has no salary yet.' : 'Start with your budget: it sets your income and living costs here.'}<span class="phone-hide"> You can also type figures in below.</span></p><a class="btn sm" href="/app/">${noPay === 'in' ? 'Add my salary' : 'Build or open my budget'}</a></div>`;
   }
   async function load() {
     const synced = await FH.pull();
@@ -413,12 +415,12 @@
     try { const r = await fetch('/app/api/budget', { credentials: 'same-origin' }); if (r.ok) { signed = true; const j = await r.json(); B = j.budget; } } catch (e) { }
     if (!B) { try { const loc = JSON.parse(localStorage.getItem('eb.budget.v1') || 'null'); if (loc && Array.isArray(loc.lines)) B = loc; } catch (e) { } }
     const has = B && B.lines && B.lines.some(l => l.salary && +l.amount > 0);
-    if (has) { restore({ oth: 1, liv: 1, loans: 1, help: 1 }); fromBudget(B); g('src').className = 'src'; g('src').innerHTML = `<i class="ph ph-check-circle"></i><p>Using ${B.name ? "<b>" + B.name.replace(/[<>&]/g, "") + "</b>" : "your budget"}. Change anything below to try it another way. <a href="/app/">Edit my budget</a></p>`; }
+    if (has) { restore({ oth: 1, liv: 1, loans: 1, help: 1 }); fromBudget(B); g('src').className = 'src'; g('src').innerHTML = `<i class="ph ph-check-circle"></i><p>Using ${B.name ? "<b>" + B.name.replace(/[<>&]/g, "") + "</b>" : "your budget"}.<span class="phone-hide"> Change anything below to try it another way.</span> <a href="/app/">Edit my budget</a></p>`; }
     else { restore({}); noPay = signed ? 'in' : 'out'; }
     drawSals(); srcNote();
     budgetName = B && B.name ? B.name.replace(/[<>&]/g, '') : ''; isSigned = signed;
     await avgRate();
-    if (saved().done) { work(); } else { labels(); g('out').innerHTML = HOLD; g('tryout').innerHTML = '<p class="note2">Type a price and press <b>Show</b> to see the costs, deposit and repayments for it.</p>'; const I = inputs(), top = topPrice(I, lend(I)); g('try').placeholder = top ? 'Your top price: ' + $m(top) : 'Type a price'; }
+    if (saved().done) { work(); } else { labels(); g('out').innerHTML = HOLD; g('tryout').innerHTML = '<p class="note2 phone-hide">Type a price and press <b>Show</b> to see the costs, deposit and repayments for it.</p>'; const I = inputs(), top = topPrice(I, lend(I)); g('try').placeholder = top ? 'Your top price: ' + $m(top) : 'Type a price'; }
   }
   // Default interest rate: the Reserve Bank's average new variable rate for owner-occupiers (refreshed by the Worker).
   // A rate the person typed themselves is kept; "Use the average again" goes back to the RBA figure.

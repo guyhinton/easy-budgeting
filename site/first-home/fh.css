@@ -131,7 +131,18 @@ button.wif{padding:0;min-height:28px}.hpf{display:grid;grid-template-columns:rep
 .foldk{margin:6px 0}.foldk>summary{padding:8px 0;font-size:16px}.foldk>summary small{display:block;font-size:14px;font-weight:500;color:var(--muted);margin-top:2px;line-height:1.35}.foldk>summary .g{color:#18845A;font-weight:700}.foldk>summary .bad{color:#B42A2A;font-weight:700}
 .foldk:last-child:not([open])>summary{border-bottom:0}
 /* Budget on phones: the top price's table folds behind its heading. */
-.topt h3.shut{border-bottom:0;padding-bottom:0}.topt.shut .scroll,.topt:not(.shut) .tkey{display:none}
-.tkey{margin:0 0 8px;font-size:15px}.tkey .bad{color:#B42A2A;font-weight:700}
+.topt h3.shut{border-bottom:0;padding-bottom:0}.topt.shut>:not(h3){display:none}
+@media (max-width:600px){.golink span.phone-hide{display:none}}
 /* More menu: small group headings. */
 .fhgrp{margin:14px 0 2px;font-size:13px;font-weight:700;color:var(--muted)}.fhgrp:first-child{margin-top:2px}
+/* The bottom bar on phones. Boxes under 16px make an iPhone zoom in, which shifts the bar, so none are. The bar steps aside while typing,
+   as the keyboard would push it up the page, and it stays when the phone is turned sideways. */
+@media (max-width:600px){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
+body.typing .fhbar{display:none}
+@media (min-width:601px) and (max-height:500px) and (pointer:coarse){
+  .fhbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  .fhbar a,.fhbar button{border:0;background:none;min-height:44px;display:flex;justify-content:center;align-items:center;gap:6px;font:700 13px Figtree,system-ui,sans-serif;color:var(--muted);text-decoration:none}
+  .fhbar i{font-size:20px}.fhbar .on{color:var(--brand-d)}.stepper,.fhmoreb{display:none}
+  body{padding-bottom:calc(52px + env(safe-area-inset-bottom))}
+}
+@supports (padding:max(0px)){.wrap,.article{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}}
