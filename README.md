@@ -35,7 +35,7 @@ In Google Cloud Console, create an OAuth client (Web application) with this redi
 
 ## "Buy, rent or wait?" guidance (optional)
 
-First Home's When to buy page can ask Claude to weigh the page's figures against the latest headlines (`worker/guide.js`). Add the secret `ANTHROPIC_API_KEY` (from the Claude Console) and deploy again; without it the box stays hidden. Each answer costs a few cents, so people get 5 a day and the site stops at 100 a day (Worker variable `GUIDE_DAILY_MAX`). Set a monthly spend limit in the Console too.
+First Home's When to buy page can ask Claude to weigh the page's figures against the latest headlines (`worker/guide.js`). Add the GitHub secret `ANTHROPIC_API_KEY` (from the Claude Console), then deploy again (Actions > Deploy to Cloudflare > Run workflow): the deploy copies it to Cloudflare, so it doesn't need adding there. Without it the box stays hidden. Do the same after changing the key. Each answer costs a few cents, so people get 5 a day and the site stops at 100 a day (Worker variable `GUIDE_DAILY_MAX`). Set a monthly spend limit in the Console too.
 
 ## Apple sign-in
 
