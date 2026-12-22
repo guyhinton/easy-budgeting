@@ -37,6 +37,7 @@
 .fl input{width:100%}.fl{max-width:420px}
 .stale{background:#FFF1D6;border-radius:12px;padding:10px 12px;font-weight:600;font-size:15px}
 @media (max-width:600px){.sheet{padding:14px;border-radius:14px}.glance{grid-template-columns:1fr 1fr}.glance b{font-size:19px}.two{grid-template-columns:1fr}.st{font-size:14px}.shead h2{font-size:19px}}
+@media screen and (max-width:600px){.st th,.st td,.st td.n{white-space:normal!important}.st td.n{min-width:42%}.shead .logo{width:auto;height:auto;flex:none}.shead>div:first-child{min-width:0}}
 @media print{
   @page{size:A4;margin:14mm}
   body{background:#fff;padding:0!important}
@@ -60,10 +61,12 @@
   <h1>Your first home: for your bank or broker</h1>
   <div class="noprint">
     <p class="hint">A one-page summary of your First Home plan to give a lender, mortgage broker or guarantor. It's made on this device: nothing is sent anywhere until you send it yourself.</p>
+    <div id="tools">
     <label class="fl"><span>Names to show at the top (optional)</span><input id="names" type="text" autocomplete="name" placeholder="e.g. Sam Lee and Alex Chen"></label>
     <div class="acts"><button type="button" class="btn" id="print"><i class="ph ph-printer"></i> Print or save as PDF</button></div>
     <div class="acts"><button type="button" class="btn ghost" data-csv="figures"><i class="ph ph-file-csv"></i> Key figures (CSV)</button><button type="button" class="btn ghost" data-csv="homes"><i class="ph ph-file-csv"></i> Homes (CSV)</button><button type="button" class="btn ghost" data-csv="inspect"><i class="ph ph-file-csv"></i> Inspections (CSV)</button></div>
     <p class="hint">CSV files open in Excel, Numbers or Google Sheets. To print as a PDF, choose <b>Save as PDF</b> (or <b>Save to Files</b> on iPhone) as the printer.</p>
+    </div>
   </div>
   <div class="sheet" id="sheet"><p class="hint">Loading your plan…</p></div>
   <p class="note2 noprint" id="saved"></p>
@@ -88,19 +91,22 @@
   g('saved').innerHTML = synced ? '' : 'Saved on this device. <a href="/app/">Sign in</a> to see your plan on your other devices too.';
   g('names').value = A.names || '';
   g('names').oninput = () => { const a = load(AK); a.names = g('names').value.slice(0, 120); try { localStorage.setItem(AK, JSON.stringify(a)); } catch (e) { } FH.touch(); draw(); };
+  // Without First Home Plus: the headline figures only (they're on Budget too), with the full page, printing and spreadsheets behind the plan.
+  const LOCK = `<div class="calcbox noprint">${FHLockCard('Your full home loan summary', 'Deposit, loan, repayments at the bank\'s test rate, income and your shortlist, on one page. Print it, save a PDF or open it as a spreadsheet.')}</div>`;
+  if (FH.locked()) g('tools').hidden = true;
   const homes = () => I.homes.filter(h => h && h.status !== 'no');
 
   function draw() {
     const names = (load(AK).names || '').trim(), live = homes();
     const top = `<div class="shead"><div><h2>Home loan summary${names ? ' for ' + esc(names) : ''}</h2><small>${S ? 'Worked out ' + day(S.at) : 'Prepared ' + day(new Date().toISOString())}${S ? ' · Buying in ' + esc(STN[S.st] || S.st) : ''}</small></div><div class="logo">Easy Budgeting<br>First Home</div></div>`;
-    if (!S || !S.cols || !S.cols[0]) { g('sheet').innerHTML = top + `<p class="empty">Work out your price first. Open <a href="/first-home/">Budget</a> and press <b>Work out my price</b>, then come back here.</p>` + homesHtml(live); return; }
+    if (!S || !S.cols || !S.cols[0]) { g('sheet').innerHTML = top + `<p class="empty">Work out your price first. Open <a href="/first-home/">Budget</a> and press <b>Work out my price</b>, then come back here.</p>` + (FH.locked() ? LOCK : homesHtml(live)); return; }
     const c = S.cols.filter(Boolean), x = c[0], test = (S.rate + S.buf).toFixed(2);
     const row = (label, f, cls) => `<tr${cls ? ` class="${cls}"` : ''}><th>${label}</th>${c.map(y => `<td class="n">${f(y)}</td>`).join('')}</tr>`;
     const pct = (a, b) => b ? ` <small>(${(a / b * 100).toFixed(1)}%)</small>` : '';
     g('sheet').innerHTML = top
       + (A.done === false ? '<p class="stale noprint">Your details on Budget have changed since this was worked out. Open <a href="/first-home/">Budget</a> and press <b>Work out my price</b> to bring it up to date.</p>' : '')
       + `<div class="glance"><div><span>Price range</span><b>Up to ${$m(S.top)}</b><small>estimate</small></div><div><span>A bank might lend about</span><b>${$m(S.maxLend)}</b><small>tested at ${test}%</small></div><div><span>Savings for the purchase</span><b>${$m(x.deposit + x.duty + x.other - x.grant)}</b><small>before costs</small></div></div>`
-      + `<h3>Buying at ${c.length > 1 ? 'two prices' : 'your top price'}</h3><table class="st"><thead><tr><th></th>${c.map((y, i) => `<th class="n">${i ? 'Price being tried' : 'Top price'}</th>`).join('')}</tr></thead><tbody>`
+      + (FH.locked() ? LOCK : `<h3>Buying at ${c.length > 1 ? 'two prices' : 'your top price'}</h3><table class="st"><thead><tr><th></th>${c.map((y, i) => `<th class="n">${i ? 'Price being tried' : 'Top price'}</th>`).join('')}</tr></thead><tbody>`
       + row('Price', y => $m(y.p))
       + row('Savings', y => $m(y.deposit + y.duty + y.other - y.grant))
       + (c.some(y => y.grant) ? row(S.st === 'NT' ? 'HomeGrown Territory Grant' : 'First Home Owner Grant', y => y.grant ? `<span class="g">+${$m(y.grant)}</span>` : '$0') : '')
@@ -126,7 +132,7 @@
       + `<tr><th>Living costs</th><td class="n">${$m(S.liv)} a month${S.usedHem ? `<br><small>lender minimum ${$m(S.living)}</small>` : ''}</td></tr>`
       + `<tr><th>Other loan repayments</th><td class="n">${$m(S.loans)} a month</td></tr><tr><th>Credit card limits</th><td class="n">${$m(S.cards)}</td></tr>`
       + `<tr><th>HELP debt</th><td class="n">${S.help ? 'Yes' : 'No'}</td></tr><tr><th>Rates, water, insurance</th><td class="n">${$m(S.own)} a month</td></tr></tbody></table></div></div>`
-      + lookingHtml() + homesHtml(live);
+      + lookingHtml() + homesHtml(live));
   }
   function lookingHtml() {
     if (!P.pcs || !P.pcs.length) return '';

@@ -655,6 +655,20 @@ async function joinSheet() {
   };
   dlg('', draw);
 }
+// Sign out (your account, or More). First Home's own Sign out (first-home/sync.js) clears the same things.
+async function signOut() {
+  // Save any last changes first, so nothing is lost when this device's copy is cleared.
+  if (getLS('eb.dirty') === '1') { await push(); if (getLS('eb.dirty') === '1') { toast('Your latest changes have not saved yet. Check your connection, then sign out again.'); return; } }
+  // The First Home plan goes too, unless this device has changes that never reached the account.
+  const FHK = { afford: 'v1', prefs: 'prefs.v1', alerts: 'alerts.v1', inspect: 'inspect.v1', rent: 'rent.v1' }, here = Object.keys(FHK).filter(k => getLS('eb.firsthome.' + FHK[k]));
+  const at = getLS('eb.firsthome.at') || '', fh = here.length ? await call('GET', '/firsthome') : null, d = (fh && fh.ok && fh.data) || {};
+  const fhSaved = here.every(k => JSON.stringify(d[k]) === getLS('eb.firsthome.' + FHK[k])) || (!!at && (d.at || '') > at);
+  const r = await call('POST', '/signout'); if (!r.ok) { toast(r.error || 'Could not sign out. Please try again.'); return; }
+  acct.email = null;
+  // Signed-out devices keep no copy of the budget (it is safe in the account), so a shared computer shows nothing.
+  [KEY, 'eb.base', 'eb.dirty', 'eb.bk'].concat(fhSaved ? Object.keys(localStorage).filter(k => k.startsWith('eb.firsthome.')) : []).forEach(k => setLS(k, null));
+  location.href = '/?signedout=1';
+}
 function accountSheet() {
   if (!API) { dlg(`<h3>Sign in to save</h3><p>Signing in keeps your budget safe and brings it back on any device. It works on the live site, easybudgeting.com.au/app.</p><p class="note">In this preview your budget is kept in this browser only.</p><div class="dfoot"><button class="btn" type="button" id="s-x">OK</button></div>`, x => x.querySelector('#s-x').onclick = close); return; }
   const st = { step: 'email', email: '', msg: '', busy: false, confirmDel: false };
@@ -664,17 +678,10 @@ function accountSheet() {
       box.innerHTML = `<h3><i class="ph ph-user-circle" style="color:var(--brand)"></i>Your account</h3><p>Signed in as <b>${esc(acct.email)}</b>. Your budget saves automatically.${acct.share ? ' ' + shareLine() : ''}</p>
         <p class="note">${acct.state === 'error' ? 'The last save did not go through. It will try again.' : at ? 'Last saved ' + esc(new Date(at).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' })) + '.' : ''}</p>
         <div class="menu"><button type="button" id="a-sh"><i class="ph ph-users"></i>${acct.share ? 'Manage sharing' : 'Share with your partner'}</button><button type="button" id="a-out"><i class="ph ph-sign-out"></i>Sign out</button><button type="button" id="a-del"><i class="ph ph-trash"></i>${st.confirmDel ? 'Tap again to delete your account and saved budget' : 'Delete my account and saved budget'}</button></div>
-        <p class="note">Signing out keeps this budget on this device. Deleting removes your account and the saved copy; this device keeps its own copy.</p>
+        <p class="note">Signing out takes this budget off this device; it stays in your account. Deleting removes your account and the saved copy; this device keeps its own copy.</p>
         <div class="dfoot"><button class="btn" type="button" id="a-x">Done</button></div>`;
       box.querySelector('#a-x').onclick = close; box.querySelector('#a-sh').onclick = () => { close(); partnerSheet(); };
-      box.querySelector('#a-out').onclick = async () => {
-        // Save any last changes first, so nothing is lost when this device's copy is cleared.
-        if (getLS('eb.dirty') === '1') { await push(); if (getLS('eb.dirty') === '1') { toast('Your latest changes have not saved yet. Check your connection, then sign out again.'); return; } }
-        await call('POST', '/signout'); acct.email = null;
-        // Signed-out devices keep no copy of the budget (it is safe in the account), so a shared computer shows nothing.
-        setLS(KEY, null); setLS('eb.base', null); setLS('eb.dirty', null); setLS('eb.bk', null);
-        location.href = '/?signedout=1';
-      };
+      box.querySelector('#a-out').onclick = signOut;
       box.querySelector('#a-del').onclick = async () => { if (!st.confirmDel) { st.confirmDel = true; draw(box); return; } const r = await call('POST', '/account/delete'); if (r.ok) { acct.email = null; setLS('eb.base', null); setLS('eb.dirty', null); setState('off'); close(); toast('Your account and saved budget have been deleted.'); } else { st.msg = r.error || 'Could not delete. Please try again.'; draw(box); } };
       return;
     }
@@ -1117,6 +1124,7 @@ function more() {
     <button data-m="share" type="button"><i class="ph ph-share-network"></i>Share Easy Budgeting</button>
     ${installed() ? '' : '<button data-m="install" type="button"><i class="ph ph-device-mobile"></i>Add to your phone\'s home screen</button>'}
     <button data-m="signin" type="button"><i class="ph ph-user-circle"></i>${acct.email ? 'Your account (' + esc(acct.email) + ')' : 'Sign in to save your budget'}</button>
+    ${acct.email ? '<button data-m="signout" type="button"><i class="ph ph-sign-out"></i>Sign out</button>' : ''}
     <button data-m="new" type="button"><i class="ph ph-file-plus"></i>Start a new budget</button>
     ${acct.admin ? '<button data-m="admin" type="button"><i class="ph ph-users-three"></i>Sign-ups (only you see this)</button>' : ''}
     <a class="mi" href="/first-home/"><i class="ph ph-house-line"></i>Buy my first home</a>
@@ -1135,6 +1143,7 @@ function more() {
       if (m === 'install') installSheet();
       if (m === 'admin') location.href = '/app/admin';
       if (m === 'signin') accountSheet();
+      if (m === 'signout') signOut();
       if (m === 'partner') partnerSheet();
       if (m === 'about') dlg(`<h3>About Easy Budgeting</h3><p>Free, with no sign-up needed. Sign in only if you want your budget saved and kept across devices.</p><p class="note">Take-home pay uses Australian resident income tax (2026-27 and 2027-28 rates), the Medicare levy, the low income tax offset and HELP repayments. Medicare levy thresholds are 2025-26 figures until the ATO publishes newer ones. This is general information, not financial advice.</p><p class="note"><a href="/">About Easy Budgeting</a> · <a href="/how-to-build-a-budget">Budget guide</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p><div class="dfoot"><button class="btn" type="button" id="a-x">OK</button></div>`, x => x.querySelector('#a-x').onclick = close);
     });

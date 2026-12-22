@@ -125,7 +125,7 @@
   const ownY = (+x.own || 0) * 12; g('ownb').textContent = $m(ownY / 12);
   g('for').innerHTML = ph0 ? `At ${$m(x.p)}, ${x.tried ? 'the price you tried' : 'your top price'}` : `For ${x.tried ? 'the price you tried' : 'your top price'} on <a href="/first-home/">Budget</a>, ${$m(x.p)}: a ${$m(x.loan)} loan (${Math.round(x.loan / x.p * 100)}% of the price) at ${x.rate}% over ${x.term} years.`;
   // The tables over the years are part of First Home Plus; the weekly figures aren't.
-  const locked = FH.locked(); if (locked) { g('h3y').textContent = 'Each week'; FHLock(g('lbox'), 'Owning against renting, over time', 'Year by year, over 5, 10 and 15 years, and what waiting would cost.'); document.querySelectorAll('#grl,[data-more="What these figures assume"]').forEach(e => e.hidden = true); }
+  const locked = FH.locked(); if (locked) { g('h3y').textContent = 'Each week'; FHLock(g('lbox'), 'Which leaves you ahead, buying or renting?', `See the answer for your ${$m(x.p)} home: year by year, over 5, 10 and 15 years, and what each year of waiting costs or saves.`); document.querySelectorAll('#grl,[data-more="What these figures assume"]').forEach(e => e.hidden = true); }
   // Phones: the yearly rises sit together behind one line.
   if (ph0) { g('rrow').prepend(g('grl')); g('rset').open = false; }
   function draw() {

@@ -238,8 +238,20 @@ async function marketNews(env, state) {
 const FREE_ANSWERS = 5;
 // People with First Home Plus get PLUS_ANSWERS a month. Until it's on sale that's the owner and anyone given a free pass on the sign-ups page (pass:<email>).
 const PLUS_ANSWERS = 100;
-const hasPlus = async (env, s) => isAdmin(env, s) || !!await env.EB_KV.get('pass:' + s.email);
-// PLUS_GATE = "on" keeps Buy vs rent's tables, "Is it worth waiting?" and Renovate or rebuild (after one free try) for people with Plus. The pages hide their own parts.
+const ownPlus = async (env, email) => isAdmin(env, { email }) || !!await env.EB_KV.get('pass:' + email);
+// One plan covers both partners who share. Returns null, or { via, mate }: via is the partner's email when the plan is theirs,
+// and mate is the partner's uid when the two share one plan's answers.
+async function hasPlus(env, s) {
+  const mine = await ownPlus(env, s.email), bo = await budgetOwner(env, s), u = bo.u; let p = null;
+  if (bo.owner) p = bo.owner;
+  else if (u && u.partner && u.partner.status === 'joined') { const o = await getUser(env, u.partner.email); if (o && o.shared === s.uid) p = o; }
+  if (!p) return mine ? { via: '', mate: '' } : null;
+  const theirs = await ownPlus(env, p.email); if (!mine && !theirs) return null;
+  return { via: mine ? '' : p.email, mate: mine && theirs ? '' : p.uid };
+}
+// Answers used this month, counting the partner's where they share one plan.
+const planUsed = async (env, s, plus, month) => await answersUsed(env, s.uid, month) + (plus && plus.mate ? await answersUsed(env, plus.mate, month) : 0);
+// PLUS_GATE = "on" keeps Buy vs rent's tables, "Is it worth waiting?", Renovate or rebuild (after one free try), the bank summary and the daily email check for people with Plus. The pages hide their own parts.
 const gated = env => env.PLUS_GATE === 'on';
 const answersKey = (uid, month) => `rl:guide:${uid}:${month}`;
 const answersUsed = async (env, uid, month) => parseInt(await env.EB_KV.get(answersKey(uid, month)), 10) || 0;
@@ -554,8 +566,8 @@ async function api(req, env, path) {
     const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
     const owner = isAdmin(env, s);
     if (!owner && limitedHere('guide', s.uid, 6, 60)) return json({ ok: false, error: 'That\'s a lot at once. Please wait a minute, then try again.' }, 429);
-    const month = day.slice(0, 7), used = owner ? 0 : await answersUsed(env, s.uid, month);
-    const paid = owner || await hasPlus(env, s), most = paid ? PLUS_ANSWERS : FREE_ANSWERS, tryKey = 'fhtry:' + s.uid, once = plan && !paid && gated(env);
+    const month = day.slice(0, 7), pp = owner ? null : await hasPlus(env, s), used = owner ? 0 : await planUsed(env, s, pp, month);
+    const paid = owner || !!pp, most = paid ? PLUS_ANSWERS : FREE_ANSWERS, tryKey = 'fhtry:' + s.uid, once = plan && !paid && gated(env);
     if (once && await env.EB_KV.get(tryKey)) return json({ ok: false, plus: true, tried: true, error: 'You\'ve used your free try of Renovate or rebuild. First Home Plus covers any home.' }, 429);
     if (used >= most) return json(paid ? { ok: false, error: `You've used your ${most} AI answers this month. You get ${most} more on the 1st.` } : { ok: false, plus: true, error: `You've used your ${most} free AI answers this month. You get ${most} more on the 1st.` }, 429);
     if (await limited(env, 'guideall', day, parseInt(env.GUIDE_DAILY_MAX, 10) || 100, 86400)) return json({ ok: false, error: 'This is very popular today. Please try again tomorrow.' }, 429);
@@ -572,8 +584,8 @@ async function api(req, env, path) {
   // First Home Plus, before it goes on sale: which plan this person asked to hear about, and their free answers left this month.
   if (path === '/plus' && m === 'GET') {
     const cur = await env.EB_KV.get('plus:' + s.uid), month = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }).slice(0, 7);
-    const paid = await hasPlus(env, s);
-    return json({ ok: true, email: s.email, plan: cur ? JSON.parse(cur).p : '', paid, tried: gated(env) && !paid && !!await env.EB_KV.get('fhtry:' + s.uid), left: paid ? null : Math.max(0, FREE_ANSWERS - await answersUsed(env, s.uid, month)) });
+    const pp = await hasPlus(env, s), paid = !!pp, most = paid ? PLUS_ANSWERS : FREE_ANSWERS;
+    return json({ ok: true, email: s.email, plan: cur ? JSON.parse(cur).p : '', paid, via: paid ? pp.via : '', most, tried: gated(env) && !paid && !!await env.EB_KV.get('fhtry:' + s.uid), left: isAdmin(env, s) ? null : Math.max(0, most - await planUsed(env, s, pp, month)) });
   }
   if (path === '/plus' && m === 'POST') {
     const plan = (await body()).plan, k = 'plus:' + s.uid;
@@ -585,7 +597,7 @@ async function api(req, env, path) {
     if (!had) await notifyPlus(env, s.email, plan).catch(() => { });
     return json({ ok: true, plan });
   }
-  if (path === '/firsthome' && m === 'GET') { const bo = await budgetOwner(env, s), raw = await env.EB_KV.get('firsthome:' + bo.uid), gate = gated(env); return json(Object.assign({ ok: true, data: null, savedAt: null }, raw ? JSON.parse(raw) : {}, { fk: bo.uid, shared: bo.uid !== s.uid, share: shareInfo(bo.u), gate, plus: gate && await hasPlus(env, s) })); }
+  if (path === '/firsthome' && m === 'GET') { const bo = await budgetOwner(env, s), raw = await env.EB_KV.get('firsthome:' + bo.uid), gate = gated(env); return json(Object.assign({ ok: true, data: null, savedAt: null }, raw ? JSON.parse(raw) : {}, { fk: bo.uid, shared: bo.uid !== s.uid, share: shareInfo(bo.u), gate, plus: gate && !!await hasPlus(env, s) })); }
   if (path === '/firsthome' && m === 'PUT') {
     const text = await req.text(); if (text.length > 50000) return json({ ok: false, error: 'Too large to save.' }, 413);
     let b; try { b = JSON.parse(text); } catch (e) { return json({ ok: false, error: 'Bad data.' }, 400); }

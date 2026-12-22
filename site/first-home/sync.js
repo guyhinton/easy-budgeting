@@ -3,7 +3,7 @@
 window.FH = (() => {
   const KEYS = { afford: 'eb.firsthome.v1', prefs: 'eb.firsthome.prefs.v1', alerts: 'eb.firsthome.alerts.v1', inspect: 'eb.firsthome.inspect.v1', rent: 'eb.firsthome.rent.v1' }, AT = 'eb.firsthome.at', FK = 'eb.firsthome.fk', SENT = 'eb.firsthome.sent';
   const WAIT = 5000;   // save this long after the last change, so a run of changes is one save
-  let signed = false, timer = null, last = '', share = null, shared = false, fails = 0, locked = false;
+  let signed = false, timer = null, last = '', share = null, shared = false, fails = 0, locked = false, plus = false;
   const hooks = [];
   const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const mine = () => ({ afford: read(KEYS.afford), prefs: read(KEYS.prefs), alerts: read(KEYS.alerts), inspect: read(KEYS.inspect), rent: read(KEYS.rent) });
@@ -11,7 +11,7 @@ window.FH = (() => {
   // Put the account copy on this device in place of what's here.
   const take = d => { Object.keys(KEYS).forEach(k => setLS(KEYS[k], d && d[k] ? JSON.stringify(d[k]) : null)); setLS(AT, d ? d.at || '' : ''); };
   // locked: some parts need First Home Plus and this person hasn't got it (the Worker decides; see PLUS_GATE in wrangler.toml).
-  const note = j => { if ('gate' in j) locked = !!j.gate && !j.plus; if ('share' in j) share = j.share || null; if ('shared' in j) shared = !!j.shared; if (j.fk) setLS(FK, j.fk); hooks.forEach(f => { try { f(); } catch (e) { } }); };
+  const note = j => { if ('gate' in j) { plus = !!j.plus; locked = !!j.gate && !plus; } if ('share' in j) share = j.share || null; if ('shared' in j) shared = !!j.shared; if (j.fk) setLS(FK, j.fk); hooks.forEach(f => { try { f(); } catch (e) { } }); };
   const who = () => share && share.with ? share.with : 'your partner';
   function toast(msg) {
     const t = document.createElement('div'); t.className = 'fhtoast'; t.setAttribute('role', 'status'); t.textContent = msg;
@@ -42,7 +42,7 @@ window.FH = (() => {
   // (it just joined or left a shared plan), the account copy replaces this device's, so one person's plan never overwrites the other's.
   async function pull() {
     try {
-      const r = await fetch('/app/api/firsthome', { credentials: 'same-origin' }); if (!r.ok) { if (r.status === 401) locked = !!(await r.json()).gate; return false; }
+      const r = await fetch('/app/api/firsthome', { credentials: 'same-origin' }); if (!r.ok) { if (r.status === 401) note({ gate: (await r.json()).gate }); return false; }
       signed = true; const j = await r.json(), d = j.data, here = localStorage.getItem(AT) || '', was = localStorage.getItem(FK) || '';
       if (j.fk && j.fk !== was && (was || j.shared)) {
         // Pages read this device's copy only after pull() finishes, so they show the right plan straight away.
@@ -78,11 +78,29 @@ window.FH = (() => {
     last = JSON.stringify(mine());
     if (signed) await push();
   }
+  // Sign out: make sure the account has the latest plan, then leave nothing of it (or the budget) on this device. Returns why not, or ''.
+  const saveFirst = 'Your latest changes haven\'t saved yet. Check your connection, then try again.';
+  async function signOut() {
+    try { if (localStorage.getItem('eb.dirty') === '1') return 'Your budget has changes that haven\'t saved yet. Open My budget first, then sign out.'; } catch (e) { }
+    // Count anything changed on this page that hasn't been noted yet (Budget waits for "Work out my price"), or that was never dated.
+    touch(); if (!localStorage.getItem(AT) && Object.values(mine()).some(Boolean)) setLS(AT, new Date().toISOString());
+    clearTimeout(timer); timer = null;
+    try {
+      const get = async () => { const r = await fetch('/app/api/firsthome', { credentials: 'same-origin' }); return r.ok ? (((await r.json()).data || {}).at || '') : r.status === 401 ? null : undefined; };
+      const here = localStorage.getItem(AT) || ''; let there = await get();
+      if (there !== null && here > (there || '')) { await push(); there = await get(); if (here > (there || '')) return saveFirst; }
+      const r = await fetch('/app/api/signout', { method: 'POST', credentials: 'same-origin', headers: { 'X-EB': '1' } }); if (!r.ok) return 'That didn\'t work. Please try again.';
+      clearTimeout(timer); timer = null; signed = false;
+      Object.keys(localStorage).filter(k => k.startsWith('eb.firsthome.') || ['eb.budget.v1', 'eb.base', 'eb.bk'].includes(k)).forEach(k => setLS(k, null));
+      try { sessionStorage.removeItem('eb.fhback'); } catch (e) { }
+      return '';
+    } catch (e) { return saveFirst; }
+  }
   const flush = () => { if (timer) push(); };
   addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
   try { const mv = sessionStorage.getItem('eb.fhmoved'); if (mv) { sessionStorage.removeItem('eb.fhmoved'); toast(mv); } } catch (e) { }
-  return { pull, touch, erase, toast, signed: () => signed, locked: () => locked, share: () => share, shared: () => shared, onShare: f => hooks.push(f) };
+  return { pull, touch, erase, toast, signed: () => signed, locked: () => locked, plus: () => plus, signOut, share: () => share, shared: () => shared, onShare: f => hooks.push(f) };
 })();
 // A pop-up: a bottom sheet on phones, a centred dialog on computers. Pages use it too (e.g. Budget's "How we worked this out").
 // Long explanations: <div class="explain">…</div><button class="xbtn" data-explain="Title">…</button>. Computers show the text;
@@ -180,17 +198,18 @@ addEventListener('DOMContentLoaded', () => {
   // More on phones, under small headings: the plan, with partner sharing under When to buy; this page's extras; sharing; the app.
   // Start a new search is always last, away from the everyday items.
   const top3 = [['/app/', 'ph-wallet', 'My budget', 'My budget']].concat(S.slice(4)), SHARE = 'Tell a friend', PHONE = 'Add First Home to your phone';
-  const link = s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`, btn = i => `<button type="button" data-x="${i}"><i class="ph ${extras[i].dataset.icon || 'ph-info'}"></i>${extras[i].dataset.more}</button>`;
+  const tag = el => 'plus' in el.dataset ? '<span class="plustag">Plus</span>' : '';   // shown only to people without First Home Plus
+  const link = s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`, btn = i => `<button type="button" data-x="${i}"><i class="ph ${extras[i].dataset.icon || 'ph-info'}"></i>${extras[i].dataset.more}${tag(extras[i])}</button>`;
   const pick = f => extras.map((el, i) => f(el.dataset.more) ? btn(i) : '').join(''), pageX = pick(n => n !== SHARE && n !== PHONE), group = (name, items) => items ? `<h4 class="fhgrp">${name}</h4>` + items : '';
   // Plan-wide items, on phones in More and on computers in the header's More: guide, partner, broker summary, Plus, Easy Budgeting home, start again.
   const steps = link(['/first-home/?guide=1', 'ph-compass', '', 'Step-by-step guide']), partner = `<button type="button" data-act="partner"><i class="ph ph-users"></i><span class="fhpl">Share with your partner</span></button>`;
-  const plus = link(['/first-home/plus/', 'ph-sparkle', '', 'First Home Plus']), home = link(['/', 'ph-house', '', 'Easy Budgeting home']), erase = `<button type="button" data-act="erase"><i class="ph ph-arrow-counter-clockwise"></i>Start a new search</button>`;
+  const plus = link(['/first-home/plus/', 'ph-sparkle', '', '<span class="fhplus">First Home Plus</span>']), home = link(['/', 'ph-house', '', 'Easy Budgeting home']), erase = `<button type="button" data-act="erase"><i class="ph ph-arrow-counter-clockwise"></i>Start a new search</button>`, sign = '<span class="fhsign"></span>';
   const main = sheet('More', group('Plan', steps + top3.slice(0, 3).map(link).join('') + partner + top3.slice(3).map(link).join(''))
-    + group(/\/(alerts|inspect)\/$/.test(here) ? 'Find and inspect' : 'On this page', pageX) + group('Share', link(SUM) + pick(n => n === SHARE)) + group('App', plus + home + pick(n => n === PHONE) + erase));
+    + group(/\/(alerts|inspect)\/$/.test(here) ? 'Find and inspect' : 'On this page', pageX) + group('Share', link(SUM) + pick(n => n === SHARE)) + group('App', plus + home + pick(n => n === PHONE) + sign + erase));
   // Computers: page extras marked data-more-all (e.g. the AI email check on Inspect) go in the header's More too.
   const dx = phone ? [] : [...document.querySelectorAll('[data-more-all]')];
   const dpan = dx.map(el => { const p = sheet(el.dataset.more); p.querySelector('.fhb').appendChild(el); return p; });
-  const dmore = phone ? null : sheet('More', steps + partner + dx.map((el, i) => `<button type="button" data-dx="${i}"><i class="ph ${el.dataset.icon || 'ph-info'}"></i>${el.dataset.more}</button>`).join('') + link(SUM) + plus + home + erase);
+  const dmore = phone ? null : sheet('More', steps + partner + dx.map((el, i) => `<button type="button" data-dx="${i}"><i class="ph ${el.dataset.icon || 'ph-info'}"></i>${el.dataset.more}${tag(el)}</button>`).join('') + link(SUM) + plus + home + sign + erase);
   if (dmore) dmore.querySelectorAll('[data-dx]').forEach(b => b.onclick = () => { dmore.hidden = true; dpan[+b.dataset.dx].hidden = false; });
   if (dmore && hdrBtn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ghost fhmoreb'; b.innerHTML = '<i class="ph ph-dots-three-outline"></i> More'; b.onclick = () => { dmore.hidden = false; }; hdrBtn.before(b); }
 
@@ -209,6 +228,27 @@ addEventListener('DOMContentLoaded', () => {
   const label = () => { const sh = FH.share(); return sh && (sh.role === 'partner' || sh.status === 'joined') ? 'Shared with ' + sh.with : sh ? 'Invite sent to ' + sh.with : 'Share with your partner'; };
   FH.onShare(() => { document.querySelectorAll('.fhpl').forEach(e => e.textContent = label()); if (!ptab.hidden) ptab.querySelector('.fhb').innerHTML = partnerBody(); });
 
+  // Depends on who's here: Sign in or Sign out, "My Plus plan" for people who have it, and a Plus tag on what's behind it, or partly behind it, for people who don't.
+  document.querySelectorAll('.stepper a,.fhs>.fhb>a').forEach(a => { if (/\/(rent|market|summary)\/$/.test(a.getAttribute('href'))) a.insertAdjacentHTML('beforeend', '<span class="plustag">Plus</span>'); });
+  function whoami() {
+    document.body.classList.toggle('fhlocked', FH.locked());
+    document.querySelectorAll('.fhplus').forEach(e => e.textContent = FH.plus() ? 'My Plus plan' : 'First Home Plus');
+    document.querySelectorAll('.fhsign').forEach(e => { e.innerHTML = FH.signed() ? '<button type="button" data-act="signout"><i class="ph ph-sign-out"></i>Sign out</button>' : '<a href="/app/"><i class="ph ph-sign-in"></i>Sign in</a>'; });
+  }
+  whoami(); FH.onShare(whoami);
+  const stab = sheet('Sign out');
+  async function signOutTab() {
+    const ai = ['guide', 'plan'].some(k => { try { return !!localStorage.getItem('eb.firsthome.' + k + '.v1'); } catch (e) { return false; } });
+    openTab(stab, `<p id="sowho">Your plan and budget stay saved in your account, and come off this device.</p>${ai ? '<p class="note2">Your AI answers are kept only on this device, so they\'ll be erased.</p>' : ''}<p class="note2" role="status"></p><div class="fhbtns"><button type="button" class="btn ghost" data-stay>Stay signed in</button><button type="button" class="btn" data-out>Sign out</button></div>`);
+    stab.querySelector('[data-stay]').onclick = () => { stab.hidden = true; };
+    stab.querySelector('[data-out]').onclick = async ev => {
+      const b = ev.currentTarget; b.disabled = true; b.textContent = 'Signing out…';
+      const why = await FH.signOut(); if (!why) { location.href = '/?signedout=1'; return; }
+      stab.querySelector('[role=status]').textContent = why; b.disabled = false; b.textContent = 'Sign out';
+    };
+    try { const j = await (await fetch('/app/api/me', { credentials: 'same-origin' })).json(); if (j.ok) stab.querySelector('#sowho').insertAdjacentHTML('afterbegin', `You're signed in as <b>${esc(j.email)}</b>. `); } catch (e) { }
+  }
+
   // Start a new search: says what goes and whose, then clears the plan on this device and in the account.
   const etab = sheet('Start a new search');
   function eraseBody() {
@@ -223,6 +263,7 @@ addEventListener('DOMContentLoaded', () => {
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('[data-act]'); if (!a) return;
     if (a.dataset.act === 'partner') openTab(ptab, partnerBody());
+    if (a.dataset.act === 'signout') signOutTab();
     if (a.dataset.act === 'erase') {
       openTab(etab, eraseBody());
       etab.querySelector('[data-keep]').onclick = () => { etab.hidden = true; };
