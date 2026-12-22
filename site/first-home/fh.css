@@ -133,3 +133,5 @@ button.wif{padding:0;min-height:28px}.hpf{display:grid;grid-template-columns:rep
 /* Budget on phones: the top price's table folds behind its heading. */
 .topt h3.shut{border-bottom:0;padding-bottom:0}.topt.shut .scroll,.topt:not(.shut) .tkey{display:none}
 .tkey{margin:0 0 8px;font-size:15px}.tkey .bad{color:#B42A2A;font-weight:700}
+/* More menu: small group headings. */
+.fhgrp{margin:14px 0 2px;font-size:13px;font-weight:700;color:var(--muted)}.fhgrp:first-child{margin-top:2px}

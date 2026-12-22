@@ -186,7 +186,7 @@
     let lo = -30, hi = 30; const ends = sumsAt(lo).net > 0 && sumsAt(hi).net < 0; if (ends) for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; sumsAt(m).net > 0 ? lo = m : hi = m; }
     const even = Math.round(lo * 10) / 10;
     return `<table class="wcase"><thead><tr><th>If prices</th><th>This home costs</th><th>Waiting leaves you</th></tr></thead><tbody>${rows.map(({ v, w }) => `<tr><th>${moves(v)}${v === I.wg ? ' <small>(your figure)</small>' : ''}</th><td>${money(Math.round((P + w.up) / 1000) * 1000)}</td><td class="${w.net >= 0 ? 'g' : 'bad'}">${money(Math.abs(w.net))} ${w.net >= 0 ? 'better off' : 'worse off'}</td></tr>`).join('')}</tbody></table>`
-      + (ends ? `<p class="note2">Waiting comes out ahead unless prices ${even >= 0 ? `rise more than about ${even}% a year` : `fall by less than about ${-even}% a year`}.</p>` : '');
+      + (ends ? `<p class="note2">Waiting comes out ahead ${even > 0 ? `unless prices rise more than about ${even}% a year` : even < 0 ? `only if prices fall more than about ${-even}% a year` : 'only if prices fall'}.</p>` : '');
   }
   function drawWait() {
     const P = price(), who = home(); I.wb = g('wb').value; const [by, bm] = I.wb.split('-').map(Number), buyD = new Date(by, bm - 1, 1); I.wm = Math.max(1, (by - today.getFullYear()) * 12 + bm - 1 - today.getMonth()); I.wg = +g('wg').value || 0; I.ws = num(g('ws').value); I.wc = num(g('wc').value); I.ir = +g('ir').value || 0;
