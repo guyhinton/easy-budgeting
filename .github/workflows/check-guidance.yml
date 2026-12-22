@@ -1,0 +1,19 @@
+name: Check the AI guidance
+
+# One real answer from made-up figures, so a problem with the key, the credit or the answer shows up here. Costs a few cents a run.
+on:
+  push:
+    branches: [main]
+    paths: [worker/guide.js, tools/guidance/**, package-lock.json, .github/workflows/check-guidance.yml]
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm ci --no-audit --no-fund
+      - run: node tools/guidance/check.mjs
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
