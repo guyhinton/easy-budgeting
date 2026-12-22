@@ -3,6 +3,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 const MODEL = 'claude-opus-5-6';
+// US dollars per million tokens for that model (December 2026): used for the cost shown on the owner's sign-ups page. Change with MODEL.
+export const PRICE = { in: 4, out: 20 };
 const STATES = { NSW: 'New South Wales (Sydney)', VIC: 'Victoria (Melbourne)', QLD: 'Queensland (Brisbane)', WA: 'Western Australia (Perth)', SA: 'South Australia (Adelaide)', TAS: 'Tasmania (Hobart)', ACT: 'the ACT (Canberra)', NT: 'the Northern Territory (Darwin)' };
 // The figures accepted, each with its lowest and highest sensible value.
 const NUMS = {
@@ -84,7 +86,7 @@ export function strayAmounts(answer, given) {
 }
 
 const LEANS = ['buy', 'wait', 'rent', 'balanced'];
-// Returns { guide } or, when there's nothing fit to show, { why } for the logs and the site's owner.
+// Returns { guide } or, when there's nothing fit to show, { why } for the logs and the site's owner; and always the tokens used, which are what it cost.
 export async function guidance(env, f, items) {
   let why = '', fix = ''; const used = { in: 0, out: 0 };
   // baseURL is only for testing against a stand-in server.
@@ -94,11 +96,12 @@ export async function guidance(env, f, items) {
   const content = `Today is ${today}.\n\n<figures>\n${given}\n</figures>\n\n<headlines>\n${news || 'No headlines are available today. Say that the market news could not be checked, and lean on the figures.'}\n</headlines>`;
   // A second try if the answer breaks a rule; after that it's better to say nothing than to show a wrong figure.
   for (let go = 0; go < 2; go++) {
-    const r = await client.beta.messages.create({
+    let r;
+    try { r = await client.beta.messages.create({
       model: MODEL, max_tokens: 8000, system: SYSTEM, messages: [{ role: 'user', content: content + fix }],
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
       betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
-    });
+    }); } catch (e) { why = [e && e.status, e && e.message].filter(Boolean).join(' ').slice(0, 400); break; }
     used.in += r.usage.input_tokens; used.out += r.usage.output_tokens;
     if (r.stop_reason !== 'end_turn') { why = 'the AI stopped early: ' + r.stop_reason; continue; }
     let a = null; const block = r.content.filter(b => b.type === 'text').pop();

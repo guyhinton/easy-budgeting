@@ -39,7 +39,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .tag.g{background:#E8F0FE;color:#1A56C9}
 .msg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;text-align:center}
 .note{font-size:13px;color:var(--muted);margin-top:12px}
-@media(max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles .tile:first-child{grid-column:1/-1}}
+@media(max-width:700px){.wide{display:none}th,td{padding:9px 9px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles .tile:first-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -61,7 +61,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const today = dayKey(now), days = [];
     for (let i = 29; i >= 0; i--) { const k = dayKey(now - i * 864e5); days.push({ k, n: rows.filter(r => dayKey(r.created) === k).length }); }
     const max = Math.max(1, ...days.map(d => d.n));
-    out.innerHTML = visHtml() + `<h2 style="margin:18px 0 8px">Sign-ups</h2><div class="tiles">
+    out.innerHTML = visHtml() + aiHtml() + `<h2 style="margin:18px 0 8px">Sign-ups</h2><div class="tiles">
       <div class="tile"><b>${rows.length}</b><span>Accounts in total</span></div>
       <div class="tile"><b>${rows.filter(r => dayKey(r.created) === today).length}</b><span>New today</span></div>
       <div class="tile"><b>${within(7)}</b><span>Last 7 days</span></div>
@@ -81,7 +81,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
     a.download = 'easy-budgeting-signups-' + dayKey(Date.now()) + '.csv'; document.body.appendChild(a); a.click(); a.remove();
   };
-  let stats = null;
+  let stats = null, ai = null;
   function visHtml() {
     if (!stats) return '';
     const by = new Map(stats.map(d => [d.day, d])), now = Date.now(), today = dayKey(now), sum = (n, f) => { let t = 0; for (let i = 0; i < n; i++) { const d = by.get(dayKey(now - i * 864e5)); if (d) t += f(d); } return t; };
@@ -97,6 +97,18 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       <div class="chart"><h2>Devices per day, last 30 days</h2><div class="bars">${days.map(d => `<div class="${d.n ? '' : 'z'}" style="height:${d.n / max * 100}%" title="${d.k}: ${d.n} devices, ${d.nw} new"></div>`).join('')}</div>
       <div class="axis"><span>${days[0].k}</span><span>Today</span></div></div>${fhHtml(by, now, today, sum)}`;
   }
+  // AI answers ("Buy, rent or wait?" on When to buy) and what they cost, from the AI usage each one reported.
+  function aiHtml() {
+    if (!ai) return '';
+    const by = new Map(ai.ai.map(d => [d.day, d])), now = Date.now(), today = dayKey(now), usd = v => 'US$' + v.toFixed(2);
+    const last = n => Array.from({ length: n }, (_, i) => by.get(dayKey(now - i * 864e5))).filter(Boolean), month = ai.ai.filter(d => d.day.slice(0, 7) === today.slice(0, 7));
+    const row = (name, list) => { const t = k => list.reduce((a, d) => a + d[k], 0), a = t('a'), c = t('usd'); return `<tr><td>${name}</td><td class="n">${a}</td><td class="n">${t('f')}</td><td class="n">${usd(c)}</td><td class="n wide">${a ? usd(c / a) : ''}</td></tr>`; };
+    return `<h2 style="margin:22px 0 8px">AI answers: "Buy, rent or wait?"</h2>
+      <div class="tbl"><table><thead><tr><th></th><th style="text-align:right">Answers</th><th style="text-align:right">Failed</th><th style="text-align:right">Cost, est.</th><th class="wide" style="text-align:right">Per answer</th></tr></thead><tbody>
+      ${row('Today', last(1))}${row('Last 7 days', last(7))}${row('Last 30 days', last(30))}${row('This month', month)}${row('<b>All time</b>', ai.ai)}
+      </tbody></table></div>
+      <p style="color:#7a6a6a;font-size:13px;margin:6px 0 18px">Counted from 22 December 2026, your own tries included. The site stops at ${ai.aiMax} tries a day. Cost is in US dollars, worked out from the AI usage of each answer, so your bill in the <a href="https://platform.claude.com" target="_blank" rel="noopener">Claude Console</a> is the exact figure.</p>`;
+  }
   // First Home: one line per page. A device counts once per page per day, so 7 and 30 days add up the daily counts.
   function fhHtml(by, now, today, sum) {
     const P = [['budget', 'Budget'], ['wants', 'Homes'], ['alerts', 'Alerts'], ['inspect', 'Inspect'], ['buy', 'Buy'], ['rent', 'Buy vs rent'], ['market', 'When to buy']];
@@ -110,7 +122,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
       </tbody></table></div>
       <p style="color:#7a6a6a;font-size:13px;margin:6px 0 18px">Each device counts once per page per day, so a person who opens Budget on 3 different days counts 3 times in the 7 and 30 day columns.</p>`;
   }
-  fetch('/app/api/admin/stats', { credentials: 'same-origin' }).then(r => r.json()).then(j => { if (j.ok) { stats = j.days; if (!csvBtn.hidden) draw(document.getElementById('q') ? document.getElementById('q').value : ''); } }).catch(() => { });
+  fetch('/app/api/admin/stats', { credentials: 'same-origin' }).then(r => r.json()).then(j => { if (j.ok) { stats = j.days; ai = j.aiOn || (j.ai && j.ai.length) ? j : null; if (!csvBtn.hidden) draw(document.getElementById('q') ? document.getElementById('q').value : ''); } }).catch(() => { });
   fetch('/app/api/admin/users', { credentials: 'same-origin' }).then(r => r.json().then(j => ({ s: r.status, j }))).then(({ s, j }) => {
     if (s === 401) { location.href = '/app/'; return; }
     if (!j.ok) { out.innerHTML = `<div class="msg">${esc(j.error || 'Could not load the list.')}</div>`; return; }

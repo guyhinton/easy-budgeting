@@ -1,5 +1,5 @@
 import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so it is never a public file
-import { cleanFigures, guidance } from './guide.js';
+import { cleanFigures, guidance, PRICE } from './guide.js';
 // Easy Budgeting Worker: serves the landing pages at /, the app at /app/ and its API at /app/api/.
 // Modelled on the Easy School Fees Planner Worker (sign-in codes, guess limits, signed tokens), without Stripe, trials or AI.
 //
@@ -49,7 +49,7 @@ import { cleanFigures, guidance } from './guide.js';
 //                         ESP_ORIGINS, ERP_ORIGINS (optional extra planner origins for testing, e.g. https://x.workers.dev)
 //                         ADMIN_EMAILS (who may see the sign-up list), NOTIFY_TO (gets an email per new sign-up; default hello@)
 //
-// KV records: user:<email> { uid, email, created, via }, budget:<uid> { budget, savedAt }, code:<email> (10 minutes), invite:<token> (14 days), xp:<code> (planner import, 10 minutes), rl:<kind>:<key> (guess limits)
+// KV records: user:<email> { uid, email, created, via }, budget:<uid> { budget, savedAt }, code:<email> (10 minutes), invite:<token> (14 days), xp:<code> (planner import, 10 minutes), rl:<kind>:<key> (guess limits), gd:<day> (AI answers and tokens)
 
 const COOKIE = 'eb_s', SESSION_DAYS = 30, CODE_MINUTES = 10, CODE_TRIES = 5, BUDGET_MAX = 300000;
 const json = (o, status = 200, headers = {}) => new Response(JSON.stringify(o), { status, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, headers) });
@@ -228,6 +228,15 @@ async function marketNews(env, state) {
   const rec = { items: items.slice(0, 8), from: used, fetched: new Date().toISOString() };
   if (rec.items.length) await env.EB_KV.put(key, JSON.stringify(rec), { expirationTtl: 6 * 3600 });
   return rec;
+}
+
+// AI answers per Sydney day, for the sign-ups page: answers given (a), tries that gave none (f), tokens in and out (i, o).
+// The numbers are kept as metadata too, so the page reads every day with one list call.
+async function countGuide(env, day, g) {
+  const k = 'gd:' + day, c = Object.assign({ a: 0, f: 0, i: 0, o: 0 }, JSON.parse(await env.EB_KV.get(k) || '{}'));
+  if (g.guide) c.a++; else c.f++;
+  c.i += g.used.in; c.o += g.used.out;
+  await env.EB_KV.put(k, JSON.stringify(c), { metadata: c, expirationTtl: 60 * 60 * 24 * 800 });
 }
 
 async function api(req, env, path) {
@@ -421,7 +430,8 @@ async function api(req, env, path) {
     if (!isAdmin(env, s)) return json({ ok: false, error: 'Not found.' }, 404);
     const keys = await listAll(env, 'stat:'), days = [];
     for (const k of keys.slice(-60)) { const v = await env.EB_KV.get(k.name); if (v) days.push(Object.assign({ day: k.name.slice(5) }, JSON.parse(v))); }
-    return json({ ok: true, days: days.reverse() });
+    const ai = (await listAll(env, 'gd:')).map(k => { const c = k.metadata || {}; return { day: k.name.slice(3), a: c.a || 0, f: c.f || 0, usd: ((c.i || 0) * PRICE.in + (c.o || 0) * PRICE.out) / 1e6 }; });
+    return json({ ok: true, days: days.reverse(), ai, aiOn: !!env.ANTHROPIC_API_KEY, aiMax: parseInt(env.GUIDE_DAILY_MAX, 10) || 100 });
   }
 
   if (path === '/partner/invite' && m === 'POST') {
@@ -516,7 +526,8 @@ async function api(req, env, path) {
     const owner = isAdmin(env, s);
     if (!owner && await limited(env, 'guide', s.uid + ':' + day, 5, 86400)) return json({ ok: false, error: 'You\'ve used today\'s 5 goes. Try again tomorrow.' }, 429);
     if (await limited(env, 'guideall', day, parseInt(env.GUIDE_DAILY_MAX, 10) || 100, 86400)) return json({ ok: false, error: 'This is very popular today. Please try again tomorrow.' }, 429);
-    let g; try { g = await guidance(env, f, (await marketNews(env, f.st)).items); } catch (e) { g = { why: [e && e.status, e && e.message].filter(Boolean).join(' ').slice(0, 400) }; }
+    const g = await guidance(env, f, (await marketNews(env, f.st)).items);
+    await countGuide(env, day, g).catch(() => { });
     if (g.guide) return json({ ok: true, guide: g.guide });
     // The reason goes to the logs, and to the site's owner on screen; everyone else sees the plain message.
     console.log('guide: failed:', g.why);
