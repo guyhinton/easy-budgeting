@@ -162,6 +162,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
         </div>
       </div>
     </div>
+    <div id="back"></div>
     <div id="inbox"></div>
     <div id="homes"></div>
     <div class="fhmap" id="hmap" hidden></div><p class="hint" id="hmapnote" hidden></p>
@@ -562,6 +563,14 @@ Leave out homes that don't match. If nothing matches, don't send anything. Don't
   g('ai-copy').onclick = async () => { const b = g('ai-copy'); try { await navigator.clipboard.writeText(g('ai-prompt').value); } catch (e) { g('ai-prompt').select(); document.execCommand('copy'); } b.innerHTML = '<i class="ph ph-check"></i> Copied'; setTimeout(() => b.innerHTML = '<i class="ph ph-copy"></i> Copy instructions', 2500); };
   fetch('/app/api/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.email) { mine = j.email; if (I.ai) drawAi(); g('me').innerHTML = '<b>' + esc(j.email) + '</b>'; document.querySelectorAll('.aime').forEach(e => e.innerHTML = '<b>' + esc(j.email) + '</b>'); } }).catch(() => { });
 
+  // This device had homes that the account's newer list has none of (FH.rescued): offer them back.
+  function drawBack() {
+    const h = FH.rescued ? FH.rescued() : []; if (!h.length) { g('back').innerHTML = ''; return; }
+    g('back').innerHTML = `<div class="inbox"><h4>Bring back ${h.length === 1 ? 'your home' : 'your ' + h.length + ' homes'}?</h4><p class="hint">Saved on this device, but missing from your list: ${esc(h.slice(0, 3).map(x => x.addr || 'a home').join('; '))}${h.length > 3 ? ' and more' : ''}.</p><button type="button" class="btn sm" data-back>Bring back</button> <button type="button" class="btn sm ghost" data-noback>No thanks</button></div>`;
+    g('back').querySelector('[data-back]').onclick = () => { I.homes = h.concat(I.homes); FH.rescued(true); save(); drawAll(); drawBack(); };
+    g('back').querySelector('[data-noback]').onclick = () => { FH.rescued(true); drawBack(); };
+  }
+  drawBack();
   // Setting this up is part of First Home Plus. Forwarding emails to homes@ yourself isn't.
   if (FH.locked()) FHLock(g('aibox'), 'New homes, added for you each day', 'Homes from your realestate.com.au and Domain alerts appear here by themselves, for you to keep or skip. Works with Gmail, Outlook, iCloud and most other email.');
   drawAll(); drawRemind(); drawAi(); FHPlan.ready(drawHomes);

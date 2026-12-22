@@ -24,10 +24,24 @@ window.FH = (() => {
     if (!fails++) toast('Not saved to your account yet. Your changes are safe on this device, and we\'ll keep trying.');
     if (!timer) timer = setTimeout(push, Math.min(300000, 30000 * 2 ** (fails - 1)));
   }
-  async function push() {
+  // First sign-in on this device (or the first since signing out). The account's plan always stays: a page opened while signed out saves
+  // its blank boxes with a later date, and that must never replace it. Only what's new here is added: parts the account doesn't have, a
+  // finished Budget where the account's isn't, and homes that aren't on its list.
+  const homeKey = h => [h.url, (h.addr || '').toLowerCase().replace(/[^a-z0-9]/g, '')].filter(Boolean);
+  function blend(d, m) {
+    const o = Object.assign({}, d); Object.keys(KEYS).forEach(k => { if (!o[k] && m[k]) o[k] = m[k]; });
+    if (m.afford && m.afford.done && !(d.afford && d.afford.done)) o.afford = m.afford;
+    const mh = (m.inspect && m.inspect.homes) || [];
+    if (d.inspect && mh.length) { const dh = d.inspect.homes || [], have = new Set(dh.flatMap(homeKey)); o.inspect = Object.assign({}, d.inspect, { homes: dh.concat(mh.filter(h => !homeKey(h).some(x => have.has(x)))) }); }
+    return o;
+  }
+  // None of this device's homes are on the account's newer list: keep them aside so Inspect can offer them back (see rescued()).
+  const RES = 'eb.firsthome.rescue.v1';
+  const rescue = d => { const mh = ((read(KEYS.inspect) || {}).homes || []), dh = ((d && d.inspect) || {}).homes || []; const have = new Set(dh.flatMap(homeKey)); if (mh.length && !mh.some(h => homeKey(h).some(x => have.has(x)))) setLS(RES, JSON.stringify(mh)); };
+  async function push(gone) {
     clearTimeout(timer); timer = null;
     setLS(SENT, (localStorage.getItem(AT) || '') + '|' + Date.now());
-    const body = JSON.stringify({ data: Object.assign(mine(), { at: localStorage.getItem(AT) || '' }), fk: localStorage.getItem(FK) || undefined });
+    const body = JSON.stringify({ data: Object.assign(mine(), { at: localStorage.getItem(AT) || '' }), fk: localStorage.getItem(FK) || undefined, erase: gone === true || undefined });
     try {
       const r = await fetch('/app/api/firsthome', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-EB': '1' }, body, keepalive: true });
       if (r.status === 401) { signed = false; setLS(SENT, null); toast('You\'ve been signed out. Sign in again to save to your account. Your changes are safe on this device.'); }
@@ -47,7 +61,10 @@ window.FH = (() => {
       if (j.fk && j.fk !== was && (was || j.shared)) {
         // Pages read this device's copy only after pull() finishes, so they show the right plan straight away.
         take(d); toast(j.shared ? 'You\'re now seeing the plan you share with ' + ((j.share && j.share.with) || 'your partner') + '.' : 'This is your own First Home plan again.');
-      } else if (d && (d.at || '') > here) take(d);
+      } else if (d && !was && here) {
+        const m = mine(), o = blend(d, m), more = Object.keys(KEYS).some(k => JSON.stringify(o[k] || null) !== JSON.stringify(d[k] || null));
+        take(Object.assign(o, { at: more ? new Date().toISOString() : d.at })); setLS(FK, j.fk); if (more) push();
+      } else if (d && (d.at || '') > here) { rescue(d); take(d); }
       else if (here && (!d || here > (d.at || ''))) {
         // The page just left may still be sending this same copy: check again shortly instead of sending it twice.
         const [at, when] = (localStorage.getItem(SENT) || '').split('|');
@@ -73,10 +90,10 @@ window.FH = (() => {
   // Start a new search: clear every First Home page on this device and, when signed in, the plan in the account (a shared plan for both).
   async function erase() {
     clearTimeout(timer); timer = null;
-    Object.values(KEYS).forEach(k => setLS(k, null)); setLS('eb.firsthome.guide.v1', null); setLS('eb.firsthome.plan.v1', null); setLS(AT, new Date().toISOString());
+    Object.values(KEYS).forEach(k => setLS(k, null)); setLS('eb.firsthome.guide.v1', null); setLS('eb.firsthome.plan.v1', null); setLS(RES, null); setLS(AT, new Date().toISOString());
     try { sessionStorage.removeItem('eb.fhback'); } catch (e) { }
     last = JSON.stringify(mine());
-    if (signed) await push();
+    if (signed) await push(true);
   }
   // Sign out: make sure the account has the latest plan, then leave nothing of it (or the budget) on this device. Returns why not, or ''.
   const saveFirst = 'Your latest changes haven\'t saved yet. Check your connection, then try again.';
@@ -100,7 +117,9 @@ window.FH = (() => {
   addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
   try { const mv = sessionStorage.getItem('eb.fhmoved'); if (mv) { sessionStorage.removeItem('eb.fhmoved'); toast(mv); } } catch (e) { }
-  return { pull, touch, erase, toast, signed: () => signed, locked: () => locked, shareOpen: () => open, plus: () => plus, signOut, share: () => share, shared: () => shared, onShare: f => hooks.push(f) };
+  // Homes set aside by rescue(). rescued(true) forgets them.
+  const rescued = done => { const h = read(RES) || []; if (done) setLS(RES, null); return h; };
+  return { rescued, pull, touch, erase, toast, signed: () => signed, locked: () => locked, shareOpen: () => open, plus: () => plus, signOut, share: () => share, shared: () => shared, onShare: f => hooks.push(f) };
 })();
 // A pop-up: a bottom sheet on phones, a centred dialog on computers. Pages use it too (e.g. Budget's "How we worked this out").
 // Long explanations: <div class="explain">…</div><button class="xbtn" data-explain="Title">…</button>. Computers show the text;
