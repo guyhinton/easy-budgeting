@@ -259,10 +259,29 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
     } catch (e) { }
     delete h.busy; save(); drawAll();
   }
+  // Inspection times copied from a listing page, e.g. "Sat, 27 Dec 10:00am - 10:30am" (Domain) or "Saturday 27 Dec 10:00 am - 10:30 am"
+  // (realestate.com.au). The next one to come wins. Returns { at: 'YYYY-MM-DDTHH:MM', mins } or null.
+  function timeFrom(text) {
+    const M = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 }, now = new Date();
+    let best = null;
+    for (const m of String(text).matchAll(/(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?[^\d]{0,40}?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)(?:\s*(?:-|–|to)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm))?/gi)) {
+      const mo = M[m[2].toLowerCase()]; let y = now.getFullYear(); if (mo < now.getMonth() + 1 - 1) y++;
+      const h = +m[3] % 12 + (/pm/i.test(m[5]) ? 12 : 0), mi = +(m[4] || 0), p2 = n => String(n).padStart(2, '0');
+      const at = `${y}-${p2(mo)}-${p2(m[1])}T${p2(h)}:${p2(mi)}`;
+      const end = m[6] ? (+m[6] % 12 + (/pm/i.test(m[8]) ? 12 : 0)) * 60 + +(m[7] || 0) : 0, mins = end ? end - (h * 60 + mi) : 15;
+      const r = { at, mins: mins > 0 && mins <= 180 ? mins : 15 };
+      if (at.slice(0, 10) >= today ? (!best || best.at.slice(0, 10) < today || at < best.at) : !best) best = r;
+    }
+    return best;
+  }
+  function setTime(h, t) { h.at = t.at; h.mins = t.mins; if (h.at.slice(0, 10) >= today) I.day = h.at.slice(0, 10); save(); drawAll(); }
   document.addEventListener('paste', e => {
     const t = e.target, txt = (e.clipboardData && e.clipboardData.getData('text') || '').trim();
-    if (!/^https?:\/\/\S+$/.test(txt) || (t !== g('url') && t.closest && t.closest('input,textarea,select'))) return;
-    e.preventDefault(); quickAdd(txt);
+    if (t !== g('url') && t.closest && t.closest('input,textarea,select')) return;
+    if (/^https?:\/\/\S+$/.test(txt)) { e.preventDefault(); quickAdd(txt); return; }
+    // A time pasted anywhere on the page goes to the home that's open for editing.
+    const tm2 = timeFrom(txt), open = I.homes.find(x => x.id === openId);
+    if (tm2 && open) { e.preventDefault(); setTime(open, tm2); }
   });
   // Homes forwarded by email (the Worker puts them in I.inbox): keep moves one to the list, skip drops it.
   function drawInbox() {
@@ -308,6 +327,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
       ${h.id === openId ? `<div class="hedit">
         <div class="row2"><label class="fl"><span>Inspection</span><input type="datetime-local" step="300" data-f="at" value="${esc(h.at)}"></label>
         <label class="fl"><span>Price guide</span><input type="text" data-f="price" value="${esc(h.price)}"></label></div>
+        <label class="fl"><span>Or paste the inspection time from the listing</span><input type="text" data-paste-at placeholder="e.g. Sat 27 Dec 10:00am - 10:30am" autocomplete="off"></label>
         <label class="fl"><span>Address</span><input type="text" data-f="addr" value="${esc(h.addr)}"></label>
         <label class="fl"><span>Notes</span><textarea data-f="notes" rows="3" placeholder="What you liked, what worried you, what the agent said">${esc(h.notes)}</textarea></label>
         <button type="button" class="btn ghost sm" data-del><i class="ph ph-trash"></i> Remove</button></div>` : ''}</div>`).join('') + (hid ? `<button type="button" class="linkbtn" id="shno">${showNo ? 'Hide' : 'Show'} ${hid} not for me</button>` : '') : '<p class="empty">No homes yet. Paste the first link above.</p>';
@@ -332,6 +352,8 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
           }
         };
       }
+      const pa = el.querySelector('[data-paste-at]');
+      if (pa) pa.oninput = () => { pa.setCustomValidity(''); const t = timeFrom(pa.value); if (t) setTime(h, t); else if (pa.value.trim().length > 6) pa.setCustomValidity('No day and time found'), pa.reportValidity(); };
       el.querySelector('[data-rm]').onclick = () => removeHome(h);
       const del = el.querySelector('[data-del]'); if (del) del.onclick = () => removeHome(h);
     });
