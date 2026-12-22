@@ -1,5 +1,6 @@
 import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so it is never a public file
 import { cleanFigures, guidance, PRICE } from './guide.js';
+import { cleanHome, homePlan } from './homeplan.js';
 // Easy Budgeting Worker: serves the landing pages at /, the app at /app/ and its API at /app/api/.
 // Modelled on the Easy School Fees Planner Worker (sign-in codes, guess limits, signed tokens), without Stripe, trials or AI.
 //
@@ -17,6 +18,7 @@ import { cleanFigures, guidance, PRICE } from './guide.js';
 //   GET  /app/api/rate          average new owner-occupier variable home loan rate (RBA F6 FLRHOFVA, checked daily, KV rate:oo2)
 //   GET  /app/api/market?st=     latest housing market headlines (Google News RSS, cached 6h in KV mkt:<state>) for First Home's When to buy page
 //   POST /app/api/guide          signed in: { figures } (numbers only) in, a short buy, rent or wait conclusion out, from Claude (needs ANTHROPIC_API_KEY; worker/guide.js)
+//   POST /app/api/guide/home     signed in: { home } (listing text and details of one home) in, live in it, renovate or rebuild out (worker/homeplan.js)
 //   GET  /app/api/geo?q=         an address's latitude/longitude (Nominatim, cached in KV geo:<hash>), for the First Home map
 //   GET  /app/api/listing?url=    signed in: address, price guide and next inspection read from a realestate.com.au/Domain listing (when the site allows)
 //   GET|PUT /app/api/firsthome    the first home buyer pages' own data (afford, wants, alerts, inspect), so it follows them across devices.
@@ -231,11 +233,12 @@ async function marketNews(env, state) {
 }
 
 // AI answers per Sydney day, for the sign-ups page: answers given (a), tries that gave none (f), tokens in and out (i, o).
+// h holds the same four for "Renovate or rebuild?", which are included in the totals too.
 // The numbers are kept as metadata too, so the page reads every day with one list call.
-async function countGuide(env, day, g) {
+async function countGuide(env, day, g, plan) {
   const k = 'gd:' + day, c = Object.assign({ a: 0, f: 0, i: 0, o: 0 }, JSON.parse(await env.EB_KV.get(k) || '{}'));
-  if (g.guide) c.a++; else c.f++;
-  c.i += g.used.in; c.o += g.used.out;
+  const add = t => { if (g.guide) t.a++; else t.f++; t.i += g.used.in; t.o += g.used.out; };
+  add(c); if (plan) add(c.h = Object.assign({ a: 0, f: 0, i: 0, o: 0 }, c.h));
   await env.EB_KV.put(k, JSON.stringify(c), { metadata: c, expirationTtl: 60 * 60 * 24 * 800 });
 }
 
@@ -430,7 +433,7 @@ async function api(req, env, path) {
     if (!isAdmin(env, s)) return json({ ok: false, error: 'Not found.' }, 404);
     const keys = await listAll(env, 'stat:'), days = [];
     for (const k of keys.slice(-60)) { const v = await env.EB_KV.get(k.name); if (v) days.push(Object.assign({ day: k.name.slice(5) }, JSON.parse(v))); }
-    const ai = (await listAll(env, 'gd:')).map(k => { const c = k.metadata || {}; return { day: k.name.slice(3), a: c.a || 0, f: c.f || 0, usd: ((c.i || 0) * PRICE.in + (c.o || 0) * PRICE.out) / 1e6 }; });
+    const ai = (await listAll(env, 'gd:')).map(k => { const c = k.metadata || {}, one = t => ({ a: t.a || 0, f: t.f || 0, usd: ((t.i || 0) * PRICE.in + (t.o || 0) * PRICE.out) / 1e6 }); return Object.assign({ day: k.name.slice(3), h: one(c.h || {}) }, one(c)); });
     return json({ ok: true, days: days.reverse(), ai, aiOn: !!env.ANTHROPIC_API_KEY, aiMax: parseInt(env.GUIDE_DAILY_MAX, 10) || 100 });
   }
 
@@ -519,18 +522,20 @@ async function api(req, env, path) {
     return json(Object.assign({ ok: true, url: u }, await readListing(u)));
   }
   // "Buy, rent or wait?": each answer costs money, so it's counted in KV: 5 a day each, and a daily most for everyone.
-  if (path === '/guide' && m === 'POST') {
+  // "Renovate or rebuild?" (/guide/home) shares the same limits and is counted separately for the cost table.
+  if ((path === '/guide' || path === '/guide/home') && m === 'POST') {
     if (!env.ANTHROPIC_API_KEY) return json({ ok: false, error: 'This isn\'t switched on yet.' }, 503);
-    const f = cleanFigures((await body()).figures); if (!f) return json({ ok: false, error: 'Some figures are missing. Check Budget, then try again.' }, 400);
+    const b = await body(), plan = path === '/guide/home', f = plan ? cleanHome(b.home) : cleanFigures(b.figures);
+    if (!f) return json({ ok: false, error: plan ? 'Paste a bit more of the listing\'s description, then try again.' : 'Some figures are missing. Check Budget, then try again.' }, 400);
     const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
     const owner = isAdmin(env, s);
-    if (!owner && await limited(env, 'guide', s.uid + ':' + day, 5, 86400)) return json({ ok: false, error: 'You\'ve used today\'s 5 goes. Try again tomorrow.' }, 429);
+    if (!owner && await limited(env, 'guide', s.uid + ':' + day, 5, 86400)) return json({ ok: false, error: 'You\'ve used today\'s 5 AI answers. Try again tomorrow.' }, 429);
     if (await limited(env, 'guideall', day, parseInt(env.GUIDE_DAILY_MAX, 10) || 100, 86400)) return json({ ok: false, error: 'This is very popular today. Please try again tomorrow.' }, 429);
-    const g = await guidance(env, f, (await marketNews(env, f.st)).items);
-    await countGuide(env, day, g).catch(() => { });
+    const g = plan ? await homePlan(env, f) : await guidance(env, f, (await marketNews(env, f.st)).items);
+    await countGuide(env, day, g, plan).catch(() => { });
     if (g.guide) return json({ ok: true, guide: g.guide });
     // The reason goes to the logs, and to the site's owner on screen; everyone else sees the plain message.
-    console.log('guide: failed:', g.why);
+    console.log(path + ': failed:', g.why);
     return json({ ok: false, error: 'We couldn\'t put this together just now. Please try again in a few minutes.' + (owner ? ' (Only you see this, as the owner: ' + g.why + ')' : '') }, 502);
   }
   if (path === '/firsthome' && m === 'GET') { const bo = await budgetOwner(env, s), raw = await env.EB_KV.get('firsthome:' + bo.uid); return json(Object.assign({ ok: true, data: null, savedAt: null }, raw ? JSON.parse(raw) : {}, { fk: bo.uid, shared: bo.uid !== s.uid, share: shareInfo(bo.u) })); }

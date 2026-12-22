@@ -192,6 +192,10 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   <p class="meta">General information only, not financial, credit or legal advice, and it doesn't consider your personal circumstances. Easy Budgeting isn't a lender, mortgage broker or financial adviser: talk to a licensed broker or lender and a conveyancer before you buy (see our <a href="/terms#first-home">terms</a>).</p>
 </main>
 <script src="/first-home/sync.js"></script>
+<script src="/first-home/rules.js"></script>
+<script src="/first-home/sums.js"></script>
+<script src="/first-home/guide.js"></script>
+<script src="/first-home/plan.js"></script>
 <script>
 (async () => {
   const synced = await FH.pull();
@@ -322,6 +326,8 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
       <div class="hrow2">${h.url ? src(h.url) : ''}${h.busy ? '<span class="hint">Reading the listing…</span>' : h.price ? `<span class="pr">${esc(h.price)}</span>` : h.nolook ? `<span class="hint" style="margin:0">${/realestate\.com\.au/.test(h.url) ? 'Add the price under Edit (realestate.com.au can’t be read)' : 'No price found: add it under Edit'}</span>` : ''}
 </div>
       <div class="hrow3"><label class="settime">${h.at ? `<span class="when${h.at.slice(0, 10) < today ? ' past' : ''}"><i class="ph ph-calendar-blank"></i> ${dayName(h.at.slice(0, 10))}, ${tm(h.at)}${h.mins && h.mins !== 15 ? '–' + tm(addMins(h.at, h.mins)) : ''}${h.at.slice(0, 10) < today ? ' (past)' : ''}</span>` : `<span class="addt"><i class="ph ph-calendar-plus"></i>Add inspection time</span>`}<input class="pick" type="datetime-local" step="300" data-at value="${esc(h.at)}" aria-label="${h.at ? 'Change inspection time' : 'Add inspection time'}"></label>
+        ${h.status !== 'no' ? `<a class="wif" href="/first-home/market/?home=${encodeURIComponent(h.id)}#guide"><i class="ph ph-sparkle"></i> Weigh it up</a>` : ''}
+        ${h.status !== 'no' ? FHPlan.link(h) : ''}
         <select data-f="status" aria-label="Status">${Object.keys(STATUS).map(k => `<option value="${k}"${h.status === k ? ' selected' : ''}>${STATUS[k]}</option>`).join('')}</select>
         <button type="button" class="linkbtn" data-edit aria-expanded="${h.id === openId}">${h.id === openId ? 'Close' : 'Edit'}</button></div>
       ${h.id === openId ? `<div class="hedit">
@@ -330,11 +336,12 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
         <label class="fl"><span>Or paste the inspection time from the listing</span><input type="text" data-paste-at placeholder="e.g. Sat 27 Dec 10:00am - 10:30am" autocomplete="off"></label>
         <label class="fl"><span>Address</span><input type="text" data-f="addr" value="${esc(h.addr)}"></label>
         <label class="fl"><span>Notes</span><textarea data-f="notes" rows="3" placeholder="What you liked, what worried you, what the agent said">${esc(h.notes)}</textarea></label>
-        <button type="button" class="btn ghost sm" data-del><i class="ph ph-trash"></i> Remove</button></div>` : ''}</div>`).join('') + (hid ? `<button type="button" class="linkbtn" id="shno">${showNo ? 'Hide' : 'Show'} ${hid} not for me</button>` : '') : '<p class="empty">No homes yet. Paste the first link above.</p>';
+        <button type="button" class="btn ghost sm" data-del><i class="ph ph-trash"></i> Remove</button></div>` : ''}${FHPlan.panel(h)}</div>`).join('') + (hid ? `<button type="button" class="linkbtn" id="shno">${showNo ? 'Hide' : 'Show'} ${hid} not for me</button>` : '') : '<p class="empty">No homes yet. Paste the first link above.</p>';
     if (g('shno')) g('shno').onclick = () => { showNo = !showNo; drawHomes(); };
     g('homes').querySelectorAll('.home').forEach(el => {
       const h = I.homes.find(x => x.id === el.dataset.id);
       el.querySelectorAll('[data-star]').forEach(b => b.onclick = () => { h.stars = h.stars === +b.dataset.star ? 0 : +b.dataset.star; save(); drawAll(); });
+      FHPlan.wire(el, h, drawHomes, { st: ST, top: aff.top });
       el.querySelector('[data-edit]').onclick = () => { openId = openId === h.id ? '' : h.id; drawHomes(); };
       el.querySelectorAll('[data-f]').forEach(inp => { inp.onchange = () => { h[inp.dataset.f] = inp.value.trim(); if (inp.dataset.f === 'at' && h.at) I.day = h.at.slice(0, 10); save(); drawAll(); }; });
       // The time button: phones open their own picker on tap; computers get showPicker(), or the Edit panel's field if that can't open.
@@ -503,7 +510,7 @@ Leave out homes that don't match. If nothing matches, don't send anything. Don't
   g('ai-copy').onclick = async () => { const b = g('ai-copy'); try { await navigator.clipboard.writeText(g('ai-prompt').value); } catch (e) { g('ai-prompt').select(); document.execCommand('copy'); } b.innerHTML = '<i class="ph ph-check"></i> Copied'; setTimeout(() => b.innerHTML = '<i class="ph ph-copy"></i> Copy instructions', 2500); };
   fetch('/app/api/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.email) { g('me').innerHTML = '<b>' + esc(j.email) + '</b>'; document.querySelectorAll('.aime').forEach(e => e.innerHTML = '<b>' + esc(j.email) + '</b>'); } }).catch(() => { });
 
-  drawAll(); drawRemind(); drawAi();
+  drawAll(); drawRemind(); drawAi(); FHPlan.ready(drawHomes);
   // Homes kept from a Domain alert email still hold the email's tracking link and no inspection time: look each one up once.
   if (FH.signed()) I.homes.filter(h => !h.at && !h.looked && /^https:\/\/(?!www\.)[a-z0-9-]+\.domain\.com\.au\//i.test(h.url || '')).slice(0, 10).forEach(h => lookUp(h));
 })();

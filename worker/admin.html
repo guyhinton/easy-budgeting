@@ -103,10 +103,12 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const by = new Map(ai.ai.map(d => [d.day, d])), now = Date.now(), today = dayKey(now), usd = v => 'US$' + v.toFixed(2);
     const last = n => Array.from({ length: n }, (_, i) => by.get(dayKey(now - i * 864e5))).filter(Boolean), month = ai.ai.filter(d => d.day.slice(0, 7) === today.slice(0, 7));
     const row = (name, list) => { const t = k => list.reduce((a, d) => a + d[k], 0), a = t('a'), c = t('usd'); return `<tr><td>${name}</td><td class="n">${a}</td><td class="n">${t('f')}</td><td class="n">${usd(c)}</td><td class="n wide">${a ? usd(c / a) : ''}</td></tr>`; };
-    return `<h2 style="margin:22px 0 8px">AI answers: "Buy, rent or wait?"</h2>
+    const kind = (name, list) => { const t = k => list.reduce((a, d) => a + d.h[k], 0), w = list.reduce((a, d) => a + d.a, 0); return `${name}: ${w - t('a')} buy, rent or wait and ${t('a')} renovate or rebuild (${usd(t('usd'))})`; };
+    return `<h2 style="margin:22px 0 8px">AI answers</h2>
       <div class="tbl"><table><thead><tr><th></th><th style="text-align:right">Answers</th><th style="text-align:right">Failed</th><th style="text-align:right">Cost, est.</th><th class="wide" style="text-align:right">Per answer</th></tr></thead><tbody>
       ${row('Today', last(1))}${row('Last 7 days', last(7))}${row('Last 30 days', last(30))}${row('This month', month)}${row('<b>All time</b>', ai.ai)}
       </tbody></table></div>
+      <p style="font-size:14px;margin:8px 0 0">${kind('Last 30 days', last(30))}. ${kind('All time', ai.ai)}.</p>
       <p style="color:#7a6a6a;font-size:13px;margin:6px 0 18px">Counted from 22 December 2026, your own tries included. The site stops at ${ai.aiMax} tries a day. Cost is in US dollars, worked out from the AI usage of each answer, so your bill in the <a href="https://platform.claude.com" target="_blank" rel="noopener">Claude Console</a> is the exact figure.</p>`;
   }
   // First Home: one line per page. A device counts once per page per day, so 7 and 30 days add up the daily counts.

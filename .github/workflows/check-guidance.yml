@@ -1,10 +1,10 @@
 name: Check the AI guidance
 
-# One real answer from made-up figures, so a problem with the key, the credit or the answer shows up here. Costs a few cents a run.
+# One real answer to each question from made-up figures, so a problem with the key, the credit or the answer shows up here. Costs a few cents a run.
 on:
   push:
     branches: [main]
-    paths: [worker/guide.js, tools/guidance/**, package-lock.json, .github/workflows/check-guidance.yml]
+    paths: [worker/guide.js, worker/homeplan.js, tools/guidance/**, package-lock.json, .github/workflows/check-guidance.yml]
   workflow_dispatch:
 
 jobs:
