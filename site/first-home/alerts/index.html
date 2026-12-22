@@ -112,8 +112,11 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
   const load = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const money = v => '$' + Math.round(+v || 0).toLocaleString('en-AU');
-  const KEY = 'eb.firsthome.alerts.v1';
-  const P = Object.assign({ st: 'VIC', pcs: [], type: ['house', 'town'], beds: '', baths: '1', cars: '0', max: 0 }, load('eb.firsthome.prefs.v1'));
+  const KEY = 'eb.firsthome.alerts.v1', PK = 'eb.firsthome.prefs.v1', top = load('eb.firsthome.v1').top || 0;
+  const P = Object.assign({ st: 'VIC', pcs: [], type: ['house', 'town'], beds: '', baths: '1', cars: '0', max: 0 }, load(PK));
+  // Back to this page or tab after changing the search or the Budget elsewhere: show the new search, not the one from before.
+  const was = JSON.stringify([load(PK), top]), fresh = () => { if (JSON.stringify([load(PK), load('eb.firsthome.v1').top || 0]) !== was) location.reload(); };
+  addEventListener('pageshow', e => { if (e.persisted) fresh(); }); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fresh(); });
   const A = Object.assign({ off: [], rea: null, dom: null, nm: '', ph: '', pre: false, joined: '' }, load(KEY));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) { } FH.touch(); };
   g('saved').innerHTML = synced ? '' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
@@ -146,7 +149,8 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 
   function drawSummary() {
     const sub = chosen();
-    g('sum').innerHTML = `<i class="ph ph-magnifying-glass"></i> Your search: ${P.beds ? P.beds + '+ bedroom ' : ''}${kinds()}${P.max ? ' up to ' + money(P.max) : ''} in ${sub.length} suburb${sub.length === 1 ? '' : 's'} (${P.pcs.join(', ')}). <a href="/first-home/wants/">Change</a>`;
+    g('sum').innerHTML = `<i class="ph ph-magnifying-glass"></i> Your search: ${P.beds ? P.beds + '+ bedroom ' : ''}${kinds()}${P.max ? ' up to ' + money(P.max) : ''} in ${sub.length} suburb${sub.length === 1 ? '' : 's'} (${P.pcs.join(', ')}). <a href="/first-home/wants/">Change</a>${top && P.max && P.max !== top ? `<br>Your Budget now says up to ${money(top)}. <a href="#" id="usetop">Use that</a>` : ''}`;
+    const u = g('usetop'); if (u) u.onclick = e => { e.preventDefault(); try { localStorage.setItem(PK, JSON.stringify(Object.assign(load(PK), { max: top, maxAuto: true }))); } catch (x) { } FH.touch(); location.reload(); };
   }
   function drawSubs() {
     g('subs').innerHTML = P.pcs.map(pc => `<div class="pcg"><b>${pc}</b><div class="chips">${(names[pc] || []).map(s => `<button type="button" class="chip${A.off.includes(pc + ':' + s) ? '' : ' on'}" data-k="${esc(pc + ':' + s)}" aria-pressed="${!A.off.includes(pc + ':' + s)}">${esc(s)}</button>`).join('') || '<span class="hint">No suburb names found</span>'}</div></div>`).join('');
