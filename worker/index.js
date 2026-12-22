@@ -620,6 +620,12 @@ async function api(req, env, path) {
     // This device was on the other plan (it joined or left a shared plan elsewhere): send back the right one instead of overwriting it.
     if (b.fk && b.fk !== bo.uid) { const raw = await env.EB_KV.get(k), cur = raw ? JSON.parse(raw) : {}; return json({ ok: false, moved: true, data: cur.data || null, savedAt: cur.savedAt || null, fk: bo.uid, shared: bo.uid !== s.uid, share: bo.share }, 409); }
     const savedAt = new Date().toISOString();
+    // Homes that arrived by email after this device last loaded the plan aren't in what it sends: carry them over, and date the plan later so the device picks them up.
+    const ins0 = !b.erase && ((JSON.parse(await env.EB_KV.get(k) || '{}').data || {}).inspect), ins1 = b.data.inspect || {}, seen = ins1.mailAt || '';
+    if (ins0 && (ins0.mailAt || '') > seen) {
+      const has = new Set([...(ins1.homes || []), ...(ins1.inbox || [])].flatMap(h => [h.id, h.url]).filter(Boolean)), late = (ins0.inbox || []).filter(h => (h.got || '') > seen && !has.has(h.id) && !has.has(h.url));
+      if (late.length) { b.data.inspect = Object.assign({ homes: [] }, ins1, { inbox: [...(ins1.inbox || []), ...late].slice(-40), mailAt: ins0.mailAt }); b.data.at = new Date(Math.max(Date.now(), Date.parse(b.data.at) || 0) + 1).toISOString(); }
+    }
     await env.EB_KV.put(k, JSON.stringify({ data: b.data, savedAt, by: s.email }));
     // Friday reminder (step 4): a small marker per plan that asked for it, so the Friday run lists only them. e = the plan owner's email.
     const want = !!(b.data.inspect && b.data.inspect.remind), had = !!(await env.EB_KV.get('fhremind:' + bo.uid));
