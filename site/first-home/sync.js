@@ -202,7 +202,7 @@ addEventListener('DOMContentLoaded', () => {
   const link = s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`, btn = i => `<button type="button" data-x="${i}"><i class="ph ${extras[i].dataset.icon || 'ph-info'}"></i>${extras[i].dataset.more}${tag(extras[i])}</button>`;
   const pick = f => extras.map((el, i) => f(el.dataset.more) ? btn(i) : '').join(''), pageX = pick(n => n !== SHARE && n !== PHONE), group = (name, items) => items ? `<h4 class="fhgrp">${name}</h4>` + items : '';
   // Plan-wide items, on phones in More and on computers in the header's More: guide, partner, broker summary, Plus, Easy Budgeting home, start again.
-  const steps = link(['/first-home/?guide=1', 'ph-compass', '', 'Step-by-step guide']), partner = `<button type="button" data-act="partner"><i class="ph ph-users"></i><span class="fhpl">Share with your partner</span></button>`;
+  const steps = link(['/first-home/?guide=1', 'ph-compass', '', 'Step-by-step guide']), partner = `<button type="button" data-act="partner"><i class="ph ph-users"></i><span class="fhpl">Share with your partner</span><span class="plustag fhpt">Plus</span></button>`;
   const plus = link(['/first-home/plus/', 'ph-sparkle', '', '<span class="fhplus">First Home Plus</span>']), home = link(['/', 'ph-house', '', 'Easy Budgeting home']), erase = `<button type="button" data-act="erase"><i class="ph ph-arrow-counter-clockwise"></i>Start a new search</button>`, sign = '<span class="fhsign"></span>';
   const main = sheet('More', group('Plan', steps + top3.slice(0, 3).map(link).join('') + partner + top3.slice(3).map(link).join(''))
     + group(/\/(alerts|inspect)\/$/.test(here) ? 'Find and inspect' : 'On this page', pageX) + group('Share', link(SUM) + pick(n => n === SHARE)) + group('App', plus + home + pick(n => n === PHONE) + sign + erase));
@@ -213,20 +213,22 @@ addEventListener('DOMContentLoaded', () => {
   if (dmore) dmore.querySelectorAll('[data-dx]').forEach(b => b.onclick = () => { dmore.hidden = true; dpan[+b.dataset.dx].hidden = false; });
   if (dmore && hdrBtn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ghost fhmoreb'; b.innerHTML = '<i class="ph ph-dots-three-outline"></i> More'; b.onclick = () => { dmore.hidden = false; }; hdrBtn.before(b); }
 
-  // Share with your partner: the same invite as My budget. Once they join, you both see one First Home plan.
+  // Share with your partner: part of First Home Plus, using the same invite as My budget (which is free to share). Once they join, you both see one First Home plan.
+  // Partners who were already sharing before it moved to Plus still have a share here, so they see it as before.
   const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const ptab = sheet('Share with your partner');
   function partnerBody() {
     const sh = FH.share(), nm = sh ? '<b>' + esc(sh.with) + '</b>' : '';
     const go = (label, ghost) => `<a class="btn${ghost ? ' ghost' : ''}" href="/app/?partner=1"><i class="ph ph-users"></i> ${label}</a>`;
-    if (!FH.signed()) return `<p>Invite your partner, and you'll both see the same First Home plan on your own phones or computers: your price range, the homes you want, alerts and inspections.</p><p class="note2">First, sign in so your plan is saved to your account. It's free.</p><p>${go('Sign in to share')}</p>`;
+    if (FH.locked() && !sh) return FHLockCard('Plan your first home together', 'You and your partner see and change one plan, each on your own phone: your joint price range, the homes you want, alerts and inspections. One plan covers you both.') + '<p class="note2">Sharing My budget with your partner is free.</p>';
+    if (!FH.signed()) return `<p>Invite your partner, and you'll both see the same First Home plan on your own phones or computers: your price range, the homes you want, alerts and inspections.</p><p class="note2">First, sign in so your plan is saved to your account.</p><p>${go('Sign in to share')}</p>`;
     if (sh && sh.role === 'partner') return `<p>You're using the plan shared by ${nm}. You both see and change the same budget, homes, alerts and inspections.</p><p class="note2">If you both change the same thing at the same time, the later save wins. Changes show when you next open a page.</p><p>${go('Manage sharing', true)}</p>`;
     if (sh && sh.status === 'joined') return `<p>Shared with ${nm}. You both see and change the same budget, homes, alerts and inspections, and you both get the Friday inspection email if it's on.</p><p class="note2">If you both change the same thing at the same time, the later save wins. Changes show when you next open a page.</p><p>${go('Manage sharing', true)}</p>`;
     if (sh) return `<p>Invite sent to ${nm}. Once they join, they'll see this plan as well as your budget.</p><p class="note2">The link in the email works for 14 days. They sign in with that email address to join.</p><p>${go('Manage sharing', true)}</p>`;
     return `<p>Buying together? Invite your partner, and you'll both see and change one plan: your joint price range, the homes you want, alerts and inspections.</p><p class="note2">It's the same invite as My budget, so they'll share your budget too. One partner per plan.</p><p>${go('Invite my partner')}</p>`;
   }
   const label = () => { const sh = FH.share(); return sh && (sh.role === 'partner' || sh.status === 'joined') ? 'Shared with ' + sh.with : sh ? 'Invite sent to ' + sh.with : 'Share with your partner'; };
-  FH.onShare(() => { document.querySelectorAll('.fhpl').forEach(e => e.textContent = label()); if (!ptab.hidden) ptab.querySelector('.fhb').innerHTML = partnerBody(); });
+  FH.onShare(() => { document.querySelectorAll('.fhpl').forEach(e => e.textContent = label()); document.querySelectorAll('.fhpt').forEach(e => e.hidden = !!FH.share()); if (!ptab.hidden) ptab.querySelector('.fhb').innerHTML = partnerBody(); });
 
   // Depends on who's here: Sign in or Sign out, "My Plus plan" for people who have it, and a Plus tag on what's behind it, or partly behind it, for people who don't.
   document.querySelectorAll('.stepper a,.fhs>.fhb>a').forEach(a => { if (/\/(rent|market|summary)\/$/.test(a.getAttribute('href'))) a.insertAdjacentHTML('beforeend', '<span class="plustag">Plus</span>'); });
