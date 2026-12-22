@@ -1,6 +1,7 @@
 import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so it is never a public file
 import { cleanFigures, guidance, PRICE } from './guide.js';
 import { cleanHome, homePlan } from './homeplan.js';
+export { VisitCounter } from './counter.js';
 // Easy Budgeting Worker: serves the landing pages at /, the app at /app/ and its API at /app/api/.
 // Modelled on the Easy School Fees Planner Worker (sign-in codes, guess limits, signed tokens), without Stripe, trials or AI.
 //
@@ -43,6 +44,7 @@ import { cleanHome, homePlan } from './homeplan.js';
 //
 // Bindings and settings
 //   KV namespace binding  EB_KV
+//   Durable Object        VISITS (VisitCounter in counter.js): adds up the daily visit counts
 //   Assets binding        ASSETS (the app folder, see wrangler.toml)
 //   Secrets               SESSION_SECRET (long random text), RESEND_API_KEY, GOOGLE_CLIENT_SECRET (optional),
 //                         STATS_TOKEN (or STATS_KEY etc., see STATS_TOKEN_NAMES): switches on the monitor/dashboard numbers
@@ -387,22 +389,15 @@ async function api(req, env, path) {
     return json({ ok: true, budget: rec.payload }, 200, cors);
   }
 
-  // Unique-device counter: each browser posts at most once a day (see site/eb-a.js). No IDs are stored.
+  // Unique-device counter: each browser posts at most once a day, plus once per First Home page (see site/eb-a.js). No IDs are stored.
+  // One visit can carry n (1 new device, 0 returning), fh (the First Home page) and p 'app' (the app, opened for the first time today).
   if (path === '/hit' && m === 'POST') {
-    let b = {}; try { b = await req.json(); } catch (e) { }
-    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }), key = 'stat:' + day;
-    const cur = JSON.parse(await env.EB_KV.get(key) || '{"n":0,"r":0,"app":0}');
-    // First Home page visit: one per device, page and day; doesn't change the site-wide device counts.
-    if (typeof b.fh === 'string') {
-      if (!/^(budget|wants|alerts|inspect|buy|rent|market|plus)$/.test(b.fh)) return json({ ok: false }, 400);
-      cur.fh = cur.fh || {}; cur.fh[b.fh] = (cur.fh[b.fh] || 0) + 1;
-      await env.EB_KV.put(key, JSON.stringify(cur), { expirationTtl: 60 * 60 * 24 * 800 });
-      return json({ ok: true });
-    }
-    if (b.n === 1) cur.n++; else cur.r++;
-    if (b.p === 'app') cur.app = (cur.app || 0) + 1;
-    await env.EB_KV.put(key, JSON.stringify(cur), { expirationTtl: 60 * 60 * 24 * 800 });
-    return json({ ok: true });
+    let b = {}; try { b = await req.json() || {}; } catch (e) { }
+    const n = b.n === 1 || b.n === 0 ? b.n : undefined, fh = b.fh;
+    if ((n == null && fh == null && b.p !== 'app') || (fh != null && !/^(budget|wants|alerts|inspect|buy|rent|market|plus)$/.test(fh))) return json({ ok: false }, 400);
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
+    const r = await env.VISITS.get(env.VISITS.idFromName('all')).fetch('https://visits/', { method: 'POST', body: JSON.stringify({ day, n, fh, app: b.p === 'app' }) });
+    return r.ok ? json({ ok: true }) : json({ ok: false }, 503);
   }
   // Numbers for outside monitors and dashboards (see tools/dashboard). Counts only: no emails, no budget contents.
   //   GET /app/api/admin/summary  Authorization: Bearer <stats token>  → { ok, signups:{total,today,last7,last30}, budgets:{…}, visitorsToday }
