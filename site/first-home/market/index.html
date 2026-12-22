@@ -58,7 +58,15 @@
   <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">Budget</a></li><li><a href="/first-home/wants/">Homes</a></li><li><a href="/first-home/alerts/">Alerts</a></li><li><a href="/first-home/inspect/">Inspect</a></li><li><a href="/first-home/buy/">Buy</a></li><li><a href="/first-home/rent/">Buy vs rent</a></li><li class="on"><span>When to buy</span></li></ol>
   <p class="meta">Where the market is heading, and whether waiting would leave you better or worse off.</p>
 
-  <div class="calcbox gd" id="guide" hidden></div>
+  <div class="calcbox gd" id="guide" hidden>
+    <h3 style="margin-top:0"><i class="ph ph-sparkle"></i> Buy, rent or wait?</h3>
+    <div id="ask" hidden>
+      <div class="askrow"><label class="fl"><span>What if I bought</span><select id="qh"></select></label><label class="fl"><span>for</span><input id="qp" class="money" type="text" inputmode="numeric"></label><span class="askt">today?</span></div>
+      <p class="hint" id="qhint"></p>
+      <div id="deal"></div>
+    </div>
+    <div id="gdbody"></div>
+  </div>
 
   <div class="cols">
   <div>
@@ -91,6 +99,7 @@
   <div class="calcbox">
     <h3 style="margin-top:0">Is it worth waiting?</h3>
     <p class="hint">While you wait, your savings keep growing: what you put away each month, plus what they earn invested. Prices can move too. Try your own numbers.</p>
+    <p class="note2" id="wwho" hidden>Worked out for <b id="wwt"></b>. <button type="button" class="linkbtn" id="wback">Use any home instead</button></p>
     <div class="row2">
       <label class="fl"><span>Price at today's prices</span><input id="wp" class="money" type="text" inputmode="numeric"></label>
       <label class="fl"><span>When you'd buy</span><select id="wb"></select></label>
@@ -136,8 +145,14 @@
   const RK = 'eb.firsthome.rent.v1', RS = load(RK);
   const I = Object.assign({ wp: 0, wm: 12, wg: 3 }, load(KEY));
   if (I.wc == null) I.wc = num(aff.cash); if (I.ws == null || (I.ws === 1000 && !I.wsSet && aff.saveM)) I.ws = aff.saveM || 0;
+  // "What if I bought ...?": one of the homes on Inspect at a price of its own (kept on that home as buy), or any home at the price on this page.
+  const homes = (I.homes || []).filter(h => h.status !== 'no' && (h.addr || h.url)), asked = new URLSearchParams(location.search).get('home');
+  if (asked) { if (homes.some(h => h.id === asked)) I.wh = asked; history.replaceState(null, '', location.pathname + location.hash); }
+  const home = () => homes.find(h => h.id === I.wh) || null, name = h => (h.addr || 'This home').replace(/,?\s+(VIC|NSW|QLD|WA|SA|TAS|ACT|NT)(\s+\d{4})?$/, '');
+  const price = () => { const h = home(); return h ? (h.buy != null ? h.buy : FHS.guide(h.price).hi) : I.wp; };
+  const setPrice = v => { const h = home(); if (h) h.buy = v; else I.wp = v; };
   I.ir = RS.ir != null ? +RS.ir : 7; I.wg = RS.hg != null && RS.hg !== '' ? +RS.hg : 4;
-  const save = () => { const o = load(KEY); Object.assign(o, { wp: I.wp, wm: I.wm, wb: I.wb, wg: I.wg, ws: I.ws, wc: I.wc, wsSet: true }); const r = load(RK); r.ir = I.ir; r.hg = I.wg; r.pc = g('pc').checked;
+  const save = () => { const o = load(KEY), h = home(), kept = h && (o.homes || []).find(x => x.id === h.id); if (kept && h.buy != null) kept.buy = h.buy; Object.assign(o, { wh: h ? h.id : '', wp: I.wp, wm: I.wm, wb: I.wb, wg: I.wg, ws: I.ws, wc: I.wc, wsSet: true }); const r = load(RK); r.ir = I.ir; r.hg = I.wg; r.pc = g('pc').checked;
     try { localStorage.setItem(KEY, JSON.stringify(o)); localStorage.setItem(RK, JSON.stringify(r)); } catch (e) { } FH.touch(); };
   // Waiting: price change against extra savings.
   const setM = (el, v) => el.value = v ? money(v) : '';
@@ -148,20 +163,22 @@
   const mName = d => d.toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
   g('wb').innerHTML = Array.from({ length: 60 }, (_, i) => { const d = mAt(i + 1); return `<option value="${ym(d)}">${mName(d)}</option>`; }).join('');
   g('wb').value = I.wb && [...g('wb').options].some(o => o.value === I.wb) ? I.wb : ym(mAt(Math.min(60, Math.max(1, I.wm || 12))));
-  setM(g('wp'), I.wp); g('wg').value = I.wg; setM(g('ws'), I.ws); setM(g('wc'), I.wc); g('ir').value = I.ir;
+  setM(g('wp'), price()); g('wg').value = I.wg; setM(g('ws'), I.ws); setM(g('wc'), I.wc); g('ir').value = I.ir;
   g('wfrom').innerHTML = aff.saveM ? 'Savings now and the monthly amount start from <a href="/first-home/">Budget</a> and the Savings rows of <a href="/app/">your budget</a>.' : 'Tip: add a Savings row to <a href="/app/">your budget</a> and the monthly amount fills in here.';
   // Rent from Buy vs rent (or your budget); loan, rate and costs from Budget; owner-only costs from Buy vs rent's settings.
   const BY = FHR.buyer(aff), promise = FHR.hasPromise(BY.st); if (RS.pc === false) g('pc').checked = false; document.querySelector('.pcw').hidden = !promise;
   const X = aff.bv || null, rentW = +RS.rent || (X && +X.rent) || 0;
-  const sumsAt = growth => { const [y, m] = I.wb.split('-').map(Number); return FHS.wait({ BY, X, RS, price: I.wp, months: I.wm, when: new Date(y, m - 1, 1), growth, saveM: I.ws, cash: I.wc, earn: I.ir, promised: promise && g('pc').checked, rentW }); };
+  const sumsAt = growth => { const [y, m] = I.wb.split('-').map(Number); return FHS.wait({ BY, X, RS, price: price(), months: I.wm, when: new Date(y, m - 1, 1), growth, saveM: I.ws, cash: I.wc, earn: I.ir, promised: promise && g('pc').checked, rentW }); };
   function drawWait() {
-    I.wp = num(g('wp').value); I.wb = g('wb').value; const [by, bm] = I.wb.split('-').map(Number), buyD = new Date(by, bm - 1, 1); I.wm = Math.max(1, (by - today.getFullYear()) * 12 + bm - 1 - today.getMonth()); I.wg = +g('wg').value || 0; I.ws = num(g('ws').value); I.wc = num(g('wc').value); I.ir = +g('ir').value || 0;
+    const P = price(), who = home(); I.wb = g('wb').value; const [by, bm] = I.wb.split('-').map(Number), buyD = new Date(by, bm - 1, 1); I.wm = Math.max(1, (by - today.getFullYear()) * 12 + bm - 1 - today.getMonth()); I.wg = +g('wg').value || 0; I.ws = num(g('ws').value); I.wc = num(g('wc').value); I.ir = +g('ir').value || 0;
+    if (!P) { g('wait').innerHTML = '<p>Type a price to see the sums.</p>'; g('wwho').hidden = !who; if (who) g('wwt').textContent = name(who); return; }
     // The sums (shared with Buy vs rent and the guidance above): savings earnings, the price, duty and costs, and rent against owning.
     const pcOn = promise && g('pc').checked, w = sumsAt(I.wg), { earned, up, cNow, cLater, dc, gap, net } = w;
+    g('wwho').hidden = !who; if (who) g('wwt').textContent = name(who);
     const dd = c => new Date(c.from + 'T00:00').toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
     const span = I.wm < 12 ? I.wm + ' month' + (I.wm > 1 ? 's' : '') : (I.wm % 12 ? (I.wm / 12).toFixed(1) : I.wm / 12) + ' year' + (I.wm === 12 ? '' : 's');
     let html = `<p class="wtop">If you wait until <b>${mName(buyD)}</b>, ${span} from now. Every figure below is the <b>total over those ${span}</b>, not a yearly amount.</p>`
-      + `<p><b>The price:</b> a home costing ${money(I.wp)} today would cost about <b>${money(Math.abs(up))} ${up >= 0 ? 'more' : 'less'}</b> by then.`
+      + `<p><b>The price:</b> ${who ? esc(name(who)) + ', at ' + money(P) : 'a home costing ' + money(P)} today${who ? ',' : ''} would cost about <b>${money(Math.abs(up))} ${up >= 0 ? 'more' : 'less'}</b> by then.`
       + ` Stamp duty and buying costs${cNow.grant || cLater.grant ? ', less grants,' : ''} would be ${money(cLater.net)} instead of ${money(cNow.net)} now: <b class="${dc <= 0 ? 'g' : 'bad'}">${money(Math.abs(dc))} ${dc <= 0 ? 'less' : 'more'}</b>, paid once.</p>`
       + (cLater.used.length ? `<div class="explain"><p class="note2">Counted: from ${cLater.used.map(c => `${dd(c)}, ${c.note}${c.promised ? ' (promised, not law yet)' : ''}`).join('; ')}.</p></div><button type="button" class="xbtn" data-explain="Stamp duty changes counted"><i class="ph ph-info"></i> Stamp duty changes counted</button>` : '');
     if (X && X.p && rentW) {
@@ -175,21 +192,44 @@
     if (net < 0) html += `<p class="note2">So if you're ready, buying sooner makes sense.</p>`;
     g('wait').innerHTML = html;
   }
-  ['wp', 'wb', 'wg', 'ws', 'wc', 'ir', 'pc'].forEach(id => g(id).addEventListener(id === 'pc' || id === 'wb' ? 'change' : 'input', () => { drawWait(); save(); guide.changed(); }));
+  // The question above the guidance: which home, for how much, and what that means for the deposit, loan and repayments.
+  const guess = h => { const r = FHS.guide(h.price); return r.lo ? (r.hi > r.lo ? money(r.lo) + ' to ' + money(r.hi) : money(r.lo)) : ''; };
+  g('qh').innerHTML = `<option value="">Any home</option>` + homes.map(h => `<option value="${esc(h.id)}">${esc(name(h))}</option>`).join('');
+  function drawAsk() {
+    const h = home(), P = price(), S = aff.sum || {}; g('ask').hidden = !(X && X.p); if (!X || !X.p) return;
+    g('qh').value = h ? h.id : '';
+    for (const id of ['qp', 'wp']) if (document.activeElement !== g(id)) setM(g(id), P);
+    g('qhint').innerHTML = !homes.length ? 'Add the homes you like on <a href="/first-home/inspect/">Inspect</a> to pick one here.' : !h ? '' : guess(h) ? `Price guide: ${guess(h)}. Change the price to what you'd pay.` : P ? '' : 'There\'s no price guide for this home yet, so type the price you\'d pay.';
+    if (!h || !P) { g('deal').innerHTML = ''; return; }
+    const d = FHS.deal(BY, X, aff, P), rep = FHS.repay(d.loan, X.rate, X.term), inc = ((+S.gross || 0) + (+S.oth || 0) + (+S.roomRent || 0)) / 12, st = inc ? Math.round(rep / inc * 100) : 0, warn = [];
+    if (!d.ok) warn.push(d.guar ? 'Your savings and a guarantor wouldn\'t cover this price and its costs.' : `The deposit is under the ${money(d.need)} (${d.pc}%) you'd usually need${d.pc === 20 && BY.fhb ? ', because this price is over the 5% Deposit Scheme\'s limit' : ''}.`);
+    if (S.maxLend && d.loan > S.maxLend + 1) warn.push(`The loan is more than the ${money(S.maxLend)} a bank might lend you.`);
+    const box = (l, v, s) => `<div><span>${l}</span><b>${v}</b><small>${s}</small></div>`;
+    g('deal').innerHTML = `<div class="dealrow">${box('Duty and costs', money(d.costs), BY.isNew ? 'brand new home' : 'established home')}${box('Your deposit', (d.dep < 0 ? '−' : '') + money(Math.abs(d.dep)), d.dep < 0 ? 'short after costs' : (d.dep / P * 100).toFixed(1) + '% of the price')}${box('Home loan', money(d.loan), 'at ' + X.rate + '%')}${box('Repayments a month', money(rep), st ? st + '% of income' : 'over ' + X.term + ' years')}</div>`
+      + (warn.length ? `<p class="dealw"><i class="ph ph-warning"></i> ${warn.join(' ')}</p>` : '<p class="dealw ok"><i class="ph ph-check-circle"></i> Within your savings and what a bank might lend you.</p>');
+  }
+  const redo = () => { drawWait(); drawAsk(); save(); guide.changed(); };
+  g('qh').onchange = () => { I.wh = g('qh').value; setM(g('wp'), price()); setM(g('qp'), price()); redo(); };
+  g('wback').onclick = () => { I.wh = ''; setM(g('wp'), price()); redo(); };
+  for (const id of ['qp', 'wp']) g(id).addEventListener('input', () => { setPrice(num(g(id).value)); redo(); });
+  ['wb', 'wg', 'ws', 'wc', 'ir', 'pc'].forEach(id => g(id).addEventListener(id === 'pc' || id === 'wb' ? 'change' : 'input', redo));
   // Everything the guidance is given: the sums on this page and Buy vs rent, plus the same sums if prices were flat or fell. Numbers only.
   function figures() {
-    if (!X || !X.p || !I.wp) return null;
-    const r = Math.round, n = (k, d) => FHS.pick(RS[k], d) / 100, S = aff.sum || {}, loan = Math.max(0, I.wp - (X.p - X.loan)), x = Object.assign({}, X, { p: I.wp, loan });
-    const w = sumsAt(I.wg), costs = w.cNow.net, U = I.wc || Math.max(0, I.wp - loan + costs), rep = FHS.repay(loan, X.rate, X.term), inc = ((+S.gross || 0) + (+S.oth || 0) + (+S.roomRent || 0)) / 12;
+    const P = price(), h = home(); if (!X || !X.p || !P) return null;
+    const r = Math.round, n = (k, d) => FHS.pick(RS[k], d) / 100, S = aff.sum || {}, d = FHS.deal(BY, X, aff, P), loan = d.loan, x = Object.assign({}, X, { p: P, loan });
+    const w = sumsAt(I.wg), costs = w.cNow.net, U = I.wc || Math.max(0, P - loan + costs), rep = FHS.repay(loan, X.rate, X.term), inc = ((+S.gross || 0) + (+S.oth || 0) + (+S.roomRent || 0)) / 12;
     // Owning less renting over some years, for a yearly change in home values: above zero, renting is cheaper.
-    const over = (yrs, hg) => { const rows = FHS.years(x, { gr: n('gr', 3), hg: hg / 100, ir: I.ir / 100, mt: n('mt', .5), strata: +RS.sf || 0, rentW, U }, yrs), t = k => rows.reduce((a, q) => a + q[k], 0); return r(t('own') + costs + t('lost') - I.wp * (Math.pow(1 + hg / 100, yrs) - 1) - t('rent')); };
-    return { st: BY.st, fhb: BY.fhb, isNew: BY.isNew, two: !!S.two, price: I.wp, top: r(aff.top || 0), loan: r(loan), maxLend: r(S.maxLend || 0), rate: X.rate, rep: r(rep), repTest: r(FHS.repay(loan, X.rate + (S.buf || 3), X.term)), stress: inc ? r(rep / inc * 100) : 0,
+    const over = (yrs, hg) => { const rows = FHS.years(x, { gr: n('gr', 3), hg: hg / 100, ir: I.ir / 100, mt: n('mt', .5), strata: +RS.sf || 0, rentW, U }, yrs), t = k => rows.reduce((a, q) => a + q[k], 0); return r(t('own') + costs + t('lost') - P * (Math.pow(1 + hg / 100, yrs) - 1) - t('rent')); };
+    const gd = h && FHS.guide(h.price);
+    return { st: BY.st, fhb: BY.fhb, isNew: BY.isNew, two: !!S.two, price: P, top: r(aff.top || 0), loan: r(loan), maxLend: r(S.maxLend || 0), rate: X.rate, rep: r(rep), repTest: r(FHS.repay(loan, X.rate + (S.buf || 3), X.term)), stress: inc ? r(rep / inc * 100) : 0,
       cash: r(I.wc), saveM: r(I.ws), earn: I.ir, growth: I.wg, months: I.wm, buyBy: I.wb, promised: promise && g('pc').checked && w.cLater.used.some(c => c.promised),
       dutyNow: r(w.cNow.net), dutyLater: r(w.cLater.net), priceUp: r(w.up), earned: r(w.earned), waitNet: r(w.net), waitFlat: r(sumsAt(0).net), waitFall: r(sumsAt(-5).net),
-      rentW: r(rentW), ownLess: rentW ? r(w.gap) : 0, own5: rentW ? over(5, I.wg) : 0, own10: rentW ? over(10, I.wg) : 0, own5Flat: rentW ? over(5, 0) : 0 };
+      rentW: r(rentW), ownLess: rentW ? r(w.gap) : 0, own5: rentW ? over(5, I.wg) : 0, own10: rentW ? over(10, I.wg) : 0, own5Flat: rentW ? over(5, 0) : 0,
+      // One home: its suburb (never the street address), the seller's price guide, and the deposit it would leave against the one needed.
+      ...(h ? { home: { suburb: FHS.suburb(h.addr), lo: gd.lo, hi: gd.hi, dep: r(d.dep), need: r(d.need), guar: d.guar } } : {}) };
   }
-  const guide = FHGuide.mount(g('guide'), figures);
-  drawWait(); guide.changed();
+  const guide = FHGuide.mount(g('guide'), g('gdbody'), figures, () => { const h = home(); return h ? { id: h.id, q: `What if you bought ${name(h)} for ${money(price())} today?` } : null; });
+  drawWait(); drawAsk(); if (asked) save(); guide.changed();
   // Headlines: fetched by our server from Google News and kept for a few hours, so they stay current without slowing the page.
   const st = aff.state || P.st || '';
   // Announced and promised changes to first home buyer help, by state (checked 21 December 2026). Update when they become law or lapse.

@@ -15,6 +15,13 @@ window.FHS = (() => {
     }
     return rows;
   }
+  // Buying at any price today with the savings Budget worked from: stamp duty and costs come out first, the rest is the deposit, and the loan is what's left.
+  // need is the least deposit wanted: 5% under the Deposit Scheme's price limit, 20% otherwise, or none with a guarantor (who can cover the costs too).
+  function deal(BY, X, A, price) {
+    const net = p => FHR.costsAt(BY, p, new Date(), false).net, costs = net(price), dep = X.p - X.loan - (costs - net(X.p));
+    const scheme = BY.fhb && price <= FHR.RULES[BY.st].cap[A.area === 'reg' ? 1 : 0], pc = A.guar ? -5 : scheme ? 5 : 20;
+    return { costs, dep, loan: Math.max(0, price - dep), scheme, guar: !!A.guar, pc, need: price * pc / 100, ok: dep >= price * pc / 100 - 1 };
+  }
   // Waiting some months against buying today. RS is Buy vs rent's settings, BY the buyer (FHR.buyer); growth and earn are % a year.
   function wait({ BY, X, RS, price, months, when, growth, saveM, cash, earn, promised, rentW }) {
     const t = months / 12, mr = Math.pow(1 + earn / 100, 1 / 12) - 1;
@@ -26,7 +33,7 @@ window.FHS = (() => {
     let own = null, gap = 0;
     if (X && X.p && rentW) {
       // Buying now: interest on the loan, plus rates, water, insurance and repairs, less room rent. Waiting: the rent.
-      const loan = Math.max(0, price - (X.p - X.loan)), r = X.rate / 1200, rep = repay(loan, X.rate, X.term);
+      const loan = deal(BY, X, {}, price).loan, r = X.rate / 1200, rep = repay(loan, X.rate, X.term);
       let b = loan, int = 0; for (let m = 0; m < months; m++) { const i = b * r; int += i; b -= rep - i; }
       const mt = pick(RS.mt, .5) / 100, strata = +RS.sf || 0;
       // Rent, room rent, rates and strata rise each year by Buy vs rent's figure (3% unless changed); repairs follow the home's value.
@@ -36,5 +43,19 @@ window.FHS = (() => {
     }
     return { earned, up, cNow, cLater, dc, own, gap, net: earned + gap - up - dc };
   }
-  return { repay, years, wait, pick };
+  // The dollar range in a listing's price guide, however it's worded: "$600,000 - $650,000", "Offers over $1.1m", "$600-$650k". Zeros when there's none.
+  function guide(text) {
+    const found = [...String(text || '').matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(k|m|mil|million)?(?![\w.])/gi)].map(m => ({ v: +m[1].replace(/,/g, ''), u: (m[2] || '')[0] }));
+    const size = u => /m/i.test(u) ? 1e6 : /k/i.test(u) ? 1e3 : 1;
+    const v = found.map((f, i) => f.v * size(f.u || (f.v < 1000 && found[i + 1] && found[i + 1].u) || '')).filter(n => n >= 5e4 && n <= 2e7);
+    return v.length ? { lo: Math.min(...v), hi: Math.max(...v) } : { lo: 0, hi: 0 };
+  }
+  // Just the suburb from an address ("12 New St, Kew VIC 3101" gives "Kew"), or '' when it isn't clear.
+  function suburb(addr) {
+    let s = String(addr || '').trim().replace(/,?\s*\b(VIC|NSW|QLD|WA|SA|TAS|ACT|NT)\b\.?,?(\s+\d{4})?$/i, '');
+    if (s.includes(',')) s = s.split(',').pop();
+    else if (/\d/.test(s)) { const m = s.match(/^\D*\d\S*\s+\S.*?\s(?:st|street|rd|road|ave|avenue|dr|drive|ct|court|cres|crescent|pl|place|pde|parade|gr|grove|tce|terrace|hwy|highway|ln|lane|cl|close|way|bvd|blvd|boulevard|cct|circuit|sq|square|walk|mews|rise|esplanade)\b\.?\s+(.+)$/i); s = m ? m[1] : ''; }
+    s = s.trim(); return /^[A-Za-z][A-Za-z' -]{1,39}$/.test(s) && s.split(/\s+/).length <= 4 ? s : '';
+  }
+  return { guide, suburb, repay, years, deal, wait, pick };
 })();

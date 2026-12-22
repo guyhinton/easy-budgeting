@@ -1,5 +1,5 @@
 // "Buy, rent or wait?" guidance for First Home's When to buy page: Claude weighs the page's own figures and the latest headlines.
-// The browser sends numbers only (no name, email, address or free text). Every dollar and % figure in the answer must be one it was given.
+// The browser sends numbers only, plus the suburb when the question is about one home (no name, email, street address or other text). Every dollar and % figure in the answer must be one it was given.
 import Anthropic from '@anthropic-ai/sdk';
 
 const MODEL = 'claude-opus-5-6';
@@ -17,6 +17,12 @@ export function cleanFigures(b) {
   const f = { st: b.st, buyBy: b.buyBy };
   for (const [k, [lo, hi]] of Object.entries(NUMS)) { const v = b[k]; if (typeof v !== 'number' || !(v >= lo && v <= hi)) return null; f[k] = v; }
   for (const k of ['fhb', 'isNew', 'two', 'promised']) f[k] = b[k] === true;
+  // "What if I bought this home for this price today?": its suburb, the seller's price guide (0 when not known), and the deposit left after costs against the one needed.
+  const h = b.home;
+  if (h != null) {
+    if (typeof h !== 'object' || ![h.lo, h.hi].every(v => typeof v === 'number' && v >= 0 && v <= 1e8) || ![h.dep, h.need].every(v => typeof v === 'number' && Math.abs(v) <= 1e8)) return null;
+    f.home = { suburb: /^[A-Za-z][A-Za-z' -]{1,39}$/.test(h.suburb) ? h.suburb : '', lo: h.lo, hi: h.hi, dep: h.dep, need: h.need, guar: h.guar === true };
+  }
   return f;
 }
 
@@ -24,7 +30,11 @@ const $ = n => '$' + Math.abs(Math.round(n)).toLocaleString('en-AU');
 export function facts(f) {
   const by = new Date(f.buyBy + '-15T00:00:00Z').toLocaleDateString('en-AU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const wait = v => `${$(v)} ${v >= 0 ? 'better off' : 'worse off'} by waiting`, less = v => `renting costs ${$(v)} ${v >= 0 ? 'less' : 'more'} than owning`;
+  const h = f.home;
   return [
+    h ? `The question is about one particular home${h.suburb ? ' in ' + h.suburb : ''}, bought for ${$(f.price)} today.` : '',
+    h ? (h.lo ? `The seller's price guide for it: ${h.hi > h.lo ? $(h.lo) + ' to ' + $(h.hi) : $(h.lo)}${f.price > h.hi ? ' (the price being asked about is above the guide)' : f.price < h.lo ? ' (the price being asked about is below the guide)' : ''}.` : 'The seller\'s price guide for it is not known.') : '',
+    h ? (h.dep < 0 ? `Their savings would not cover the costs at this price: ${$(h.dep)} short${h.guar ? ', though a guarantor is helping' : ''}.` : `Deposit left after stamp duty and costs: ${$(h.dep)}, ${(h.dep / f.price * 100).toFixed(1)}% of the price.`) + (h.guar ? ' A guarantor is helping, so no minimum deposit applies.' : ` Deposit usually needed: ${$(h.need)}${h.dep < h.need - 1 ? ' (they are under it)' : ''}.`) : '',
     `State: ${STATES[f.st]}. ${f.two ? 'Two people buying together' : 'One person buying'}${f.fhb ? ', first home buyer' : ', not a first home buyer'}, ${f.isNew ? 'a brand new home' : 'an established home'}.`,
     `Price being weighed up: ${$(f.price)}.${f.top ? ` Their estimated top price: ${$(f.top)}${f.price > f.top * 1.005 ? ' (the price is above it)' : ''}.` : ' Their Budget page found no affordable price yet.'}`,
     `Loan needed: ${$(f.loan)}. That's ${Math.round(f.loan / f.price * 100)}% of the price. Estimated most a bank might lend: ${$(f.maxLend)}${f.loan > f.maxLend * 1.005 ? ' (the loan is above it)' : ''}.`,
@@ -49,6 +59,12 @@ How to weigh it up:
 - You only see headlines and sometimes a one-line summary, not full articles. Treat them as signals, not proof. Leave out any that aren't about home prices, rates, rents or buying conditions, and prefer ones about the person's own city or the whole country. If the headlines disagree, say so.
 - If it is close, or depends on something unknown, choose "balanced" and say what would tip it.
 
+When the question is about one particular home at one price:
+- Answer that question: what would happen if they bought it at that price today, set against waiting or renting. Open the summary with it, naming the suburb if you have it.
+- "buy" then means the figures and news support buying at that price today. If the price is beyond the deposit or the loan they could get, say so first and don't lean towards buying.
+- You know its suburb, price and price guide, and nothing else. Don't judge the home, its street or whether it is worth the price. Comparing recent sales nearby and a building inspection are theirs to do, and good things to suggest next.
+- Price guides are often set below what a home sells for.
+
 What to say and not say:
 - Describe where the figures and news point ("your figures lean towards waiting"). Don't tell the person what they should or must do, and don't predict prices as fact.
 - Don't recommend or name any lender, loan, investment or other financial product, and don't suggest where to put savings.
@@ -65,7 +81,7 @@ const SCHEMA = {
     news: list('One to three points: what the headlines suggest. Empty if none are relevant.', {
       type: 'object', additionalProperties: false, required: ['point', 'headlines'],
       properties: { point: text('One sentence.'), headlines: list('Numbers of the headlines this rests on.', { type: 'integer' }) } }),
-    lean: { type: 'string', enum: ['buy', 'wait', 'rent', 'balanced'], description: 'buy: buying soon. wait: buying later, around the date they gave. rent: keep renting for the foreseeable future. balanced: no clear lean.' },
+    lean: { type: 'string', enum: ['buy', 'wait', 'rent', 'balanced'], description: 'buy: buying soon, or buying the home asked about at that price. wait: buying later, around the date they gave. rent: keep renting for the foreseeable future. balanced: no clear lean.' },
     strength: { type: 'string', enum: ['slight', 'clear'], description: 'How clearly it leans. Use slight for balanced.' },
     summary: text('The conclusion in two or three sentences: which way it leans and the main reason, joining the figures and the news.'),
     change: list('One or two things that would change this conclusion.', text('One sentence.')),

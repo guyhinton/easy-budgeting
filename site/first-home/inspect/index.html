@@ -322,6 +322,7 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
       <div class="hrow2">${h.url ? src(h.url) : ''}${h.busy ? '<span class="hint">Reading the listing…</span>' : h.price ? `<span class="pr">${esc(h.price)}</span>` : h.nolook ? `<span class="hint" style="margin:0">${/realestate\.com\.au/.test(h.url) ? 'Add the price under Edit (realestate.com.au can’t be read)' : 'No price found: add it under Edit'}</span>` : ''}
 </div>
       <div class="hrow3"><label class="settime">${h.at ? `<span class="when${h.at.slice(0, 10) < today ? ' past' : ''}"><i class="ph ph-calendar-blank"></i> ${dayName(h.at.slice(0, 10))}, ${tm(h.at)}${h.mins && h.mins !== 15 ? '–' + tm(addMins(h.at, h.mins)) : ''}${h.at.slice(0, 10) < today ? ' (past)' : ''}</span>` : `<span class="addt"><i class="ph ph-calendar-plus"></i>Add inspection time</span>`}<input class="pick" type="datetime-local" step="300" data-at value="${esc(h.at)}" aria-label="${h.at ? 'Change inspection time' : 'Add inspection time'}"></label>
+        ${h.status !== 'no' ? `<a class="wif" href="/first-home/market/?home=${encodeURIComponent(h.id)}#guide"><i class="ph ph-sparkle"></i> Weigh it up</a>` : ''}
         <select data-f="status" aria-label="Status">${Object.keys(STATUS).map(k => `<option value="${k}"${h.status === k ? ' selected' : ''}>${STATUS[k]}</option>`).join('')}</select>
         <button type="button" class="linkbtn" data-edit aria-expanded="${h.id === openId}">${h.id === openId ? 'Close' : 'Edit'}</button></div>
       ${h.id === openId ? `<div class="hedit">
