@@ -176,29 +176,32 @@
   // Rent from Buy vs rent (or your budget); loan, rate and costs from Budget; owner-only costs from Buy vs rent's settings.
   const BY = FHR.buyer(aff), promise = FHR.hasPromise(BY.st); if (RS.pc === false) g('pc').checked = false; document.querySelector('.pcw').hidden = !promise;
   const X = aff.bv || null, rentW = +RS.rent || (X && +X.rent) || 0;
-  const sumsAt = growth => { const [y, m] = I.wb.split('-').map(Number); return FHS.wait({ BY, X, RS, price: price(), work: work(), months: I.wm, when: new Date(y, m - 1, 1), growth, saveM: I.ws, cash: I.wc, earn: I.ir, promised: promise && g('pc').checked, rentW }); };
+  const H1 = FHS.first(RS), sumsAt = (growth, h1 = null) => { const [y, m] = I.wb.split('-').map(Number); return FHS.wait({ BY, X, RS, price: price(), work: work(), months: I.wm, when: new Date(y, m - 1, 1), growth, h1, saveM: I.ws, cash: I.wc, earn: I.ir, promised: promise && g('pc').checked, rentW }); };
+  if (H1 != null) g('wfrom').innerHTML += ' The first year\'s price change comes from <a href="/first-home/rent/">Buy vs rent</a>.';
   const whoNote = () => { const h = home(); g('wwho').hidden = !h; if (h) g('wwt').textContent = name(h) + (work() ? `, with ${money(work())} of work` : ''); };
   // The same wait if prices fall, stay flat or rise. The person's own figure is one of the three; the others are plain examples.
   const moves = v => v > 0 ? `rise ${v}% a year` : v < 0 ? `fall ${-v}% a year` : 'stay flat';
+  // The person's own figure can have a different first year (set on Buy vs rent).
+  const yours = () => sumsAt(I.wg, H1), myMoves = () => H1 == null ? moves(I.wg) : `${moves(H1 * 100 === 0 ? 0 : +(H1 * 100).toFixed(1)).replace(' a year', '')} in the first year${I.wm > 12 ? `, then ${moves(I.wg)}` : ''}`;
   function whatIf(P) {
-    const rows = [I.wg < 0 ? I.wg : -5, 0, I.wg > 0 ? I.wg : 4].map(v => ({ v, w: sumsAt(v) }));
+    const rows = [I.wg < 0 ? I.wg : -5, 0, I.wg > 0 ? I.wg : 4].map(v => ({ v, w: v === I.wg ? yours() : sumsAt(v) }));
     // The yearly price rise where waiting and buying now come out even.
     let lo = -30, hi = 30; const ends = sumsAt(lo).net > 0 && sumsAt(hi).net < 0; if (ends) for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; sumsAt(m).net > 0 ? lo = m : hi = m; }
     const even = Math.round(lo * 10) / 10;
-    return `<table class="wcase"><thead><tr><th>If prices</th><th class="phone-hide">This home costs</th><th>Waiting leaves you</th></tr></thead><tbody>${rows.map(({ v, w }) => `<tr><th>${moves(v)}${v === I.wg ? ' <small>(your figure)</small>' : ''}</th><td class="phone-hide">${money(Math.round((P + w.up) / 1000) * 1000)}</td><td class="${w.net >= 0 ? 'g' : 'bad'}">${money(Math.abs(w.net))} ${w.net >= 0 ? 'better off' : 'worse off'}</td></tr>`).join('')}</tbody></table>`
+    return `<table class="wcase"><thead><tr><th>If prices</th><th class="phone-hide">This home costs</th><th>Waiting leaves you</th></tr></thead><tbody>${rows.map(({ v, w }) => `<tr><th>${v === I.wg ? myMoves() : moves(v)}${v === I.wg ? ' <small>(your figure)</small>' : ''}</th><td class="phone-hide">${money(Math.round((P + w.up) / 1000) * 1000)}</td><td class="${w.net >= 0 ? 'g' : 'bad'}">${money(Math.abs(w.net))} ${w.net >= 0 ? 'better off' : 'worse off'}</td></tr>`).join('')}</tbody></table>`
       + (ends ? `<p class="note2 phone-only">You break even if prices ${moves(even)}.</p><p class="note2 phone-hide">Waiting comes out ahead ${even > 0 ? `unless prices rise more than about ${even}% a year` : even < 0 ? `only if prices fall more than about ${-even}% a year` : 'only if prices fall'}.</p>` : '');
   }
   function drawWait() {
     const P = price(), who = home(); I.wb = g('wb').value; const [by, bm] = I.wb.split('-').map(Number), buyD = new Date(by, bm - 1, 1); I.wm = Math.max(1, (by - today.getFullYear()) * 12 + bm - 1 - today.getMonth()); I.wg = +g('wg').value || 0; I.ws = num(g('ws').value); I.wc = num(g('wc').value); I.ir = +g('ir').value || 0;
-    g('wkey').textContent = `${P ? money(P) : 'No price yet'}, buying in ${mName(buyD)}, prices ${moves(I.wg)}`;
+    g('wkey').textContent = `${P ? money(P) : 'No price yet'}, buying in ${mName(buyD)}, prices ${myMoves()}`;
     if (!P) { g('wtop').innerHTML = '<p>Type a price to see the sums.</p>'; g('wait').innerHTML = ''; whoNote(); return; }
     // The sums (shared with Buy vs rent and the guidance above): savings earnings, the price, duty and costs, and rent against owning.
-    const pcOn = promise && g('pc').checked, w = sumsAt(I.wg), { earned, up, cNow, cLater, dc, gap, net } = w;
+    const pcOn = promise && g('pc').checked, w = yours(), { earned, up, cNow, cLater, dc, gap, net } = w;
     whoNote();
     const dd = c => new Date(c.from + 'T00:00').toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
     const span = I.wm < 12 ? I.wm + ' month' + (I.wm > 1 ? 's' : '') : (I.wm % 12 ? (I.wm / 12).toFixed(1) : I.wm / 12) + ' year' + (I.wm === 12 ? '' : 's');
     const one = I.wm === 1 ? 'month' : I.wm === 12 ? 'year' : '', those = one ? 'that ' + one : 'those ' + span, same = one || span;
-    g('wtop').innerHTML = `<p>Waiting until <b>${mName(buyD)}</b> leaves you <b class="wbig ${net >= 0 ? 'g' : 'bad'}">${money(Math.abs(net))} ${net >= 0 ? 'better off' : 'worse off'}</b> if prices ${moves(I.wg)}.${net < 0 ? '<span class="phone-hide"> So if you\'re ready, buying sooner makes sense.</span>' : ''}</p>${whatIf(P)}`;
+    g('wtop').innerHTML = `<p>Waiting until <b>${mName(buyD)}</b> leaves you <b class="wbig ${net >= 0 ? 'g' : 'bad'}">${money(Math.abs(net))} ${net >= 0 ? 'better off' : 'worse off'}</b> if prices ${myMoves()}.${net < 0 ? '<span class="phone-hide"> So if you\'re ready, buying sooner makes sense.</span>' : ''}</p>${whatIf(P)}`;
     let html = `<p class="wtop">If you wait until <b>${mName(buyD)}</b>, ${span} from now. Every figure here is the <b>total over ${those}</b>, not a yearly amount.</p>`
       + `<p><b>The price:</b> ${who ? esc(name(who)) + ', at ' + money(P) : 'a home costing ' + money(P)} today${who ? ',' : ''} would cost about <b>${money(Math.abs(up))} ${up >= 0 ? 'more' : 'less'}</b> by then.`
       + ` Stamp duty and buying costs${cNow.grant || cLater.grant ? ', less grants,' : ''} would be ${money(cLater.net)} instead of ${money(cNow.net)} now: <b class="${dc <= 0 ? 'g' : 'bad'}">${money(Math.abs(dc))} ${dc <= 0 ? 'less' : 'more'}</b>, paid once.</p>`
@@ -211,7 +214,7 @@
     const row = (l, v) => `<tr><th>${l}</th><td class="${v >= 0 ? 'g' : 'bad'}">${v >= 0 ? '+' : '−'}${money(Math.abs(v))}</td></tr>`;
     html += `<table class="wsum"><tbody>${row('Savings earnings', earned)}${X && X.p && rentW ? row(gap >= 0 ? 'Rent cheaper than owning' : 'Rent dearer than owning', gap) : ''}${row(dc <= 0 ? 'Lower stamp duty and costs' : 'Higher stamp duty and costs', -dc)}${row(up >= 0 ? 'Higher price' : 'Lower price', -up)}</tbody>
       <tfoot><tr><th>Waiting leaves you, by ${mName(buyD)}</th><td class="${net >= 0 ? 'g' : 'bad'}">${money(Math.abs(net))} ${net >= 0 ? 'better off' : 'worse off'}</td></tr></tfoot></table>`;
-    g('wait').innerHTML = FHFold('wait', 'How it adds up', `If prices ${moves(I.wg)}`, `<div class="summary">${html}</div>`);
+    g('wait').innerHTML = FHFold('wait', 'How it adds up', `If prices ${myMoves()}`, `<div class="summary">${html}</div>`);
   }
   // The question above the guidance: which home, for how much, and what that means for the deposit, loan and repayments.
   const guess = h => { const r = FHS.guide(h.price); return r.lo ? (r.hi > r.lo ? money(r.lo) + ' to ' + money(r.hi) : money(r.lo)) : ''; };
@@ -241,14 +244,14 @@
   function figures() {
     const P = price(), h = home(); if (!X || !X.p || !P) return null;
     const r = Math.round, n = (k, d) => FHS.pick(RS[k], d) / 100, S = aff.sum || {}, W = work(), d = FHS.deal(BY, X, aff, P, W), loan = d.loan, x = Object.assign({}, X, { p: P, loan });
-    const w = sumsAt(I.wg), costs = w.cNow.net, U = I.wc || Math.max(0, P - loan + costs + W), rep = FHS.repay(loan, X.rate, X.term), inc = ((+S.gross || 0) + (+S.oth || 0) + (+S.roomRent || 0)) / 12;
+    const w = yours(), costs = w.cNow.net, U = I.wc || Math.max(0, P - loan + costs + W), rep = FHS.repay(loan, X.rate, X.term), inc = ((+S.gross || 0) + (+S.oth || 0) + (+S.roomRent || 0)) / 12;
     // Owning less renting over some years, for a yearly change in home values: above zero, renting is cheaper.
-    const over = (yrs, hg) => { const rows = FHS.years(x, { gr: n('gr', 3), hg: hg / 100, ir: I.ir / 100, mt: n('mt', .5), strata: +RS.sf || 0, rentW, U }, yrs), t = k => rows.reduce((a, q) => a + q[k], 0); return r(t('own') + costs + W + t('lost') - P * (Math.pow(1 + hg / 100, yrs) - 1) - t('rent')); };
+    const over = (yrs, hg, h1 = null) => { const rows = FHS.years(x, { gr: n('gr', 3), hg: hg / 100, h1, ir: I.ir / 100, mt: n('mt', .5), strata: +RS.sf || 0, rentW, U }, yrs), t = k => rows.reduce((a, q) => a + q[k], 0); return r(t('own') + costs + W + t('lost') - P * (FHS.grow(hg / 100, h1, yrs) - 1) - t('rent')); };
     const gd = h && FHS.guide(h.price);
     return { st: BY.st, fhb: BY.fhb, isNew: BY.isNew, two: !!S.two, price: P, top: r(aff.top || 0), loan: r(loan), maxLend: r(S.maxLend || 0), rate: X.rate, rep: r(rep), repTest: r(FHS.repay(loan, X.rate + (S.buf || 3), X.term)), stress: inc ? r(rep / inc * 100) : 0,
-      cash: r(I.wc), saveM: r(I.ws), earn: I.ir, growth: I.wg, months: I.wm, buyBy: I.wb, promised: promise && g('pc').checked && w.cLater.used.some(c => c.promised),
+      cash: r(I.wc), saveM: r(I.ws), earn: I.ir, growth: I.wg, ...(H1 == null ? {} : { growth1: +(H1 * 100).toFixed(1) }), months: I.wm, buyBy: I.wb, promised: promise && g('pc').checked && w.cLater.used.some(c => c.promised),
       dutyNow: r(w.cNow.net), dutyLater: r(w.cLater.net), priceUp: r(w.up), earned: r(w.earned), waitNet: r(w.net), waitFlat: r(sumsAt(0).net), waitFall: r(sumsAt(-5).net),
-      rentW: r(rentW), ownLess: rentW ? r(w.gap) : 0, own5: rentW ? over(5, I.wg) : 0, own10: rentW ? over(10, I.wg) : 0, own5Flat: rentW ? over(5, 0) : 0,
+      rentW: r(rentW), ownLess: rentW ? r(w.gap) : 0, own5: rentW ? over(5, I.wg, H1) : 0, own10: rentW ? over(10, I.wg, H1) : 0, own5Flat: rentW ? over(5, 0) : 0,
       // One home: its suburb (never the street address), the seller's price guide, and the deposit it would leave against the one needed.
       ...(h ? { home: { suburb: FHS.suburb(h.addr), lo: gd.lo, hi: gd.hi, dep: r(d.dep), need: r(d.need), guar: d.guar, work: W } } : {}) };
   }

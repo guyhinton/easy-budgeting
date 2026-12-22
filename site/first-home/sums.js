@@ -2,14 +2,17 @@
 window.FHS = (() => {
   const repay = (P, rate, yrs) => { const r = rate / 1200, n = yrs * 12; return r ? P * r / (1 - Math.pow(1 + r, -n)) : P / n; };
   const pick = (v, d) => v != null && v !== '' ? +v : d;
-  // Year by year: x is Budget's purchase (eb.firsthome.v1 bv); o has yearly rises as fractions: gr rent and costs, hg home values, ir savings, mt repairs;
+  // What $1 of home is worth after t years, rising g a year. h1 is an optional different change in the first year (a fall, say); null when there's none.
+  const grow = (g, h1, t) => h1 == null ? Math.pow(1 + g, t) : t <= 1 ? Math.pow(1 + h1, t) : (1 + h1) * Math.pow(1 + g, t - 1);
+  const first = RS => RS && RS.h1 != null && RS.h1 !== '' && isFinite(+RS.h1) ? +RS.h1 / 100 : null;
+  // Year by year: x is Budget's purchase (eb.firsthome.v1 bv); o has yearly rises as fractions: gr rent and costs, hg home values (h1 in the first year, if different), ir savings, mt repairs;
   // rentW weekly rent, strata a year, U the savings used to buy.
   function years(x, o, count = 15) {
     const ownY = (+x.own || 0) * 12, rep = repay(x.loan, x.rate, x.term), rows = []; let bal = x.loan;
     for (let y = 0; y < count; y++) {
       const up = Math.pow(1 + o.gr, y); let int = 0, prin = 0;
       for (let m = 0; m < 12 && bal > 0; m++) { const i = bal * x.rate / 1200, pd = Math.min(rep - i, bal); int += i; prin += pd; bal -= pd; }
-      const value = x.p * Math.pow(1 + o.hg, y), rates = ownY * up, keep = value * o.mt, other = o.strata * up;
+      const value = x.p * grow(o.hg, o.h1, y), rates = ownY * up, keep = value * o.mt, other = o.strata * up;
       const run = rates + keep + other, rooms = x.rooms * up;
       rows.push({ n: y + 1, int, run, rates, keep, other, rooms, prin, own: int + run - rooms, rent: o.rentW * 52 * up, lost: o.U * Math.pow(1 + o.ir, y) * o.ir });
     }
@@ -23,14 +26,14 @@ window.FHS = (() => {
     const scheme = BY.fhb && price <= FHR.RULES[BY.st].cap[A.area === 'reg' ? 1 : 0], pc = A.guar ? -5 : scheme ? 5 : 20;
     return { costs, dep, loan: Math.max(0, price - dep), scheme, guar: !!A.guar, pc, need: price * pc / 100, ok: dep >= price * pc / 100 - 1 };
   }
-  // Waiting some months against buying today. RS is Buy vs rent's settings, BY the buyer (FHR.buyer); growth and earn are % a year.
-  function wait({ BY, X, RS, price, work, months, when, growth, saveM, cash, earn, promised, rentW }) {
+  // Waiting some months against buying today. RS is Buy vs rent's settings, BY the buyer (FHR.buyer); growth and earn are % a year; h1 is the first year's change as a fraction, if different.
+  function wait({ BY, X, RS, price, work, months, when, growth, h1 = null, saveM, cash, earn, promised, rentW }) {
     const t = months / 12, mr = Math.pow(1 + earn / 100, 1 / 12) - 1;
     // Savings earnings: on what you have and what you put away. What you put away isn't a gain itself: buying, it would pay the loan down.
     let bal = cash; for (let m = 0; m < months; m++) bal = bal * (1 + mr) + saveM;
     const earned = bal - cash - saveM * months;
     // The higher price, and stamp duty, buying costs and grants under the rules in force when you'd buy (shared rules, with dates).
-    const up = price * (Math.pow(1 + growth / 100, t) - 1), cNow = FHR.costsAt(BY, price, new Date(), false), cLater = FHR.costsAt(BY, price + up, when, promised), dc = cLater.net - cNow.net;
+    const up = price * (grow(growth / 100, h1, t) - 1), cNow = FHR.costsAt(BY, price, new Date(), false), cLater = FHR.costsAt(BY, price + up, when, promised), dc = cLater.net - cNow.net;
     let own = null, gap = 0;
     if (X && X.p && rentW) {
       // Buying now: interest on the loan, plus rates, water, insurance and repairs, less room rent. Waiting: the rent.
@@ -38,7 +41,7 @@ window.FHS = (() => {
       let b = loan, int = 0; for (let m = 0; m < months; m++) { const i = b * r; int += i; b -= rep - i; }
       const mt = pick(RS.mt, .5) / 100, strata = +RS.sf || 0;
       // Rent, room rent, rates and strata rise each year by Buy vs rent's figure (3% unless changed); repairs follow the home's value.
-      const gr = pick(RS.gr, 3) / 100, yrs = f => { let a = 0; for (let m = 0; m < months; m++) a += Math.pow(1 + f, m / 12) / 12; return a; }, G = yrs(gr), H = yrs(growth / 100);
+      const gr = pick(RS.gr, 3) / 100, yrs = f => { let a = 0; for (let m = 0; m < months; m++) a += Math.pow(1 + f, m / 12) / 12; return a; }, G = yrs(gr), H = Array.from({ length: months }, (_, m) => grow(growth / 100, h1, m / 12) / 12).reduce((a, b) => a + b, 0);
       const owner = ((+X.own || 0) * 12 + strata) * G + price * mt * H, rooms = (X.rooms || 0) * G, cost = int + owner - rooms, rent = rentW * 52 * G;
       own = { int, owner, rooms, cost, rent }; gap = cost - rent;
     }
@@ -58,5 +61,5 @@ window.FHS = (() => {
     else if (/\d/.test(s)) { const m = s.match(/^\D*\d\S*\s+\S.*?\s(?:st|street|rd|road|ave|avenue|dr|drive|ct|court|cres|crescent|pl|place|pde|parade|gr|grove|tce|terrace|hwy|highway|ln|lane|cl|close|way|bvd|blvd|boulevard|cct|circuit|sq|square|walk|mews|rise|esplanade)\b\.?\s+(.+)$/i); s = m ? m[1] : ''; }
     s = s.trim(); return /^[A-Za-z][A-Za-z' -]{1,39}$/.test(s) && s.split(/\s+/).length <= 4 ? s : '';
   }
-  return { guide, suburb, repay, years, deal, wait, pick };
+  return { grow, first, guide, suburb, repay, years, deal, wait, pick };
 })();
