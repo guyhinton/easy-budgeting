@@ -446,14 +446,17 @@ function setState(st) {
   $('#acct-t').textContent = st === 'off' ? 'Sign in' : st === 'saving' ? 'Saving…' : st === 'saved' ? 'Saved' : 'Not saved';
   b.classList.toggle('warn', st === 'error');
 }
+// Saves 5 seconds after the last change, so a run of changes is one save, or straight away when the app goes out of view.
 let pushT = 0;
-function schedulePush() { clearTimeout(pushT); setState('saving'); pushT = setTimeout(push, 2500); }
+function schedulePush() { clearTimeout(pushT); setState('saving'); pushT = setTimeout(push, 5000); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) push(); });
 async function push(force) {
+  clearTimeout(pushT); pushT = 0;
   if (!acct.email || !B) return;
   const r = await call('PUT', '/budget', { budget: B, base: force !== undefined ? force : (getLS('eb.base') || null), bk: getLS('eb.bk') || undefined });
   if (r.ok) { setLS('eb.base', r.savedAt); setLS('eb.dirty', null); if (r.bk) setLS('eb.bk', r.bk); setState('saved'); return; }
   if (r.status === 409 && r.moved) { if ('share' in r) acct.share = r.share; if (r.budget) { useServer(r); toast(r.share && r.share.role === 'partner' ? 'You are now using the budget shared by ' + r.share.with + '.' : 'This device has switched back to your own budget.'); } else { setLS('eb.bk', r.bk); setLS('eb.base', null); push(null); } return; }
-  if (r.status === 409) { conflict(r); return; }
+  if (r.status === 409) { if (r.budget && sameBudget(B, r.budget)) useServer(r); else conflict(r); return; }   // same budget: an earlier save got through but its answer didn't
   if (r.status === 401) { acct.email = null; setState('off'); toast('You have been signed out. Sign in again to keep saving.'); return; }
   setState('error'); clearTimeout(pushT); pushT = setTimeout(push, 30000);
 }
