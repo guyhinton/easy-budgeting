@@ -93,7 +93,7 @@ h3.fold::after,.why{color:var(--muted)}
 @media (min-width:601px){.fhtoast{bottom:24px}}
 .fhb>.aibox{border:0;padding:0;margin:0}
 .xbtn{display:none}
-@media (max-width:600px){.explain{display:none}.xbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 0;font:700 14px Figtree,system-ui,sans-serif;color:var(--brand-d);cursor:pointer}.xbtn i{font-size:18px}.fhx .fhb p{font-size:15px}.fhx .xl{display:block;height:8px}.fhsheet.fhx:not([hidden]){background:rgba(40,20,20,.12)}.fhx .fhs{max-height:48dvh;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}.fhx .fhb{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0}.fhx .fhb p:first-child{margin-top:4px}.xlink{text-decoration:underline;text-underline-offset:3px}.phone-hide{display:none}}
+@media (max-width:600px){.explain{display:none}.xbtn{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 0;font:700 14px Figtree,system-ui,sans-serif;color:var(--brand-d);cursor:pointer}.xbtn i{font-size:18px}.fhx .fhb p{font-size:15px}.fhx .xl{display:block;height:8px}.fhsheet.fhx:not([hidden]){background:rgba(40,20,20,.12)}.fhx .fhs{max-height:48dvh;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}.fhx .fhb{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0}.fhx .fhb p:first-child{margin-top:4px}.phone-hide{display:none}}
 /* Buy, rent or wait? guidance (guide.js) and the link to it on Buy vs rent. */
 #guide{scroll-margin-top:140px}
 .gd h3 i{color:var(--brand-d)}
@@ -118,3 +118,7 @@ button.wif{padding:0;min-height:28px}.hpf{display:grid;grid-template-columns:rep
 .hplan details.more{border-top:0;margin:0;padding:0}
 /* First Home Plus */
 .plusb{margin:4px 0 10px}
+.fhshare .shl{display:flex;gap:8px;margin:4px 0 12px}.fhshare .shl input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:600 15px Figtree,system-ui,sans-serif;background:var(--bg);color:var(--ink)}.fhshare .shl .btn{flex:none}
+@media (min-width:601px){.fhb>.fhshare{margin:0;box-shadow:none;border:0;padding:0}.fhb>.fhshare>h3:first-child{display:none}}
+.xw{display:none}
+@media (max-width:600px){.xw{display:inline;border:0;background:none;margin:-8px 0;padding:8px 0;font:inherit;color:var(--brand-d);text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}}
