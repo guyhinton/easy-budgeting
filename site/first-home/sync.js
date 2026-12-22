@@ -173,18 +173,19 @@ addEventListener('DOMContentLoaded', () => {
     + `<button type="button"${more.some(s => on(s[0])) ? ' class="on"' : ''}><i class="ph ph-dots-three-outline"></i>More</button>`;
   const sheet = window.FHSheet;
   const panels = extras.map(el => { const p = sheet(el.dataset.more); el.querySelectorAll('details.dsk').forEach(d => d.open = true); p.querySelector('.fhb').appendChild(el); return p; });
-  // More: My budget, Buy vs rent, When to buy, Buyer's checklist first; then this page's extras; then home; Share and Add to phone last.
+  // More: Step-by-step guide, My budget, Buy vs rent, When to buy, Share with your partner, Buyer's checklist; then this page's extras; then home; Share and Add to phone last.
   const top3 = [['/app/', 'ph-wallet', 'My budget', 'My budget']].concat(S.slice(4)), last = ['Share First Home', 'Add First Home to your phone'];
   const link = s => `<a href="${s[0]}"${on(s[0]) ? ' class="on"' : ''}><i class="ph ${s[1]}"></i>${s[3]}</a>`, btn = i => `<button type="button" data-x="${i}"><i class="ph ${extras[i].dataset.icon || 'ph-info'}"></i>${extras[i].dataset.more}</button>`;
   const idx = extras.map((el, i) => i), pageX = idx.filter(i => !last.includes(extras[i].dataset.more)), endX = idx.filter(i => last.includes(extras[i].dataset.more));
-  // Plan-wide items, on phones in More and on computers in the header's More: partner, broker summary, start again, Easy Budgeting home.
-  const plan = link(['/first-home/?guide=1', 'ph-compass', '', 'Step-by-step guide']) + `<button type="button" data-act="partner"><i class="ph ph-users"></i><span class="fhpl">Share with your partner</span></button>` + link(SUM) + link(['/first-home/plus/', 'ph-sparkle', '', 'First Home Plus'])
+  // Plan-wide items, on phones in More and on computers in the header's More: guide, partner, broker summary, start again, Easy Budgeting home.
+  const steps = link(['/first-home/?guide=1', 'ph-compass', '', 'Step-by-step guide']), partner = `<button type="button" data-act="partner"><i class="ph ph-users"></i><span class="fhpl">Share with your partner</span></button>`;
+  const plan = link(SUM) + link(['/first-home/plus/', 'ph-sparkle', '', 'First Home Plus'])
     + `<button type="button" data-act="erase"><i class="ph ph-arrow-counter-clockwise"></i>Start a new search</button>` + link(['/', 'ph-house', '', 'Easy Budgeting home']);
-  const main = sheet('More', top3.map(link).join('') + pageX.map(btn).join('') + plan + endX.map(btn).join(''));
+  const main = sheet('More', steps + top3.slice(0, 3).map(link).join('') + partner + top3.slice(3).map(link).join('') + pageX.map(btn).join('') + plan + endX.map(btn).join(''));
   // Computers: page extras marked data-more-all (e.g. the AI email check on Inspect) go in the header's More too.
   const dx = phone ? [] : [...document.querySelectorAll('[data-more-all]')];
   const dpan = dx.map(el => { const p = sheet(el.dataset.more); p.querySelector('.fhb').appendChild(el); return p; });
-  const dmore = phone ? null : sheet('More', dx.map((el, i) => `<button type="button" data-dx="${i}"><i class="ph ${el.dataset.icon || 'ph-info'}"></i>${el.dataset.more}</button>`).join('') + plan);
+  const dmore = phone ? null : sheet('More', steps + partner + dx.map((el, i) => `<button type="button" data-dx="${i}"><i class="ph ${el.dataset.icon || 'ph-info'}"></i>${el.dataset.more}</button>`).join('') + plan);
   if (dmore) dmore.querySelectorAll('[data-dx]').forEach(b => b.onclick = () => { dmore.hidden = true; dpan[+b.dataset.dx].hidden = false; });
   if (dmore && hdrBtn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ghost fhmoreb'; b.innerHTML = '<i class="ph ph-dots-three-outline"></i> More'; b.onclick = () => { dmore.hidden = false; }; hdrBtn.before(b); }
 
