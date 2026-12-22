@@ -41,8 +41,8 @@
 <main class="article calc wide">
   <h1>First Home Plus: compare homes, and buying with renting</h1>
   <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">Budget</a></li><li><a href="/first-home/wants/">Homes</a></li><li><a href="/first-home/alerts/">Alerts</a></li><li><a href="/first-home/inspect/">Inspect</a></li><li><a href="/first-home/buy/">Buy</a></li><li><a href="/first-home/rent/">Buy vs rent</a></li><li><a href="/first-home/market/">When to buy</a></li></ol>
-  <p class="lead"><b>What you get with First Home Plus:</b></p>
-  <ul class="gets pwide"><li><i class="ph ph-scales"></i><span><b>Buy vs rent over time:</b> year by year, and over 5, 10 and 15 years.</span></li><li><i class="ph ph-trend-up"></i><span><b>Is it worth waiting?</b> What it would gain or cost you if prices fall, stay flat or rise.</span></li><li><i class="ph ph-hammer"></i><span><b>Renovate or rebuild?</b> For any home, not just one try.</span></li><li><i class="ph ph-sparkle"></i><span><b>100 AI answers a month</b> instead of 5.</span></li></ul>
+  <p class="lead" id="lead"><b>What you get with First Home Plus:</b></p>
+  <ul class="gets pwide"><li><i class="ph ph-scales"></i><span><b>Buy vs rent over time:</b> year by year, and over 5, 10 and 15 years.</span></li><li><i class="ph ph-trend-up"></i><span><b>Is it worth waiting?</b> What it would gain or cost you if prices fall, stay flat or rise.</span></li><li><i class="ph ph-hammer"></i><span><b>Renovate or rebuild?</b> For any home, not just one try.</span></li><li><i class="ph ph-sparkle"></i><span><b>100 AI answers a month</b> instead of 5.</span></li><li><i class="ph ph-users"></i><span><b>Your partner too,</b> once you share your plan with them.</span></li></ul>
   <div class="summary pwide" id="left" role="status"></div>
   <p class="fhwarn pwide"><i class="ph ph-clock"></i><span>Not on sale yet. Choose the plan you'd want and we'll email you when it opens. You won't be charged anything.</span></p>
   <div class="plans">
@@ -52,7 +52,7 @@
       <ul><li><i class="ph ph-check"></i>Everything above</li><li><i class="ph ph-check"></i>Works out at $13 a month</li><li><i class="ph ph-check"></i>Ends by itself, with nothing to cancel</li></ul><button type="button" class="btn"></button></section>
   </div>
   <p class="note2 pwide" id="msg" role="status"></p>
-  <p class="note2 pwide">Prices are in Australian dollars. AI answers are general information, not financial, credit or building advice, and they can be wrong.</p>
+  <p class="note2 pwide"><span id="aud">Prices are in Australian dollars. </span>AI answers are general information, not financial, credit or building advice, and they can be wrong.</p>
 </main>
 <script src="/first-home/sync.js"></script>
 <script>
@@ -65,7 +65,9 @@
   function draw(err) {
     const left = me && me.left;
     // Someone with a free pass (or the owner) has it all already.
-    if (me && me.paid) { document.querySelectorAll('.plans,.fhwarn').forEach(e => e.hidden = true); g('left').textContent = 'You have First Home Plus. There\'s nothing to pay.'; return; }
+    if (me && me.paid) { document.querySelectorAll('.plans,.fhwarn,#aud').forEach(e => e.hidden = true); document.querySelector('.sect').textContent = 'My Plus plan'; g('lead').innerHTML = '<b>Your plan includes:</b>';
+      g('left').textContent = (me.via ? `You have First Home Plus through ${me.via}, who you share your plan with.` : 'You have First Home Plus, free.') + (left == null ? '' : ` ${left} of ${me.most} AI answers left this month${me.via ? ', between you' : ''}.`);
+      g('msg').innerHTML = 'Need help? Email <a href="mailto:hello@easybudgeting.com.au">hello@easybudgeting.com.au</a>.'; return; }
     g('left').textContent = left == null ? '' : left ? `You have ${left} of your 5 free AI answers left this month.` : 'You\'ve used your 5 free AI answers this month. You get 5 more on the 1st.';
     cards.forEach(c => {
       const b = c.querySelector('.btn'), on = !!me && me.plan === c.dataset.plan;

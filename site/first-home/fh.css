@@ -48,8 +48,8 @@
   .fhh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.fhh b{font-size:17px}
   .fhh button{border:0;background:none;font-size:22px;min-width:44px;min-height:44px;color:var(--ink)}
   .fhs [data-x],.fhs [data-act]{display:flex;width:100%;border:0;background:none;align-items:center;gap:12px;min-height:50px;font:700 16px Figtree,system-ui,sans-serif;color:var(--ink);border-top:1px solid var(--line);padding:0;text-align:left}.fhs [data-x] i,.fhs [data-act] i{font-size:22px;color:var(--brand-d)}
-  .fhb>a{display:flex;align-items:center;gap:12px;min-height:50px;font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;border-top:1px solid var(--line)}
-  .fhb>a i{font-size:22px;color:var(--brand-d)}.fhb>a.on{color:var(--brand-d)}
+  .fhb>a,.fhsign>a{display:flex;align-items:center;gap:12px;min-height:50px;font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;border-top:1px solid var(--line)}
+  .fhb>a i,.fhsign>a i{font-size:22px;color:var(--brand-d)}.fhb>a.on{color:var(--brand-d)}
 }
 /* Fold-away sections (h3[data-fold]) */
 h3.fold{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;-webkit-user-select:none;user-select:none}
@@ -80,8 +80,8 @@ h3.fold::after,.why{color:var(--muted)}
   .fhh button{border:0;background:none;font-size:22px;min-width:44px;min-height:44px;color:var(--ink);cursor:pointer}
   .fhs [data-act],.fhs [data-dx]{display:flex;width:100%;border:0;background:none;align-items:center;gap:12px;min-height:50px;font:700 16px Figtree,system-ui,sans-serif;color:var(--ink);border-top:1px solid var(--line);padding:0;text-align:left;cursor:pointer}
   .fhs [data-act] i,.fhs [data-dx] i{font-size:22px;color:var(--brand-d)}
-  .fhb>a{display:flex;align-items:center;gap:12px;min-height:50px;font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;border-top:1px solid var(--line)}
-  .fhb>a i{font-size:22px;color:var(--brand-d)}.fhb>a.on{color:var(--brand-d)}
+  .fhb>a,.fhsign>a{display:flex;align-items:center;gap:12px;min-height:50px;font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;border-top:1px solid var(--line)}
+  .fhb>a i,.fhsign>a i{font-size:22px;color:var(--brand-d)}.fhb>a.on{color:var(--brand-d)}
 
   .fhmoreb{display:inline-flex;align-items:center;gap:6px;margin-right:8px}
 }
@@ -152,3 +152,5 @@ body.typing .fhbar{display:none}
 /* First Home Plus: what a page shows in place of a part that needs a plan (FHLock in sync.js). */
 .lock{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center}.lock>i{font-size:26px;color:var(--brand-d);grid-row:span 2}.lock b{font-size:17px}.lock p{margin:0;font-size:15px;color:var(--muted)}.lock .lkb{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:10px;font-size:15px}
 .locked>:not(.lock){display:none!important}.calcbox.locked{align-self:start}
+.fhsign{display:block}
+body:not(.fhlocked) .plustag{display:none!important}.fhlocked .plustag{display:inline-block;margin-left:auto;font-size:12px;font-weight:800;line-height:1.2;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--brand-d)}.fhlocked .stepper li .plustag{display:inline-block;margin-left:6px;padding:1px 7px;font-size:11px;border:0;background:var(--soft);color:var(--brand-d)}
