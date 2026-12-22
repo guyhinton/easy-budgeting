@@ -1,4 +1,5 @@
 import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so it is never a public file
+import { cleanFigures, guidance } from './guide.js';
 // Easy Budgeting Worker: serves the landing pages at /, the app at /app/ and its API at /app/api/.
 // Modelled on the Easy School Fees Planner Worker (sign-in codes, guess limits, signed tokens), without Stripe, trials or AI.
 //
@@ -15,6 +16,7 @@ import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so 
 //   POST /app/api/account/delete  deletes the account and its saved budget (and unlinks any partner)
 //   GET  /app/api/rate          average new owner-occupier variable home loan rate (RBA F6 FLRHOFVA, checked daily, KV rate:oo2)
 //   GET  /app/api/market?st=     latest housing market headlines (Google News RSS, cached 6h in KV mkt:<state>) for First Home's When to buy page
+//   POST /app/api/guide          signed in: { figures } (numbers only) in, a short buy, rent or wait conclusion out, from Claude (needs ANTHROPIC_API_KEY; worker/guide.js)
 //   GET  /app/api/geo?q=         an address's latitude/longitude (Nominatim, cached in KV geo:<hash>), for the First Home map
 //   GET  /app/api/listing?url=    signed in: address, price guide and next inspection read from a realestate.com.au/Domain listing (when the site allows)
 //   GET|PUT /app/api/firsthome    the first home buyer pages' own data (afford, wants, alerts, inspect), so it follows them across devices.
@@ -42,7 +44,8 @@ import ADMIN_PAGE from './admin.html';   // bundled into the Worker as text, so 
 //   Assets binding        ASSETS (the app folder, see wrangler.toml)
 //   Secrets               SESSION_SECRET (long random text), RESEND_API_KEY, GOOGLE_CLIENT_SECRET (optional),
 //                         STATS_TOKEN (or STATS_KEY etc., see STATS_TOKEN_NAMES): switches on the monitor/dashboard numbers
-//   Variables             MAIL_FROM (a sender on a domain verified in Resend), GOOGLE_CLIENT_ID (optional),
+//                         ANTHROPIC_API_KEY (optional): switches on First Home's "Buy, rent or wait?" guidance; each one costs a few cents
+//   Variables             GUIDE_DAILY_MAX (optional: most guidance answers a day across everyone, default 100), MAIL_FROM (a sender on a domain verified in Resend), GOOGLE_CLIENT_ID (optional),
 //                         ESP_ORIGINS, ERP_ORIGINS (optional extra planner origins for testing, e.g. https://x.workers.dev)
 //                         ADMIN_EMAILS (who may see the sign-up list), NOTIFY_TO (gets an email per new sign-up; default hello@)
 //
@@ -195,6 +198,38 @@ async function collectStats(env) {
   };
 }
 
+// Latest housing market news for First Home: Google News headlines (AU), cached for 6 hours per state.
+async function marketNews(env, state) {
+  const CITY = { NSW: 'Sydney', VIC: 'Melbourne', QLD: 'Brisbane', WA: 'Perth', SA: 'Adelaide', TAS: 'Hobart', ACT: 'Canberra', NT: 'Darwin' };
+  const st = String(state || '').toUpperCase(), city = CITY[st] || '';
+  const key = 'mkt:' + (city ? st : 'AU'), hit = await env.EB_KV.get(key);
+  if (hit) return JSON.parse(hit);
+  // Headlines: Google News RSS first; it often refuses Cloudflare's servers, so Bing News RSS fills in.
+  const get = async u => { try { const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; EasyBudgeting/1.0; +https://easybudgeting.com.au)', 'Accept': 'application/rss+xml, application/xml, text/xml' } }); return r.ok ? await r.text() : ''; } catch (e) { return ''; } };
+  const un = t => t.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+  const items = [], seen = new Set(), used = {}, since = Date.now() - 45 * 864e5;
+  const add = (x, from) => {
+    for (const it of x.split(/<item>/i).slice(1)) {
+      const tag = n => { const mm = it.match(new RegExp('<' + n + '[^>]*>([\\s\\S]*?)</' + n + '>', 'i')); return mm ? un(mm[1]) : ''; };
+      let title = tag('title'), link = tag('link'); const src = tag('source') || tag('News:Source'), date = tag('pubDate');
+      if (src && title.endsWith(' - ' + src)) title = title.slice(0, -(src.length + 3));
+      const real = link.match(/[?&]url=([^&]+)/); if (/bing\.com\/news\/apiclick/.test(link) && real) { try { link = decodeURIComponent(real[1]); } catch (e) { } }
+      const at = date ? new Date(date) : null; if (at && !isNaN(at) && at.getTime() < since) continue;
+      const k = title.toLowerCase().slice(0, 60); if (!title || !/^https:\/\//.test(link) || seen.has(k)) continue; seen.add(k);
+      // The feed's one-line summary, for the guidance (Google's only repeats the headline, so it's left out).
+      const sum = plainText(tag('description')).replace(/\s+/g, ' ').trim(), more = sum && !sum.toLowerCase().startsWith(title.toLowerCase().slice(0, 40));
+      items.push(Object.assign({ title: title.slice(0, 200), src: src.slice(0, 60), link, at: at && !isNaN(at) ? at.toISOString() : '' }, more ? { sum: sum.slice(0, 300) } : {})); used[from] = (used[from] || 0) + 1;
+    }
+  };
+  const place = city || 'Australia';
+  for (const q of [place + ' house prices outlook', 'Australian housing market forecast']) add(await get('https://news.google.com/rss/search?q=' + encodeURIComponent(q + ' when:30d') + '&hl=en-AU&gl=AU&ceid=AU:en'), 'google');
+  if (items.length < 4) for (const q of [place + ' house prices', 'Australia housing market']) add(await get('https://www.bing.com/news/search?format=rss&mkt=en-AU&q=' + encodeURIComponent(q)), 'bing');
+  items.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+  const rec = { items: items.slice(0, 8), from: used, fetched: new Date().toISOString() };
+  if (rec.items.length) await env.EB_KV.put(key, JSON.stringify(rec), { expirationTtl: 6 * 3600 });
+  return rec;
+}
+
 async function api(req, env, path) {
   const m = req.method;
   if (m !== 'GET' && req.headers.get('X-EB') !== '1') return json({ ok: false, error: 'Missing header.' }, 400);
@@ -202,38 +237,11 @@ async function api(req, env, path) {
   if (!env.SESSION_SECRET) return json({ ok: false, error: 'SESSION_SECRET is not set on this Worker yet.' }, 500);
   const body = async () => { try { return await req.json(); } catch (e) { return {}; } };
 
-  if (m === 'GET' && path === '/config') return json({ ok: true, email: !!env.RESEND_API_KEY, google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), apple: false });
+  if (m === 'GET' && path === '/config') return json({ ok: true, email: !!env.RESEND_API_KEY, google: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), apple: false, guide: !!env.ANTHROPIC_API_KEY });
 
   // Where an address is, for the First Home map: OpenStreetMap's Nominatim, Australia only, cached for 6 months so each address is looked up once.
-  // Latest housing market news for the First Home "When to buy" page: Google News headlines (AU), cached for 6 hours per state.
-  if (m === 'GET' && path === '/market') {
-    const CITY = { NSW: 'Sydney', VIC: 'Melbourne', QLD: 'Brisbane', WA: 'Perth', SA: 'Adelaide', TAS: 'Hobart', ACT: 'Canberra', NT: 'Darwin' };
-    const st = String(new URL(req.url).searchParams.get('st') || '').toUpperCase(), city = CITY[st] || '';
-    const key = 'mkt:' + (city ? st : 'AU'), hit = await env.EB_KV.get(key);
-    if (hit) return json(Object.assign({ ok: true }, JSON.parse(hit)), 200, { 'Cache-Control': 'public, max-age=1800' });
-    // Headlines: Google News RSS first; it often refuses Cloudflare's servers, so Bing News RSS fills in.
-    const get = async u => { try { const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; EasyBudgeting/1.0; +https://easybudgeting.com.au)', 'Accept': 'application/rss+xml, application/xml, text/xml' } }); return r.ok ? await r.text() : ''; } catch (e) { return ''; } };
-    const un = t => t.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
-    const items = [], seen = new Set(), used = {}, since = Date.now() - 45 * 864e5;
-    const add = (x, from) => {
-      for (const it of x.split(/<item>/i).slice(1)) {
-        const tag = n => { const mm = it.match(new RegExp('<' + n + '[^>]*>([\\s\\S]*?)</' + n + '>', 'i')); return mm ? un(mm[1]) : ''; };
-        let title = tag('title'), link = tag('link'); const src = tag('source') || tag('News:Source'), date = tag('pubDate');
-        if (src && title.endsWith(' - ' + src)) title = title.slice(0, -(src.length + 3));
-        const real = link.match(/[?&]url=([^&]+)/); if (/bing\.com\/news\/apiclick/.test(link) && real) { try { link = decodeURIComponent(real[1]); } catch (e) { } }
-        const at = date ? new Date(date) : null; if (at && !isNaN(at) && at.getTime() < since) continue;
-        const k = title.toLowerCase().slice(0, 60); if (!title || !/^https:\/\//.test(link) || seen.has(k)) continue; seen.add(k);
-        items.push({ title: title.slice(0, 200), src: src.slice(0, 60), link, at: at && !isNaN(at) ? at.toISOString() : '' }); used[from] = (used[from] || 0) + 1;
-      }
-    };
-    const place = city || 'Australia';
-    for (const q of [place + ' house prices outlook', 'Australian housing market forecast']) add(await get('https://news.google.com/rss/search?q=' + encodeURIComponent(q + ' when:30d') + '&hl=en-AU&gl=AU&ceid=AU:en'), 'google');
-    if (items.length < 4) for (const q of [place + ' house prices', 'Australia housing market']) add(await get('https://www.bing.com/news/search?format=rss&mkt=en-AU&q=' + encodeURIComponent(q)), 'bing');
-    items.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
-    const rec = { items: items.slice(0, 8), from: used, fetched: new Date().toISOString() };
-    if (rec.items.length) await env.EB_KV.put(key, JSON.stringify(rec), { expirationTtl: 6 * 3600 });
-    return json(Object.assign({ ok: true }, rec), 200, { 'Cache-Control': 'public, max-age=1800' });
-  }
+  // Latest housing market news for the First Home "When to buy" page.
+  if (m === 'GET' && path === '/market') return json(Object.assign({ ok: true }, await marketNews(env, new URL(req.url).searchParams.get('st'))), 200, { 'Cache-Control': 'public, max-age=1800' });
   // The average rate on new owner-occupier variable home loans, from the Reserve Bank's F6 table (series FLRHOFVA), for First Home's default rate.
   // The RBA publishes it monthly; we check once a day and keep the last good figure in case the RBA site is down.
   if (m === 'GET' && path === '/rate') {
@@ -499,6 +507,16 @@ async function api(req, env, path) {
     if (limitedHere('lst', s.uid, 120, 3600)) return json({ ok: false, error: 'Too many.' }, 429);
     if (tracking) { u = cleanListing(await follow(asked, { n: 3, log: [] })); if (!u) return json({ ok: true, got: false, status: 0 }); }
     return json(Object.assign({ ok: true, url: u }, await readListing(u)));
+  }
+  // "Buy, rent or wait?": each answer costs money, so it's counted in KV: 5 a day each, and a daily most for everyone.
+  if (path === '/guide' && m === 'POST') {
+    if (!env.ANTHROPIC_API_KEY) return json({ ok: false, error: 'This isn\'t switched on yet.' }, 503);
+    const f = cleanFigures((await body()).figures); if (!f) return json({ ok: false, error: 'Some figures are missing. Check Budget, then try again.' }, 400);
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
+    if (await limited(env, 'guide', s.uid + ':' + day, 5, 86400)) return json({ ok: false, error: 'You\'ve used today\'s 5 goes. Try again tomorrow.' }, 429);
+    if (await limited(env, 'guideall', day, parseInt(env.GUIDE_DAILY_MAX, 10) || 100, 86400)) return json({ ok: false, error: 'This is very popular today. Please try again tomorrow.' }, 429);
+    let g = null; try { g = await guidance(env, f, (await marketNews(env, f.st)).items); } catch (e) { console.log('guide: failed', e && e.status, e && e.name); }
+    return g ? json({ ok: true, guide: g }) : json({ ok: false, error: 'We couldn\'t put this together just now. Please try again in a few minutes.' }, 502);
   }
   if (path === '/firsthome' && m === 'GET') { const bo = await budgetOwner(env, s), raw = await env.EB_KV.get('firsthome:' + bo.uid); return json(Object.assign({ ok: true, data: null, savedAt: null }, raw ? JSON.parse(raw) : {}, { fk: bo.uid, shared: bo.uid !== s.uid, share: shareInfo(bo.u) })); }
   if (path === '/firsthome' && m === 'PUT') {

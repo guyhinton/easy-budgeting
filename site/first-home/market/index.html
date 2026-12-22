@@ -58,6 +58,8 @@
   <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">Budget</a></li><li><a href="/first-home/wants/">Homes</a></li><li><a href="/first-home/alerts/">Alerts</a></li><li><a href="/first-home/inspect/">Inspect</a></li><li><a href="/first-home/buy/">Buy</a></li><li><a href="/first-home/rent/">Buy vs rent</a></li><li class="on"><span>When to buy</span></li></ol>
   <p class="meta">Where the market is heading, and whether waiting would leave you better or worse off.</p>
 
+  <div class="calcbox gd" id="guide" hidden></div>
+
   <div class="cols">
   <div>
   <div class="calcbox">
@@ -116,10 +118,12 @@
   </div>
 
   <div class="navrow"><a class="btn ghost" href="/first-home/rent/"><i class="ph ph-arrow-left"></i> Buy vs rent</a><a class="btn ghost" href="/first-home/">Back to Budget</a></div>
-  <p class="meta">General information only, not financial, credit or legal advice, and it doesn't consider your personal circumstances. Easy Budgeting isn't a lender, mortgage broker or financial adviser: talk to a licensed broker or lender and a conveyancer before you buy. Headlines link to their publishers; we don't write or check them (see our <a href="/terms#first-home">terms</a>). Home values and rents can fall as well as rise, and past growth doesn't mean future growth.</p>
+  <p class="meta">General information only, not financial, credit or legal advice. It works from the figures you enter, and doesn't consider the rest of your circumstances. Easy Budgeting isn't a lender, mortgage broker or financial adviser: talk to a licensed broker or lender and a conveyancer before you buy. Headlines link to their publishers; we don't write or check them (see our <a href="/terms#first-home">terms</a>). Home values and rents can fall as well as rise, and past growth doesn't mean future growth.</p>
 </main>
 <script src="/first-home/sync.js"></script>
 <script src="/first-home/rules.js"></script>
+<script src="/first-home/sums.js"></script>
+<script src="/first-home/guide.js"></script>
 <script>
 (async () => {
   await FH.pull();
@@ -149,43 +153,43 @@
   // Rent from Buy vs rent (or your budget); loan, rate and costs from Budget; owner-only costs from Buy vs rent's settings.
   const BY = FHR.buyer(aff), promise = FHR.hasPromise(BY.st); if (RS.pc === false) g('pc').checked = false; document.querySelector('.pcw').hidden = !promise;
   const X = aff.bv || null, rentW = +RS.rent || (X && +X.rent) || 0;
+  const sumsAt = growth => { const [y, m] = I.wb.split('-').map(Number); return FHS.wait({ BY, X, RS, price: I.wp, months: I.wm, when: new Date(y, m - 1, 1), growth, saveM: I.ws, cash: I.wc, earn: I.ir, promised: promise && g('pc').checked, rentW }); };
   function drawWait() {
     I.wp = num(g('wp').value); I.wb = g('wb').value; const [by, bm] = I.wb.split('-').map(Number), buyD = new Date(by, bm - 1, 1); I.wm = Math.max(1, (by - today.getFullYear()) * 12 + bm - 1 - today.getMonth()); I.wg = +g('wg').value || 0; I.ws = num(g('ws').value); I.wc = num(g('wc').value); I.ir = +g('ir').value || 0;
-    const t = I.wm / 12, mo = `${mName(buyD)}, ${I.wm < 12 ? I.wm + ' month' + (I.wm > 1 ? 's' : '') : (I.wm % 12 ? (I.wm / 12).toFixed(1).replace(/\.0$/, '') : I.wm / 12) + ' year' + (I.wm >= 24 || I.wm % 12 ? 's' : '')} from now`, mr = Math.pow(1 + I.ir / 100, 1 / 12) - 1;
-    // Savings earnings: on what you have and what you put away. What you put away isn't a gain itself: buying, it would pay the loan down.
-    let bal = I.wc; for (let m = 0; m < I.wm; m++) bal = bal * (1 + mr) + I.ws;
-    const earned = bal - I.wc - I.ws * I.wm;
-    // The higher price, plus stamp duty and costs growing with it.
-    // The higher price, and stamp duty, buying costs and grants under the rules in force when you'd buy (shared rules, with dates).
-    const up = I.wp * (Math.pow(1 + I.wg / 100, t) - 1), when = buyD;
-    const pcOn = promise && g('pc').checked, cNow = FHR.costsAt(BY, I.wp, new Date(), false), cLater = FHR.costsAt(BY, I.wp + up, when, pcOn), dc = cLater.net - cNow.net, rise = up + dc;
+    // The sums (shared with Buy vs rent and the guidance above): savings earnings, the price, duty and costs, and rent against owning.
+    const pcOn = promise && g('pc').checked, w = sumsAt(I.wg), { earned, up, cNow, cLater, dc, gap, net } = w;
     const dd = c => new Date(c.from + 'T00:00').toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
     const span = I.wm < 12 ? I.wm + ' month' + (I.wm > 1 ? 's' : '') : (I.wm % 12 ? (I.wm / 12).toFixed(1) : I.wm / 12) + ' year' + (I.wm === 12 ? '' : 's');
     let html = `<p class="wtop">If you wait until <b>${mName(buyD)}</b>, ${span} from now. Every figure below is the <b>total over those ${span}</b>, not a yearly amount.</p>`
       + `<p><b>The price:</b> a home costing ${money(I.wp)} today would cost about <b>${money(Math.abs(up))} ${up >= 0 ? 'more' : 'less'}</b> by then.`
       + ` Stamp duty and buying costs${cNow.grant || cLater.grant ? ', less grants,' : ''} would be ${money(cLater.net)} instead of ${money(cNow.net)} now: <b class="${dc <= 0 ? 'g' : 'bad'}">${money(Math.abs(dc))} ${dc <= 0 ? 'less' : 'more'}</b>, paid once.</p>`
       + (cLater.used.length ? `<div class="explain"><p class="note2">Counted: from ${cLater.used.map(c => `${dd(c)}, ${c.note}${c.promised ? ' (promised, not law yet)' : ''}`).join('; ')}.</p></div><button type="button" class="xbtn" data-explain="Stamp duty changes counted"><i class="ph ph-info"></i> Stamp duty changes counted</button>` : '');
-    let gap = 0;
     if (X && X.p && rentW) {
-      // Buying now: interest on the loan, plus rates, water, insurance and repairs, less room rent. Waiting: the rent.
-      const loan = Math.max(0, I.wp - (X.p - X.loan)), r = X.rate / 1200, n = X.term * 12, rep = r ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n;
-      let b = loan, int = 0; for (let m = 0; m < I.wm; m++) { const i = b * r; int += i; b -= rep - i; }
-      const mt = (RS.mt != null && RS.mt !== '' ? +RS.mt : .5) / 100, strata = +RS.sf || 0;
-      // Rent, room rent, rates and strata rise each year by Buy vs rent's figure (3% unless changed); repairs follow the home's value.
-      const gr = (RS.gr != null && RS.gr !== '' ? +RS.gr : 3) / 100, yrs = f => { let a = 0; for (let m = 0; m < I.wm; m++) a += Math.pow(1 + f, m / 12) / 12; return a; }, G = yrs(gr), H = yrs(I.wg / 100);
-      const owner = ((+X.own || 0) * 12 + strata) * G + I.wp * mt * H, rooms = (X.rooms || 0) * G, own = int + owner - rooms, rent = rentW * 52 * G;
-      gap = own - rent;
+      const { int, owner, rooms, cost: own, rent } = w.own;
       html += `<p><b>Rent against owning:</b> waiting, you'd pay <b>${money(rent)}</b> in rent altogether (about ${money(rent / I.wm)} a month). If you bought now, owning would cost <b>${money(own)}</b> over the same ${span}: ${money(int)} loan interest + ${money(owner)} rates, water, insurance and repairs${rooms ? ` − ${money(rooms)} room rent` : ''}. ${gap >= 0 ? `So renting costs <b class="g">${money(gap)} less</b>.` : `So renting costs <b class="bad">${money(-gap)} more</b>.`}</p>`;
     } else html += `<p class="note2">${X && X.p ? 'Add the rent you pay on <a href="/first-home/rent/">Buy vs rent</a>' : 'Work out your price on <a href="/first-home/">Budget</a> and add your rent on <a href="/first-home/rent/">Buy vs rent</a>'} to count rent against loan interest here.</p>`;
     html += `<p><b>Your savings:</b> invested at ${I.ir}% a year, they'd earn <b class="g">${money(earned)}</b> in total over the ${span}. That's the interest and growth on the ${money(I.wc)} you have now${I.ws ? ` and on the ${money(I.ws)} a month you'd add (${money(I.ws * I.wm)} added in all)` : ''}.${I.ws ? ' The amounts you add aren\'t counted as a gain, because if you bought they would pay the loan down instead.' : ''}</p>`;
-    const net = earned + gap - rise, row = (l, v) => `<tr><th>${l}</th><td class="${v >= 0 ? 'g' : 'bad'}">${v >= 0 ? '+' : '−'}${money(Math.abs(v))}</td></tr>`;
+    const row = (l, v) => `<tr><th>${l}</th><td class="${v >= 0 ? 'g' : 'bad'}">${v >= 0 ? '+' : '−'}${money(Math.abs(v))}</td></tr>`;
     html += `<table class="wsum"><tbody>${row('Savings earnings', earned)}${X && X.p && rentW ? row(gap >= 0 ? 'Rent cheaper than owning' : 'Rent dearer than owning', gap) : ''}${row(dc <= 0 ? 'Lower stamp duty and costs' : 'Higher stamp duty and costs', -dc)}${row(up >= 0 ? 'Higher price' : 'Lower price', -up)}</tbody>
       <tfoot><tr><th>Waiting leaves you, by ${mName(buyD)}</th><td class="${net >= 0 ? 'g' : 'bad'}">${money(Math.abs(net))} ${net >= 0 ? 'better off' : 'worse off'}</td></tr></tfoot></table>`;
     if (net < 0) html += `<p class="note2">So if you're ready, buying sooner makes sense.</p>`;
     g('wait').innerHTML = html;
   }
-  ['wp', 'wb', 'wg', 'ws', 'wc', 'ir', 'pc'].forEach(id => g(id).addEventListener(id === 'pc' || id === 'wb' ? 'change' : 'input', () => { drawWait(); save(); }));
-  drawWait();
+  ['wp', 'wb', 'wg', 'ws', 'wc', 'ir', 'pc'].forEach(id => g(id).addEventListener(id === 'pc' || id === 'wb' ? 'change' : 'input', () => { drawWait(); save(); guide.changed(); }));
+  // Everything the guidance is given: the sums on this page and Buy vs rent, plus the same sums if prices were flat or fell. Numbers only.
+  function figures() {
+    if (!X || !X.p || !I.wp) return null;
+    const r = Math.round, n = (k, d) => FHS.pick(RS[k], d) / 100, S = aff.sum || {}, loan = Math.max(0, I.wp - (X.p - X.loan)), x = Object.assign({}, X, { p: I.wp, loan });
+    const w = sumsAt(I.wg), costs = w.cNow.net, U = I.wc || Math.max(0, I.wp - loan + costs), rep = FHS.repay(loan, X.rate, X.term), inc = ((+S.gross || 0) + (+S.oth || 0) + (+S.roomRent || 0)) / 12;
+    // Owning less renting over some years, for a yearly change in home values: above zero, renting is cheaper.
+    const over = (yrs, hg) => { const rows = FHS.years(x, { gr: n('gr', 3), hg: hg / 100, ir: I.ir / 100, mt: n('mt', .5), strata: +RS.sf || 0, rentW, U }, yrs), t = k => rows.reduce((a, q) => a + q[k], 0); return r(t('own') + costs + t('lost') - I.wp * (Math.pow(1 + hg / 100, yrs) - 1) - t('rent')); };
+    return { st: BY.st, fhb: BY.fhb, isNew: BY.isNew, two: !!S.two, price: I.wp, top: r(aff.top || 0), loan: r(loan), maxLend: r(S.maxLend || 0), rate: X.rate, rep: r(rep), repTest: r(FHS.repay(loan, X.rate + (S.buf || 3), X.term)), stress: inc ? r(rep / inc * 100) : 0,
+      cash: r(I.wc), saveM: r(I.ws), earn: I.ir, growth: I.wg, months: I.wm, buyBy: I.wb, promised: promise && g('pc').checked && w.cLater.used.some(c => c.promised),
+      dutyNow: r(w.cNow.net), dutyLater: r(w.cLater.net), priceUp: r(w.up), earned: r(w.earned), waitNet: r(w.net), waitFlat: r(sumsAt(0).net), waitFall: r(sumsAt(-5).net),
+      rentW: r(rentW), ownLess: rentW ? r(w.gap) : 0, own5: rentW ? over(5, I.wg) : 0, own10: rentW ? over(10, I.wg) : 0, own5Flat: rentW ? over(5, 0) : 0 };
+  }
+  const guide = FHGuide.mount(g('guide'), figures);
+  drawWait(); guide.changed();
   // Headlines: fetched by our server from Google News and kept for a few hours, so they stay current without slowing the page.
   const st = aff.state || P.st || '';
   // Announced and promised changes to first home buyer help, by state (checked 21 December 2026). Update when they become law or lapse.
