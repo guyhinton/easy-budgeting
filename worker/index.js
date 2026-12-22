@@ -23,7 +23,7 @@ export { VisitCounter } from './counter.js';
 //   GET  /app/api/geo?q=         an address's latitude/longitude (Nominatim, cached in KV geo:<hash>), for the First Home map
 //   GET  /app/api/listing?url=    signed in: address, price guide and next inspection read from a realestate.com.au/Domain listing (when the site allows)
 //   GET|PUT /app/api/firsthome    the first home buyer pages' own data (afford, wants, alerts, inspect), so it follows them across devices.
-//                                 Shared with a joined partner when either has First Home Plus (planOwner): both read and write the owner's record (firsthome:<owner uid>), last save wins;
+//                                 Shared with a joined partner (planOwner: needs First Home Plus once it's on sale): both read and write the owner's record (firsthome:<owner uid>), last save wins;
 //                                 fk names the record, and a PUT from a device still on the other record gets 409 moved with the right copy.
 //                                 Email to homes@ (email(), Cloudflare Email Routing) adds listing links to inspect.inbox of that same record;
 //                                 inspect.remind keeps a fhremind:<record uid> marker for the Friday inspection email (scheduled(), cron in wrangler.toml),
@@ -254,13 +254,14 @@ async function hasPlus(env, s, bo) {
 const planUsed = async (env, s, plus, month) => await answersUsed(env, s.uid, month) + (plus && plus.mate ? await answersUsed(env, plus.mate, month) : 0);
 // PLUS_GATE = "on" keeps Buy vs rent's tables, "Is it worth waiting?", Renovate or rebuild (after one free try), the bank summary and the daily email check for people with Plus. The pages hide their own parts.
 const gated = env => env.PLUS_GATE === 'on';
-// Sharing My budget is free. Sharing one First Home plan needs First Home Plus on either partner's account; without it each keeps their own.
-// Partners who joined before FH_SHARED_FREE_UNTIL (midnight Sydney, end of 23 Dec 2026) keep sharing without it.
-const FH_SHARED_FREE_UNTIL = '2026-12-23T13:00:00.000Z';
+// Sharing My budget is free. Sharing one First Home plan needs First Home Plus on either partner's account once Plus is on sale; without
+// it each keeps their own. PLUS_OPENS (wrangler.toml) is when that starts: until then everyone can share, and partners who joined before it keep sharing.
+const plusOpens = env => env.PLUS_OPENS || '';
+const shareOpen = env => !gated(env) || !plusOpens(env) || new Date().toISOString() < plusOpens(env);
 // Whose First Home plan this person uses: as budgetOwner, plus { plus, share, together }. together: the plan is shared with a joined partner.
 async function planOwner(env, s) {
   const bo = await budgetOwner(env, s), plus = await hasPlus(env, s, bo), pr = bo.owner ? bo.owner.partner : bo.u && bo.u.partner, joined = !!pr && pr.status === 'joined';
-  if (gated(env) && !plus && !(joined && (pr.at || '') < FH_SHARED_FREE_UNTIL)) return { uid: s.uid, u: bo.u, plus, share: null, together: false };
+  if (!shareOpen(env) && !plus && !(joined && (pr.at || '') < plusOpens(env))) return { uid: s.uid, u: bo.u, plus, share: null, together: false };
   // The owner's plan is the shared one. If only the partner has started one, it becomes the shared plan; the partner's own copy stays theirs if sharing ends.
   if (bo.owner && !await env.EB_KV.get('firsthome:' + bo.uid)) { const mine = await env.EB_KV.get('firsthome:' + s.uid); if (mine) await env.EB_KV.put('firsthome:' + bo.uid, mine); }
   return Object.assign(bo, { plus, share: shareInfo(bo.u), together: joined });
@@ -423,7 +424,7 @@ async function api(req, env, path) {
   if (path === '/hit' && m === 'POST') {
     let b = {}; try { b = await req.json() || {}; } catch (e) { }
     const n = b.n === 1 || b.n === 0 ? b.n : undefined, fh = b.fh;
-    if ((n == null && fh == null && b.p !== 'app') || (fh != null && !/^(budget|wants|alerts|inspect|buy|rent|market|plus)$/.test(fh))) return json({ ok: false }, 400);
+    if ((n == null && fh == null && b.p !== 'app') || (fh != null && !/^(intro|budget|wants|alerts|inspect|buy|rent|market|plus)$/.test(fh))) return json({ ok: false }, 400);
     const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
     const r = await env.VISITS.get(env.VISITS.idFromName('all')).fetch('https://visits/', { method: 'POST', body: JSON.stringify({ day, n, fh, app: b.p === 'app' }) });
     return r.ok ? json({ ok: true }) : json({ ok: false }, 503);
@@ -452,7 +453,7 @@ async function api(req, env, path) {
   const s = await readSession(env, req);
   if (path === '/me' && m === 'GET') { if (!s) return json({ ok: false }, 401); const bo = await budgetOwner(env, s); return json({ ok: true, email: s.email, admin: isAdmin(env, s), share: shareInfo(bo.u) }); }
   if (path === '/signout' && m === 'POST') return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
-  if (!s) return json(Object.assign({ ok: false, error: 'Please sign in again.' }, path === '/firsthome' && gated(env) ? { gate: true } : {}), 401, { 'Set-Cookie': clearCookie });
+  if (!s) return json(Object.assign({ ok: false, error: 'Please sign in again.' }, path === '/firsthome' && gated(env) ? { gate: true, shareOpen: shareOpen(env) } : {}), 401, { 'Set-Cookie': clearCookie });
 
   if (path === '/admin/users' && m === 'GET') {
     if (!isAdmin(env, s)) return json({ ok: false, error: 'Not found.' }, 404);
@@ -511,7 +512,7 @@ async function api(req, env, path) {
     if (u.partner && u.partner.status === 'joined') return json({ ok: false, error: 'You already share your own budget with someone. Stop sharing it first, then open the invite again.' }, 409);
     if (u.partner && u.partner.token) await env.EB_KV.delete('invite:' + u.partner.token);
     delete u.partner; u.shared = o.uid; u.sharedWith = o.email; await putUser(env, u);
-    // Their First Home plans join up only with First Home Plus: see planOwner.
+    // Their First Home plans join up in planOwner.
     o.partner = { email: s.email, uid: s.uid, status: 'joined', at: new Date().toISOString() }; await putUser(env, o);
     await env.EB_KV.delete('invite:' + t);
     return json({ ok: true, share: shareInfo(u) });
@@ -607,7 +608,7 @@ async function api(req, env, path) {
     if (!had) await notifyPlus(env, s.email, plan).catch(() => { });
     return json({ ok: true, plan });
   }
-  if (path === '/firsthome' && m === 'GET') { const bo = await planOwner(env, s), raw = await env.EB_KV.get('firsthome:' + bo.uid), gate = gated(env); return json(Object.assign({ ok: true, data: null, savedAt: null }, raw ? JSON.parse(raw) : {}, { fk: bo.uid, shared: bo.uid !== s.uid, share: bo.share, gate, plus: gate && !!bo.plus })); }
+  if (path === '/firsthome' && m === 'GET') { const bo = await planOwner(env, s), raw = await env.EB_KV.get('firsthome:' + bo.uid), gate = gated(env); return json(Object.assign({ ok: true, data: null, savedAt: null }, raw ? JSON.parse(raw) : {}, { fk: bo.uid, shared: bo.uid !== s.uid, share: bo.share, gate, plus: gate && !!bo.plus, shareOpen: shareOpen(env) })); }
   if (path === '/firsthome' && m === 'PUT') {
     const text = await req.text(); if (text.length > 50000) return json({ ok: false, error: 'Too large to save.' }, 413);
     let b; try { b = JSON.parse(text); } catch (e) { return json({ ok: false, error: 'Bad data.' }, 400); }

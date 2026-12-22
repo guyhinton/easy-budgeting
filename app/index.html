@@ -514,13 +514,13 @@ function partnerSheet() {
   const draw = box => {
     const sh = acct.share, q = id => box.querySelector(id);
     let body;
-    if (sh && sh.role === 'partner') body = `<p>${shareLine()} You both see and edit the same budget, and changes show up for each other within about 30 seconds. If either of you has First Home Plus, you share your First Home plan too.</p>
+    if (sh && sh.role === 'partner') body = `<p>${shareLine()} You both see and edit the same budget, and changes show up for each other within about 30 seconds. Your First Home plan is shared too (part of First Home Plus once it's on sale).</p>
       <div class="menu"><button type="button" id="p-stop"><i class="ph ph-sign-out"></i>${st.confirm ? 'Tap again to leave the shared budget' : 'Leave the shared budget'}</button></div>
       <p class="note">If you leave, you go back to your own budget and First Home plan. ${esc(sh.with)} keeps theirs.</p>`;
-    else if (sh && sh.status === 'joined') body = `<p>${shareLine()} You both see and edit this budget, and changes show up for each other within about 30 seconds. If either of you has First Home Plus, you share your First Home plan too.</p>
+    else if (sh && sh.status === 'joined') body = `<p>${shareLine()} You both see and edit this budget, and changes show up for each other within about 30 seconds. Your First Home plan is shared too (part of First Home Plus once it's on sale).</p>
       <div class="menu"><button type="button" id="p-stop"><i class="ph ph-user-minus"></i>${st.confirm ? 'Tap again to stop sharing' : 'Stop sharing'}</button></div>
       <p class="note">If you stop sharing, ${esc(sh.with)} goes back to their own budget and First Home plan. You keep yours.</p>`;
-    else body = `${sh ? `<p>${shareLine()} The link in the email works for 14 days. They need to sign in with that email address to join.</p>` : `<p>Invite your partner by email. Once they sign in, you'll both see and edit this budget on your own phones or computers. If either of you has First Home Plus, you share your First Home plan too.</p>`}
+    else body = `${sh ? `<p>${shareLine()} The link in the email works for 14 days. They need to sign in with that email address to join.</p>` : `<p>Invite your partner by email. Once they sign in, you'll both see and edit this budget on your own phones or computers. Your First Home plan is shared too (part of First Home Plus once it's on sale).</p>`}
       <label class="fld"><span>${sh ? 'Send a new invite' : "Your partner's email"}</span><input id="p-mail" type="email" inputmode="email" autocomplete="off" enterkeyhint="send" placeholder="partner@example.com" value="${sh ? esc(sh.with) : ''}"></label>
       <div class="dfoot" style="position:static;border:0;padding:0;margin:0 0 8px">${sh ? '<button class="btn ghost" type="button" id="p-stop">Cancel the invite</button>' : ''}<button class="btn" type="button" id="p-send"${st.busy ? ' disabled' : ''}>${st.busy ? 'Sending…' : sh ? 'Send again' : 'Send invite'}</button></div>
       <p class="note">One partner per budget. Their own budget and First Home plan, if they have them, stay saved in their account.</p>`;
@@ -1127,7 +1127,7 @@ function more() {
     ${acct.email ? '<button data-m="signout" type="button"><i class="ph ph-sign-out"></i>Sign out</button>' : ''}
     <button data-m="new" type="button"><i class="ph ph-file-plus"></i>Start a new budget</button>
     ${acct.admin ? '<button data-m="admin" type="button"><i class="ph ph-users-three"></i>Sign-ups (only you see this)</button>' : ''}
-    <a class="mi" href="/first-home/"><i class="ph ph-house-line"></i>Buy my first home</a>
+    <a class="mi" href="${getLS('eb.firsthome.v1') ? '/first-home/' : '/buy-my-first-home'}"><i class="ph ph-house-line"></i>Buy my first home</a>
     <a class="mi" href="/"><i class="ph ph-house"></i>Easy Budgeting home page</a>
     <button data-m="about" type="button"><i class="ph ph-info"></i>About Easy Budgeting</button></div>
     <div class="dfoot"><button class="btn ghost" type="button" id="m-x">Close</button></div>`, box => {

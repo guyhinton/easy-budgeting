@@ -3,7 +3,7 @@
 window.FH = (() => {
   const KEYS = { afford: 'eb.firsthome.v1', prefs: 'eb.firsthome.prefs.v1', alerts: 'eb.firsthome.alerts.v1', inspect: 'eb.firsthome.inspect.v1', rent: 'eb.firsthome.rent.v1' }, AT = 'eb.firsthome.at', FK = 'eb.firsthome.fk', SENT = 'eb.firsthome.sent';
   const WAIT = 5000;   // save this long after the last change, so a run of changes is one save
-  let signed = false, timer = null, last = '', share = null, shared = false, fails = 0, locked = false, plus = false;
+  let signed = false, timer = null, last = '', share = null, shared = false, fails = 0, locked = false, plus = false, open = false;
   const hooks = [];
   const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const mine = () => ({ afford: read(KEYS.afford), prefs: read(KEYS.prefs), alerts: read(KEYS.alerts), inspect: read(KEYS.inspect), rent: read(KEYS.rent) });
@@ -11,7 +11,7 @@ window.FH = (() => {
   // Put the account copy on this device in place of what's here.
   const take = d => { Object.keys(KEYS).forEach(k => setLS(KEYS[k], d && d[k] ? JSON.stringify(d[k]) : null)); setLS(AT, d ? d.at || '' : ''); };
   // locked: some parts need First Home Plus and this person hasn't got it (the Worker decides; see PLUS_GATE in wrangler.toml).
-  const note = j => { if ('gate' in j) { plus = !!j.plus; locked = !!j.gate && !plus; } if ('share' in j) share = j.share || null; if ('shared' in j) shared = !!j.shared; if (j.fk) setLS(FK, j.fk); hooks.forEach(f => { try { f(); } catch (e) { } }); };
+  const note = j => { if ('gate' in j) { plus = !!j.plus; locked = !!j.gate && !plus; } if ('shareOpen' in j) open = !!j.shareOpen; if ('share' in j) share = j.share || null; if ('shared' in j) shared = !!j.shared; if (j.fk) setLS(FK, j.fk); hooks.forEach(f => { try { f(); } catch (e) { } }); };
   const who = () => share && share.with ? share.with : 'your partner';
   function toast(msg) {
     const t = document.createElement('div'); t.className = 'fhtoast'; t.setAttribute('role', 'status'); t.textContent = msg;
@@ -42,7 +42,7 @@ window.FH = (() => {
   // (it just joined or left a shared plan), the account copy replaces this device's, so one person's plan never overwrites the other's.
   async function pull() {
     try {
-      const r = await fetch('/app/api/firsthome', { credentials: 'same-origin' }); if (!r.ok) { if (r.status === 401) note({ gate: (await r.json()).gate }); return false; }
+      const r = await fetch('/app/api/firsthome', { credentials: 'same-origin' }); if (!r.ok) { if (r.status === 401) { const j = await r.json(); note({ gate: j.gate, shareOpen: j.shareOpen }); }; return false; }
       signed = true; const j = await r.json(), d = j.data, here = localStorage.getItem(AT) || '', was = localStorage.getItem(FK) || '';
       if (j.fk && j.fk !== was && (was || j.shared)) {
         // Pages read this device's copy only after pull() finishes, so they show the right plan straight away.
@@ -100,7 +100,7 @@ window.FH = (() => {
   addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
   try { const mv = sessionStorage.getItem('eb.fhmoved'); if (mv) { sessionStorage.removeItem('eb.fhmoved'); toast(mv); } } catch (e) { }
-  return { pull, touch, erase, toast, signed: () => signed, locked: () => locked, plus: () => plus, signOut, share: () => share, shared: () => shared, onShare: f => hooks.push(f) };
+  return { pull, touch, erase, toast, signed: () => signed, locked: () => locked, shareOpen: () => open, plus: () => plus, signOut, share: () => share, shared: () => shared, onShare: f => hooks.push(f) };
 })();
 // A pop-up: a bottom sheet on phones, a centred dialog on computers. Pages use it too (e.g. Budget's "How we worked this out").
 // Long explanations: <div class="explain">…</div><button class="xbtn" data-explain="Title">…</button>. Computers show the text;
@@ -213,19 +213,20 @@ addEventListener('DOMContentLoaded', () => {
   if (dmore) dmore.querySelectorAll('[data-dx]').forEach(b => b.onclick = () => { dmore.hidden = true; dpan[+b.dataset.dx].hidden = false; });
   if (dmore && hdrBtn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ghost fhmoreb'; b.innerHTML = '<i class="ph ph-dots-three-outline"></i> More'; b.onclick = () => { dmore.hidden = false; }; hdrBtn.before(b); }
 
-  // Share with your partner: part of First Home Plus, using the same invite as My budget (which is free to share). Once they join, you both see one First Home plan.
+  // Share with your partner: part of First Home Plus once that's on sale (open to everyone until then), using the same invite as My budget (which is free to share). Once they join, you both see one First Home plan.
   // Partners who were already sharing before it moved to Plus still have a share here, so they see it as before.
   const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const ptab = sheet('Share with your partner');
   function partnerBody() {
     const sh = FH.share(), nm = sh ? '<b>' + esc(sh.with) + '</b>' : '';
     const go = (label, ghost) => `<a class="btn${ghost ? ' ghost' : ''}" href="/app/?partner=1"><i class="ph ph-users"></i> ${label}</a>`;
-    if (FH.locked() && !sh) return FHLockCard('Plan your first home together', 'You and your partner see and change one plan, each on your own phone: your joint price range, the homes you want, alerts and inspections. One plan covers you both.') + '<p class="note2">Sharing My budget with your partner is free.</p>';
-    if (!FH.signed()) return `<p>Invite your partner, and you'll both see the same First Home plan on your own phones or computers: your price range, the homes you want, alerts and inspections.</p><p class="note2">First, sign in so your plan is saved to your account.</p><p>${go('Sign in to share')}</p>`;
+    const soon = FH.locked() ? '<p class="note2">This will be part of First Home Plus. Until Plus goes on sale, anyone can share, and you\'ll keep sharing after that.</p>' : '';
+    if (FH.locked() && !FH.shareOpen() && !sh) return FHLockCard('Plan your first home together', 'You and your partner see and change one plan, each on your own phone: your joint price range, the homes you want, alerts and inspections. One plan covers you both.') + '<p class="note2">Sharing My budget with your partner is free.</p>';
+    if (!FH.signed()) return `<p>Invite your partner, and you'll both see the same First Home plan on your own phones or computers: your price range, the homes you want, alerts and inspections.</p><p class="note2">First, sign in so your plan is saved to your account.</p><p>${go('Sign in to share')}</p>${soon}`;
     if (sh && sh.role === 'partner') return `<p>You're using the plan shared by ${nm}. You both see and change the same budget, homes, alerts and inspections.</p><p class="note2">If you both change the same thing at the same time, the later save wins. Changes show when you next open a page.</p><p>${go('Manage sharing', true)}</p>`;
     if (sh && sh.status === 'joined') return `<p>Shared with ${nm}. You both see and change the same budget, homes, alerts and inspections, and you both get the Friday inspection email if it's on.</p><p class="note2">If you both change the same thing at the same time, the later save wins. Changes show when you next open a page.</p><p>${go('Manage sharing', true)}</p>`;
     if (sh) return `<p>Invite sent to ${nm}. Once they join, they'll see this plan as well as your budget.</p><p class="note2">The link in the email works for 14 days. They sign in with that email address to join.</p><p>${go('Manage sharing', true)}</p>`;
-    return `<p>Buying together? Invite your partner, and you'll both see and change one plan: your joint price range, the homes you want, alerts and inspections.</p><p class="note2">It's the same invite as My budget, so they'll share your budget too. One partner per plan.</p><p>${go('Invite my partner')}</p>`;
+    return `<p>Buying together? Invite your partner, and you'll both see and change one plan: your joint price range, the homes you want, alerts and inspections.</p><p class="note2">It's the same invite as My budget, so they'll share your budget too. One partner per plan.</p><p>${go('Invite my partner')}</p>${soon}`;
   }
   const label = () => { const sh = FH.share(); return sh && (sh.role === 'partner' || sh.status === 'joined') ? 'Shared with ' + sh.with : sh ? 'Invite sent to ' + sh.with : 'Share with your partner'; };
   FH.onShare(() => { document.querySelectorAll('.fhpl').forEach(e => e.textContent = label()); document.querySelectorAll('.fhpt').forEach(e => e.hidden = !!FH.share()); if (!ptab.hidden) ptab.querySelector('.fhb').innerHTML = partnerBody(); });
