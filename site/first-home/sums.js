@@ -17,13 +17,14 @@ window.FHS = (() => {
   }
   // Buying at any price today with the savings Budget worked from: stamp duty and costs come out first, the rest is the deposit, and the loan is what's left.
   // need is the least deposit wanted: 5% under the Deposit Scheme's price limit, 20% otherwise, or none with a guarantor (who can cover the costs too).
-  function deal(BY, X, A, price) {
-    const net = p => FHR.costsAt(BY, p, new Date(), false).net, costs = net(price), dep = X.p - X.loan - (costs - net(X.p));
+  // work is money spent on the home when you buy: it comes out of the savings too, so the deposit is smaller and the loan bigger.
+  function deal(BY, X, A, price, work = 0) {
+    const net = p => FHR.costsAt(BY, p, new Date(), false).net, costs = net(price), dep = X.p - X.loan - (costs - net(X.p)) - work;
     const scheme = BY.fhb && price <= FHR.RULES[BY.st].cap[A.area === 'reg' ? 1 : 0], pc = A.guar ? -5 : scheme ? 5 : 20;
     return { costs, dep, loan: Math.max(0, price - dep), scheme, guar: !!A.guar, pc, need: price * pc / 100, ok: dep >= price * pc / 100 - 1 };
   }
   // Waiting some months against buying today. RS is Buy vs rent's settings, BY the buyer (FHR.buyer); growth and earn are % a year.
-  function wait({ BY, X, RS, price, months, when, growth, saveM, cash, earn, promised, rentW }) {
+  function wait({ BY, X, RS, price, work, months, when, growth, saveM, cash, earn, promised, rentW }) {
     const t = months / 12, mr = Math.pow(1 + earn / 100, 1 / 12) - 1;
     // Savings earnings: on what you have and what you put away. What you put away isn't a gain itself: buying, it would pay the loan down.
     let bal = cash; for (let m = 0; m < months; m++) bal = bal * (1 + mr) + saveM;
@@ -33,7 +34,7 @@ window.FHS = (() => {
     let own = null, gap = 0;
     if (X && X.p && rentW) {
       // Buying now: interest on the loan, plus rates, water, insurance and repairs, less room rent. Waiting: the rent.
-      const loan = deal(BY, X, {}, price).loan, r = X.rate / 1200, rep = repay(loan, X.rate, X.term);
+      const loan = deal(BY, X, {}, price, work).loan, r = X.rate / 1200, rep = repay(loan, X.rate, X.term);
       let b = loan, int = 0; for (let m = 0; m < months; m++) { const i = b * r; int += i; b -= rep - i; }
       const mt = pick(RS.mt, .5) / 100, strata = +RS.sf || 0;
       // Rent, room rent, rates and strata rise each year by Buy vs rent's figure (3% unless changed); repairs follow the home's value.
