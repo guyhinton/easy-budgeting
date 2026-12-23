@@ -116,12 +116,12 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   function plusHtml() {
     const n = p => plus.filter(x => x.p === p).length;
     return `<h2 style="margin:22px 0 8px">Wants First Home Plus</h2><p style="margin:0 0 8px">${plus.length ? `${plus.length} in total.${n('month') + n('pass') ? ` Before prices were hidden, ${n('month')} chose $19.99 a month and ${n('pass')} chose $39 for 3 months.` : ''}` : 'Nobody has asked yet.'}</p>
-      ${plus.length ? `<div class="tools"><button type="button" class="btn" data-plus="csv">Download this list</button><button type="button" class="btn" data-plus="copy">Copy the emails</button></div><p id="plusm" role="status" style="margin:0 0 8px;color:var(--muted);font-size:14px">Download it again just before you send, so anyone who has come off is left out. Each row has that person's own link to come off the list: put it in your email.</p>
+      ${plus.length ? `<div class="tools"><button type="button" class="btn" data-plus="csv">Download this list</button><button type="button" class="btn" data-plus="copy">Copy the emails</button></div><p id="plusm" role="status" style="margin:0 0 8px;color:var(--muted);font-size:14px">Download it again just before you send, so anyone who has unsubscribed is left out. Each row has that person's own unsubscribe link: put it in your email.</p>
       <div class="tbl"><table><thead><tr><th>Email</th><th>Plan</th><th>Asked</th><th>Thank-you email</th></tr></thead><tbody>${plus.map(x => `<tr><td>${esc(x.e)}</td><td>${x.p === 'month' ? 'Monthly' : x.p === 'pass' ? '3 months' : '–'}</td><td>${esc(syd(x.t))}</td><td>${x.m ? 'Sent' : 'Not sent'}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
   }
   out.addEventListener('click', async e => {
     const b = e.target.closest('[data-plus]'); if (!b) return;
-    if (b.dataset.plus === 'csv') return saveCsv('first-home-plus-list', ['email', 'asked', 'thank_you_sent', 'take_me_off_link'], plus.map(x => [x.e, x.t, x.m || '', x.off]));
+    if (b.dataset.plus === 'csv') return saveCsv('first-home-plus-list', ['email', 'asked', 'thank_you_sent', 'unsubscribe_link'], plus.map(x => [x.e, x.t, x.m || '', x.off]));
     try { await navigator.clipboard.writeText(plus.map(x => x.e).join(', ')); document.getElementById('plusm').textContent = `Copied ${plus.length} email address${plus.length === 1 ? '' : 'es'}. Paste them into Bcc, not To, so people can't see each other.`; }
     catch (err) { document.getElementById('plusm').textContent = 'Your browser didn\'t allow copying. Use Download this list instead.'; }
   });

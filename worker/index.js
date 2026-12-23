@@ -287,7 +287,7 @@ async function addPlus(env, key, email, plan) {
   await env.EB_KV.put(key, JSON.stringify(rec), { metadata: rec });
   await notifyPlus(env, email, plan).catch(() => { });
 }
-// The code in each person's "take me off the list" link. It names them by a hash, so no email address sits in a link.
+// The code in each person's unsubscribe link. It names them by a hash, so no email address sits in a link.
 const plusHash = async email => (await plusKey(email)).slice(7);
 const plusOffCode = async (env, email) => { const h = await plusHash(email); return h + '.' + (await hmac(env.SESSION_SECRET, 'plusoff:' + h)).slice(0, 32); };
 const THANKS_A_DAY = 40;   // anyone can type any address, so this keeps a flood of them from using up the emails that sign-in codes need
@@ -295,11 +295,11 @@ async function plusThanks(env, to) {
   if (!env.RESEND_API_KEY || limitedHere('thanks', 'all', THANKS_A_DAY, 86400)) return false;
   const since = new Date(Date.now() - 864e5).toISOString();
   if ((await listAll(env, 'plus:')).filter(k => k.metadata && k.metadata.m > since).length >= THANKS_A_DAY) return false;
-  const from = env.MAIL_FROM || 'Easy Budgeting <hello@easybudgeting.com.au>', code = encodeURIComponent(await plusOffCode(env, to));
+  const from = 'Easy Budgeting <info@easybudgeting.com.au>', code = encodeURIComponent(await plusOffCode(env, to));
   const page = 'https://easybudgeting.com.au/first-home/', off = page + 'plus/?off=' + code, oneClick = 'https://easybudgeting.com.au/app/api/plus/off?t=' + code;
-  const text = `Thanks for registering your interest in First Home Plus.\n\nWe'll contact you in 2027 when it's live. You haven't been charged anything.\n\nUntil then, you can work out what you could afford with First Home: ${page}\n\nEasy Budgeting\nhello@easybudgeting.com.au\n\nDidn't ask for this, or changed your mind? Take me off the list: ${off}`;
-  const html = `<div style="font-family:system-ui,sans-serif;font-size:16px;color:#2A1A1B;line-height:1.5;max-width:520px"><h2 style="margin:6px 0 10px">Thanks for registering your interest in First Home Plus</h2><p>We'll contact you in 2027 when it's live. You haven't been charged anything.</p><p>Until then, you can work out what you could afford with First Home.</p><p><a href="${page}" style="display:inline-block;background:#E0605A;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px">Open First Home</a></p><p style="color:#7A6264;font-size:14px">Easy Budgeting, <a href="mailto:hello@easybudgeting.com.au" style="color:#7A6264">hello@easybudgeting.com.au</a><br>Didn't ask for this, or changed your mind? <a href="${off}" style="color:#7A6264">Take me off the list</a></p></div>`;
-  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [to], reply_to: 'hello@easybudgeting.com.au', subject: 'Thanks for your interest in First Home Plus', text, html, headers: { 'List-Unsubscribe': `<${oneClick}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }) });
+  const text = `Thanks for registering your interest in First Home Plus.\n\nWe'll contact you in 2027 when it's live. You haven't been charged anything.\n\nUntil then, you can work out what you could afford with First Home: ${page}\n\nEasy Budgeting\ninfo@easybudgeting.com.au\n\nUnsubscribe from future comms: ${off}`;
+  const html = `<div style="font-family:system-ui,sans-serif;font-size:16px;color:#2A1A1B;line-height:1.5;max-width:520px"><h2 style="margin:6px 0 10px">Thanks for registering your interest in First Home Plus</h2><p>We'll contact you in 2027 when it's live. You haven't been charged anything.</p><p>Until then, you can work out what you could afford with First Home.</p><p><a href="${page}" style="display:inline-block;background:#E0605A;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px">Open First Home</a></p><p style="color:#7A6264;font-size:14px">Easy Budgeting, <a href="mailto:info@easybudgeting.com.au" style="color:#7A6264">info@easybudgeting.com.au</a><br><a href="${off}" style="color:#7A6264">Unsubscribe</a> from future comms</p></div>`;
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [to], reply_to: 'info@easybudgeting.com.au', subject: 'Thanks for your interest in First Home Plus', text, html, headers: { 'List-Unsubscribe': `<${oneClick}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }) });
   return r.ok;
 }
 // Whether an address's domain can receive email (it has a mail server listed). Only the part after the @ is looked up. If the lookup itself fails, the address is accepted.
@@ -329,7 +329,7 @@ async function plusOff(req, env, m) {
   const code = new URL(req.url).searchParams.get('t') || '', h = code.split('.')[0];
   if (m === 'GET') return new Response(null, { status: 302, headers: { Location: '/first-home/plus/?off=' + encodeURIComponent(code) } });
   if (m !== 'POST' || !env.EB_KV || !env.SESSION_SECRET) return json({ ok: false, error: 'Not found.' }, 404);
-  if (!h || code !== h + '.' + (await hmac(env.SESSION_SECRET, 'plusoff:' + h)).slice(0, 32)) return json({ ok: false, error: 'That link isn\'t complete. Email hello@easybudgeting.com.au and we\'ll take you off.' }, 400);
+  if (!h || code !== h + '.' + (await hmac(env.SESSION_SECRET, 'plusoff:' + h)).slice(0, 32)) return json({ ok: false, error: 'That link isn\'t complete. Email info@easybudgeting.com.au and we\'ll unsubscribe you.' }, 400);
   for (const k of await listAll(env, 'plus:')) if (k.metadata && k.metadata.e && await plusHash(k.metadata.e) === h) await env.EB_KV.delete(k.name);
   return json({ ok: true });
 }

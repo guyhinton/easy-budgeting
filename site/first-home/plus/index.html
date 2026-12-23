@@ -95,7 +95,7 @@
     }
     else if (me && me.plan) {
       m.append(`We'll email ${me.email} when it opens. Nothing has been charged. `);
-      const x = document.createElement('button'); x.type = 'button'; x.className = 'linkbtn'; x.textContent = 'Take me off the list'; x.onclick = () => choose(''); m.append(x);
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'linkbtn'; x.textContent = 'Unsubscribe'; x.onclick = () => choose(''); m.append(x);
     }
   }
   // Common slips in the part after the @. Some of these are real addresses someone else owns, so the server's check wouldn't catch them.
@@ -127,13 +127,13 @@
     try { const j = await call({ plan }); me = Object.assign({}, me, { plan: j.plan }); if (!me.email) me = await call(); } catch (e) { err = e.message || 'That didn\'t work. Please try again.'; }
     busy = false; draw(err);
   }
-  // From "Take me off the list" in an email. It needs a press, because some email apps open every link to check it.
+  // From "Unsubscribe" in an email. It needs a press, because some email apps open every link to check it.
   const off = new URLSearchParams(location.search).get('off');
   if (off) {
-    const box = g('off'), b = document.createElement('button'); document.querySelector('.plans').before(box); box.hidden = false; box.textContent = 'Stop emails about First Home Plus?'; b.type = 'button'; b.className = 'btn'; b.style.display = 'block'; b.textContent = 'Take me off the list'; box.append(b); box.scrollIntoView({ block: 'center' });
+    const box = g('off'), b = document.createElement('button'); document.querySelector('.plans').before(box); box.hidden = false; box.textContent = 'Unsubscribe from emails about First Home Plus?'; b.type = 'button'; b.className = 'btn'; b.style.display = 'block'; b.textContent = 'Unsubscribe'; box.append(b); box.scrollIntoView({ block: 'center' });
     b.onclick = async () => {
       b.disabled = true; let t = 'That didn\'t work. Please check your connection and try again.';
-      try { const j = await (await fetch('/app/api/plus/off?t=' + encodeURIComponent(off), { method: 'POST' })).json(); if (j.ok) { joined = ''; try { localStorage.removeItem(JK); } catch (e) { } if (me) me.plan = ''; draw(); history.replaceState(null, '', location.pathname); box.textContent = 'You\'re off the list. We won\'t email you about First Home Plus.'; return; } t = j.error || t; } catch (e) { }
+      try { const j = await (await fetch('/app/api/plus/off?t=' + encodeURIComponent(off), { method: 'POST' })).json(); if (j.ok) { joined = ''; try { localStorage.removeItem(JK); } catch (e) { } if (me) me.plan = ''; draw(); history.replaceState(null, '', location.pathname); box.textContent = 'You\'re unsubscribed. We won\'t email you about First Home Plus.'; return; } t = j.error || t; } catch (e) { }
       box.firstChild.textContent = t; b.disabled = false;
     };
   }
