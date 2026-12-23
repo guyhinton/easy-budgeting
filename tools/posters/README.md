@@ -10,4 +10,4 @@ poster.html sizes everything from CSS variables --w, --h and --u (= width / 1080
 First Home (same approach):
 
 - fh-og.html -> site/first-home/og.png (1200x630, link preview for /first-home/)
-- fh-poster.html -> site/share/first-home-poster.png (1080x1350), first-home-story.png (1080x1920, body class "story"), first-home-poster-a4.pdf (794x1123). QR code for https://easybudgeting.com.au/first-home/.
+- fh-poster.html -> site/share/first-home-poster.png (1080x1350), first-home-story.png (1080x1920, body class "story"), first-home-poster-a4.pdf (794x1123). QR code for https://easybudgeting.com.au/buy-my-first-home. The figures match the examples on that page: change both together.

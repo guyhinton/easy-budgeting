@@ -142,3 +142,5 @@ a.step.tool{text-decoration:none;color:var(--ink);display:block}a.step.tool:hove
 }
 @media (max-width:420px){.board{font-size:13px}.board th,.board td{padding:7px 6px}.ctas .btn{width:100%}}
 @media print{.nav .btn,.ctas,.band-cta{display:none}header.nav{position:static;box-shadow:none}}
+/* The little diamond that marks First Home Plus. It takes the colour of the words beside it. */
+.dia::before,.plustag::before{content:"";display:inline-block;width:.85em;height:.85em;margin-right:.32em;vertical-align:-.06em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 0c1 4.8 3.2 7 8 8-4.8 1-7 3.2-8 8-1-4.8-3.2-7-8-8 4.8-1 7-3.2 8-8z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 0c1 4.8 3.2 7 8 8-4.8 1-7 3.2-8 8-1-4.8-3.2-7-8-8 4.8-1 7-3.2 8-8z'/%3E%3C/svg%3E") center/contain no-repeat}
