@@ -22,7 +22,7 @@
 .nav .btn{white-space:nowrap}
 @media (max-width:480px){.bt{display:none}.sect{margin-left:0}}
 @media (min-width:1000px){.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}.cols .calcbox{margin-top:18px}}
-.plans{display:grid;max-width:460px;margin:14px 0}.pn{margin:6px 0 14px}
+.plans{display:grid;max-width:460px;margin:14px 0}.pn{margin:6px 0 14px}.join input{width:100%}.join[hidden],.join .fl[hidden]{display:none}
 .planc{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px}.planc.on{border-color:var(--inc);box-shadow:inset 0 0 0 1px var(--inc)}
 .planc h3{margin:0;font-size:17px}.planc .amt{font-size:34px;font-weight:800;line-height:1.2;margin:4px 0 0}.planc .amt small{font-size:16px;font-weight:600;color:var(--muted)}
 .planc ul{list-style:none;padding:0;margin:10px 0 16px;font-size:16px;flex:1}.planc li{display:flex;gap:8px;margin:5px 0}.planc li i{color:var(--inc);font-size:20px;flex:none;margin-top:3px}
@@ -54,7 +54,10 @@
   <div class="summary pwide" id="left" role="status"></div>
   <div class="plans">
     <section class="planc" data-plan="any"><p class="amt">Coming in early 2027</p>
-      <p class="pn">Leave your email and we'll tell you when it opens. You won't be charged anything.</p><button type="button" class="btn"></button></section>
+      <p class="pn">Leave your email and we'll tell you when it opens. You won't be charged anything.</p>
+      <form id="join" class="join" hidden novalidate><label class="fl" id="el"><span>Your email</span><input id="em" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="you@example.com"></label>
+        <label class="fl" id="cl" hidden><span>6-digit code</span><input id="co" inputmode="numeric" autocomplete="one-time-code" maxlength="6" enterkeyhint="done" placeholder="123456"></label></form>
+      <button type="button" class="btn"></button></section>
   </div>
   <p class="note2 pwide" id="msg" role="status"></p>
   <p class="note2 pwide">AI answers are general information, not financial, credit or building advice, and they can be wrong.</p>
@@ -65,7 +68,7 @@
 (async () => {
   await FH.pull();
   const g = id => document.getElementById(id), cards = [...document.querySelectorAll('.planc')];
-  let me = null, busy = false;
+  let me = null, busy = false, step = 'email', email = '';   // step: signed-out people give their email here, then the code we send to it
   const call = body => fetch('/app/api/plus', Object.assign({ credentials: 'same-origin' }, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-EB': '1' }, body: JSON.stringify(body) } : {})).then(async r => { const j = await r.json(); if (!j.ok) throw new Error(j.error || ''); return j; });
   function draw(err) {
     const left = me && me.left;
@@ -76,25 +79,43 @@
     g('left').textContent = left == null ? '' : left ? `You have ${left} of your 5 free AI answers left this month.` : 'You\'ve used your 5 free AI answers this month. You get 5 more on the 1st.';
     cards.forEach(c => {
       const b = c.querySelector('.btn'), on = !!me && !!me.plan;
-      c.classList.toggle('on', on); b.classList.toggle('go', on); b.disabled = busy || on; b.innerHTML = on ? '<i class="ph ph-check"></i>&nbsp;We\'ll let you know' : 'Email me when it opens';
+      c.classList.toggle('on', on); b.classList.toggle('go', on); b.disabled = busy || on; b.innerHTML = on ? '<i class="ph ph-check"></i>&nbsp;We\'ll let you know' : busy ? 'One moment…' : !FH.signed() && step === 'code' ? 'Confirm' : 'Email me when it opens';
       b.onclick = () => choose(c.dataset.plan);
     });
+    g('join').hidden = FH.signed(); g('el').hidden = step === 'code'; g('cl').hidden = step !== 'code';
     const m = g('msg'); m.textContent = '';
-    if (err) m.textContent = err;
+    if (err) m.textContent = err + ' ';
+    if (!FH.signed() && step === 'code') {
+      if (!err) m.append(`We've emailed a 6-digit code to ${email}. It works for 10 minutes. `);
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'linkbtn'; x.textContent = 'Use another email'; x.onclick = () => { step = 'email'; g('co').value = ''; draw(); g('em').focus(); }; m.append(x);
+    } else if (err) return;
     else if (me && me.plan) {
       m.append(`We'll email ${me.email} when it opens. Nothing has been charged. `);
       const x = document.createElement('button'); x.type = 'button'; x.className = 'linkbtn'; x.textContent = 'Take me off the list'; x.onclick = () => choose(''); m.append(x);
-    } else if (!FH.signed()) m.innerHTML = 'You\'ll sign in with your email first, so we know where to send it.';
+    } else if (!FH.signed()) m.innerHTML = 'We\'ll send a code to check it\'s yours. It also signs you in, so your plan is saved.';
   }
+  const post = (path, body) => fetch('/app/api' + path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-EB': '1' }, body: JSON.stringify(body) }).then(async r => { const j = await r.json(); if (!j.ok) throw new Error(j.error || ''); return j; });
+  // Signed out: check the email with a code (the same one that signs people in), then add them to the list, all on this page.
+  async function join() {
+    if (step === 'email' && !/^\S+@\S+\.\S+$/.test(g('em').value.trim())) { draw('Please check the email address.'); g('em').focus(); return; }
+    if (step === 'code' && g('co').value.replace(/\D/g, '').length !== 6) { draw('Please enter the 6-digit code.'); g('co').focus(); return; }
+    let err = '', ok = false; busy = true; draw();
+    try {
+      if (step === 'email') { email = g('em').value.trim(); await post('/code/request', { email }); step = 'code'; }
+      else { await post('/code/verify', { email, code: g('co').value }); await FH.pull(); me = await call(); ok = FH.signed(); }
+    } catch (e) { err = e.message && !/fetch|JSON/i.test(e.message) ? e.message : 'That didn\'t work. Please try again.'; }
+    busy = false; draw(err); if (ok && !me.plan && !me.paid) choose('any'); else if (step === 'code' && !ok) g('co').focus();
+  }
+  g('join').onsubmit = e => e.preventDefault();
+  g('join').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (!busy) join(); } };
+  g('co').oninput = () => { if (g('co').value.replace(/\D/g, '').length === 6 && !busy) join(); };
   async function choose(plan) {
-    if (busy) return; if (!FH.signed()) { try { sessionStorage.setItem('eb.plusask', '1'); } catch (e) { } location.href = '/app/'; return; }
+    if (busy) return; if (!FH.signed()) return join();
     busy = true; draw(); let err = '';
     try { const j = await call({ plan }); me = Object.assign({}, me, { plan: j.plan }); if (!me.email) me = await call(); } catch (e) { err = e.message || 'That didn\'t work. Please try again.'; }
     busy = false; draw(err);
   }
-  draw(); if (FH.signed()) { me = await call().catch(() => null); draw();
-    // Asked before signing in: finish that now they're back.
-    let ask = ''; try { ask = sessionStorage.getItem('eb.plusask'); sessionStorage.removeItem('eb.plusask'); } catch (e) { } if (ask && me && !me.plan && !me.paid) choose('any'); }
+  draw(); if (FH.signed()) { me = await call().catch(() => null); draw(); }
 })();
 </script>
 <script src="/eb-a.js" defer></script>
