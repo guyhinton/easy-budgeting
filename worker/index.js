@@ -280,6 +280,38 @@ async function notifyPlus(env, email, plan) {
   const text = `Someone wants First Home Plus\n\n${email}\nPlan: ${PLUS[plan]}\n\nThey asked to be emailed when it opens. Nothing was charged.\n\nSee everyone: https://easybudgeting.com.au/app/admin`;
   await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [to], subject: `Wants First Home Plus: ${email}`, text }) });
 }
+// The list itself, whichever way someone joined: { e: email, p: plan, t: when they asked, m: when the thank-you email went }.
+async function addPlus(env, key, email, plan) {
+  const rec = { e: email, p: plan, t: new Date().toISOString() };
+  if (await plusThanks(env, email).catch(() => false)) rec.m = new Date().toISOString();
+  await env.EB_KV.put(key, JSON.stringify(rec), { metadata: rec });
+  await notifyPlus(env, email, plan).catch(() => { });
+}
+// The code in each person's "take me off the list" link. It names them by a hash, so no email address sits in a link.
+const plusHash = async email => (await plusKey(email)).slice(7);
+const plusOffCode = async (env, email) => { const h = await plusHash(email); return h + '.' + (await hmac(env.SESSION_SECRET, 'plusoff:' + h)).slice(0, 32); };
+const THANKS_A_DAY = 40;   // anyone can type any address, so this keeps a flood of them from using up the emails that sign-in codes need
+async function plusThanks(env, to) {
+  if (!env.RESEND_API_KEY || limitedHere('thanks', 'all', THANKS_A_DAY, 86400)) return false;
+  const since = new Date(Date.now() - 864e5).toISOString();
+  if ((await listAll(env, 'plus:')).filter(k => k.metadata && k.metadata.m > since).length >= THANKS_A_DAY) return false;
+  const from = env.MAIL_FROM || 'Easy Budgeting <hello@easybudgeting.com.au>', code = encodeURIComponent(await plusOffCode(env, to));
+  const page = 'https://easybudgeting.com.au/first-home/', off = page + 'plus/?off=' + code, oneClick = 'https://easybudgeting.com.au/app/api/plus/off?t=' + code;
+  const text = `Thanks for registering your interest in First Home Plus.\n\nWe'll contact you in 2027 when it's live. You haven't been charged anything.\n\nUntil then, you can work out what you could afford with First Home: ${page}\n\nEasy Budgeting\nhello@easybudgeting.com.au\n\nDidn't ask for this, or changed your mind? Take me off the list: ${off}`;
+  const html = `<div style="font-family:system-ui,sans-serif;font-size:16px;color:#2A1A1B;line-height:1.5;max-width:520px"><h2 style="margin:6px 0 10px">Thanks for registering your interest in First Home Plus</h2><p>We'll contact you in 2027 when it's live. You haven't been charged anything.</p><p>Until then, you can work out what you could afford with First Home.</p><p><a href="${page}" style="display:inline-block;background:#E0605A;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px">Open First Home</a></p><p style="color:#7A6264;font-size:14px">Easy Budgeting, <a href="mailto:hello@easybudgeting.com.au" style="color:#7A6264">hello@easybudgeting.com.au</a><br>Didn't ask for this, or changed your mind? <a href="${off}" style="color:#7A6264">Take me off the list</a></p></div>`;
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [to], reply_to: 'hello@easybudgeting.com.au', subject: 'Thanks for your interest in First Home Plus', text, html, headers: { 'List-Unsubscribe': `<${oneClick}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }) });
+  return r.ok;
+}
+// Whether an address's domain can receive email (it has a mail server listed). Only the part after the @ is looked up. If the lookup itself fails, the address is accepted.
+async function takesMail(env, email) {
+  const look = async type => { const r = await fetch(`${env.DNS_URL || 'https://cloudflare-dns.com/dns-query'}?name=${encodeURIComponent(email.split('@')[1])}&type=${type}`, { headers: { Accept: 'application/dns-json' }, signal: AbortSignal.timeout(3000) }); if (!r.ok) throw new Error('dns'); return r.json(); };
+  try {
+    const mx = await look('MX'); if (mx.Status === 3) return false; if (mx.Status !== 0) return true;
+    const got = (mx.Answer || []).filter(a => a.type === 15);
+    if (got.length) return got.some(a => !/^\d+\s+\.$/.test(String(a.data).trim()));   // "0 ." means it takes no email
+    const a = await look('A'); return a.Status !== 0 || (a.Answer || []).some(x => x.type === 1);
+  } catch (e) { return true; }
+}
 const PLUS = { any: 'not asked (prices aren\'t shown yet)', month: '$19.99 a month', pass: '$39 for 3 months' };
 
 // AI answers per Sydney day, for the sign-ups page: answers given (a), tries that gave none (f), tokens in and out (i, o).
@@ -292,8 +324,20 @@ async function countGuide(env, day, g, plan) {
   await env.EB_KV.put(k, JSON.stringify(c), { metadata: c, expirationTtl: 60 * 60 * 24 * 800 });
 }
 
+// Off the First Home Plus list, from the link in an email. Opening the link only shows a page with a button, because some email apps open every link to check it.
+async function plusOff(req, env, m) {
+  const code = new URL(req.url).searchParams.get('t') || '', h = code.split('.')[0];
+  if (m === 'GET') return new Response(null, { status: 302, headers: { Location: '/first-home/plus/?off=' + encodeURIComponent(code) } });
+  if (m !== 'POST' || !env.EB_KV || !env.SESSION_SECRET) return json({ ok: false, error: 'Not found.' }, 404);
+  if (!h || code !== h + '.' + (await hmac(env.SESSION_SECRET, 'plusoff:' + h)).slice(0, 32)) return json({ ok: false, error: 'That link isn\'t complete. Email hello@easybudgeting.com.au and we\'ll take you off.' }, 400);
+  for (const k of await listAll(env, 'plus:')) if (k.metadata && k.metadata.e && await plusHash(k.metadata.e) === h) await env.EB_KV.delete(k.name);
+  return json({ ok: true });
+}
+
 async function api(req, env, path) {
   const m = req.method;
+  // The "unsubscribe" button in an email app posts here itself, so it can't send our header. The code in the link is the check.
+  if (path === '/plus/off') return plusOff(req, env, m);
   if (m !== 'GET' && req.headers.get('X-EB') !== '1') return json({ ok: false, error: 'Missing header.' }, 400);
   if (!env.EB_KV) return json({ ok: false, error: 'EB_KV is not bound to this Worker yet.' }, 500);
   if (!env.SESSION_SECRET) return json({ ok: false, error: 'SESSION_SECRET is not set on this Worker yet.' }, 500);
@@ -458,7 +502,10 @@ async function api(req, env, path) {
     if (b.web) return json({ ok: true });   // a box people can't see: only a robot fills it in
     if (limitedHere('join', ip(req), 10, 3600) || limitedHere('join', 'all', 200, 86400)) return json({ ok: false, error: 'Too many tries. Please try again later.' }, 429);
     const u = await getUser(env, email), k = u ? 'plus:' + u.uid : await plusKey(email);
-    if (!await env.EB_KV.get(k)) { const rec = { e: email, p: 'any', t: new Date().toISOString() }; await env.EB_KV.put(k, JSON.stringify(rec), { metadata: rec }); await notifyPlus(env, email, 'any').catch(() => { }); }
+    if (!await env.EB_KV.get(k)) {
+      if (!await takesMail(env, email)) return json({ ok: false, error: `We can't find an email service at ${email.split('@')[1]}. Please check the address.` }, 400);
+      await addPlus(env, k, email, 'any');
+    }
     return json({ ok: true });
   }
   const s = await readSession(env, req);
@@ -478,7 +525,8 @@ async function api(req, env, path) {
       rows.push({ email: k.name.slice(5), created: md.c, via: md.v, last: md.l, saved: b ? (b.s || 'yes') : null, lines: b && b.n != null ? b.n : null });
     }
     rows.sort((a, b) => String(b.created).localeCompare(String(a.created)));
-    return json({ ok: true, users: rows, plus: plus.map(k => k.metadata).filter(Boolean).sort((a, b) => String(b.t).localeCompare(String(a.t))), passes: passes.map(k => ({ e: k.name.slice(5), t: (k.metadata || {}).t || '' })), gate: gated(env) });
+    const want = await Promise.all(plus.map(k => k.metadata).filter(Boolean).map(async x => Object.assign({}, x, { off: 'https://easybudgeting.com.au/first-home/plus/?off=' + encodeURIComponent(await plusOffCode(env, x.e)) })));
+    return json({ ok: true, users: rows, plus: want.sort((a, b) => String(b.t).localeCompare(String(a.t))), passes: passes.map(k => ({ e: k.name.slice(5), t: (k.metadata || {}).t || '' })), gate: gated(env) });
   }
   // Give someone First Home Plus free, or take it back. It works from their email, so it can be given before they sign up.
   if (path === '/admin/pass' && m === 'POST') {
@@ -615,9 +663,9 @@ async function api(req, env, path) {
     const early = await plusKey(s.email), was = await env.EB_KV.get(early); if (was) await env.EB_KV.delete(early);   // left before they had an account
     if (!plan) { await env.EB_KV.delete(k); return json({ ok: true, plan: '' }); }
     if (!Object.hasOwn(PLUS, plan)) return json({ ok: false, error: 'That didn\'t work. Please try again.' }, 400);
-    const had = was || await env.EB_KV.get(k), rec = { e: s.email, p: plan, t: new Date().toISOString() };
-    await env.EB_KV.put(k, JSON.stringify(rec), { metadata: rec });
-    if (!had) await notifyPlus(env, s.email, plan).catch(() => { });
+    const had = was || await env.EB_KV.get(k);
+    if (had) { const rec = Object.assign(JSON.parse(had), { p: plan }); await env.EB_KV.put(k, JSON.stringify(rec), { metadata: rec }); }
+    else await addPlus(env, k, s.email, plan);
     return json({ ok: true, plan });
   }
   if (path === '/firsthome' && m === 'GET') { const bo = await planOwner(env, s), raw = await env.EB_KV.get('firsthome:' + bo.uid), gate = gated(env); return json(Object.assign({ ok: true, data: null, savedAt: null }, raw ? JSON.parse(raw) : {}, { fk: bo.uid, shared: bo.uid !== s.uid, share: bo.share, gate, plus: gate && !!bo.plus, shareOpen: shareOpen(env) })); }
