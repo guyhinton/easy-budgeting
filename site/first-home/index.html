@@ -486,8 +486,10 @@
   document.addEventListener('change', e => { if (e.target.id === 'who' && !sal.length) drawSals(); if (e.target.closest('.calcbox') && e.target.id !== 'try') keep(false); });
   // On phones the button floats above the bottom bar, so it can't sit inside a folded section.
   if (matchMedia('(max-width:600px)').matches) document.body.appendChild(g('calcbar'));
-  g('calc').onclick = () => { work(); if (matchMedia('(max-width:600px)').matches || outBox().getBoundingClientRect().top < 0) outBox().scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  g('trygo').onclick = () => { if (!g('try').value) { g('try').focus(); return; } tryShown = true; work(true); };
+  // A new answer here becomes the price Buy vs rent and When to buy work from.
+  const bp = () => (saved().bv || {}).p || 0;
+  g('calc').onclick = () => { const was = bp(); work(); if (bp() && bp() !== was) { FH.use('budget'); FH.touch(); } if (matchMedia('(max-width:600px)').matches || outBox().getBoundingClientRect().top < 0) outBox().scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  g('trygo').onclick = () => { if (!g('try').value) { g('try').focus(); return; } tryShown = true; work(true); if (bp()) { FH.use('budget'); FH.touch(); } };
   g('try').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); g('trygo').click(); } });
   // Computers: Try a price sits under the details in the left column, and Buy vs rent moves up on the right. Phones keep it under the result.
   const wide = matchMedia('(min-width:1000px)'), trybox = document.querySelector('.trybox'), golink = document.querySelector('.side .golink');

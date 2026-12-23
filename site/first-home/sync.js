@@ -88,10 +88,19 @@ window.FH = (() => {
       if (j && !timer && (localStorage.getItem(AT) || '') > ((j.data && j.data.at) || '')) push();
     } catch (e) { }
   }
+  // The price in use: the latest one the person set, on whichever page. Buy vs rent and When to buy both work from it (FHS.now in sums.js).
+  // s: 'budget' (worked out or tried there), 'search' (typed on Homes) or 'typed' with p (typed on those two pages). A home picked there is inspect.wh.
+  function use(s, p) { const o = read(KEYS.inspect) || { homes: [] }; o.use = p ? { s, p } : { s }; o.wh = ''; setLS(KEYS.inspect, JSON.stringify(o)); }
+  // Pages that work from figures set elsewhere: when the person comes back by Back or from another tab, show the new ones, not those from before.
+  let seen = '';
+  function watch() {
+    const fresh = () => { if (JSON.stringify(mine()) !== seen) location.reload(); }; seen = JSON.stringify(mine());
+    addEventListener('pageshow', e => { if (e.persisted) fresh(); }); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fresh(); });
+  }
   // Call after saving to this device: sends changes to the account a moment later.
   function touch() {
     follow();
-    const now = JSON.stringify(mine()); if (now === last) return; last = now;
+    const now = JSON.stringify(mine()); if (seen) seen = now; if (now === last) return; last = now;
     try { localStorage.setItem(AT, new Date().toISOString()); } catch (e) { }
     if (signed) { clearTimeout(timer); timer = setTimeout(push, WAIT); }
   }
@@ -127,7 +136,7 @@ window.FH = (() => {
   try { const mv = sessionStorage.getItem('eb.fhmoved'); if (mv) { sessionStorage.removeItem('eb.fhmoved'); toast(mv); } } catch (e) { }
   // Homes set aside by rescue(). rescued(true) forgets them.
   const rescued = done => { const h = read(RES) || []; if (done) setLS(RES, null); return h; };
-  return { rescued, pull, touch, erase, toast, signed: () => signed, locked: () => locked, shareOpen: () => open, plus: () => plus, signOut, share: () => share, shared: () => shared, onShare: f => hooks.push(f) };
+  return { rescued, pull, touch, use, watch, erase, toast, signed: () => signed, locked: () => locked, shareOpen: () => open, plus: () => plus, signOut, share: () => share, shared: () => shared, onShare: f => hooks.push(f) };
 })();
 // A pop-up: a bottom sheet on phones, a centred dialog on computers. Pages use it too (e.g. Budget's "How we worked this out").
 // Long explanations: <div class="explain">…</div><button class="xbtn" data-explain="Title">…</button>. Computers show the text;

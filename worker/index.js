@@ -278,7 +278,7 @@ async function notifyPlus(env, email, plan) {
   const text = `Someone wants First Home Plus\n\n${email}\nPlan: ${PLUS[plan]}\n\nThey asked to be emailed when it opens. Nothing was charged.\n\nSee everyone: https://easybudgeting.com.au/app/admin`;
   await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from, to: [to], subject: `Wants First Home Plus: ${email}`, text }) });
 }
-const PLUS = { month: '$19.99 a month', pass: '$39 for 3 months' };
+const PLUS = { any: 'not asked (prices aren\'t shown yet)', month: '$19.99 a month', pass: '$39 for 3 months' };
 
 // AI answers per Sydney day, for the sign-ups page: answers given (a), tries that gave none (f), tokens in and out (i, o).
 // h holds the same four for "Renovate or rebuild?", which are included in the totals too.
@@ -602,7 +602,7 @@ async function api(req, env, path) {
     const plan = (await body()).plan, k = 'plus:' + s.uid;
     if (limitedHere('plus', s.uid, 20, 3600)) return json({ ok: false, error: 'Too many changes. Please try again later.' }, 429);
     if (!plan) { await env.EB_KV.delete(k); return json({ ok: true, plan: '' }); }
-    if (!Object.hasOwn(PLUS, plan)) return json({ ok: false, error: 'Please choose a plan.' }, 400);
+    if (!Object.hasOwn(PLUS, plan)) return json({ ok: false, error: 'That didn\'t work. Please try again.' }, 400);
     const had = await env.EB_KV.get(k), rec = { e: s.email, p: plan, t: new Date().toISOString() };
     await env.EB_KV.put(k, JSON.stringify(rec), { metadata: rec });
     if (!had) await notifyPlus(env, s.email, plan).catch(() => { });
