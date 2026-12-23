@@ -53,7 +53,7 @@ export { VisitCounter } from './counter.js';
 //                         ESP_ORIGINS, ERP_ORIGINS (optional extra planner origins for testing, e.g. https://x.workers.dev)
 //                         ADMIN_EMAILS (who may see the sign-up list), NOTIFY_TO (gets an email per new sign-up; default hello@)
 //
-// KV records: user:<email> { uid, email, created, via }, budget:<uid> { budget, savedAt }, code:<email> (10 minutes), invite:<token> (14 days), xp:<code> (planner import, 10 minutes), rl:<kind>:<key> (guess limits), gd:<day> (AI answers and tokens), plus:<uid> { e, p, t } (asked to hear when First Home Plus opens), pass:<email> (First Home Plus given free), fhtry:<uid> (used their one free Renovate or rebuild)
+// KV records: user:<email> { uid, email, created, via }, budget:<uid> { budget, savedAt }, code:<email> (10 minutes), invite:<token> (14 days), xp:<code> (planner import, 10 minutes), rl:<kind>:<key> (guess limits), gd:<day> (AI answers and tokens), plus:<uid> { e, p, t } (asked to hear when First Home Plus opens; plus:e:<hash of the email> without an account), pass:<email> (First Home Plus given free), fhtry:<uid> (used their one free Renovate or rebuild)
 
 const COOKIE = 'eb_s', SESSION_DAYS = 30, CODE_MINUTES = 10, CODE_TRIES = 5, BUDGET_MAX = 300000;
 const json = (o, status = 200, headers = {}) => new Response(JSON.stringify(o), { status, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, headers) });
@@ -271,6 +271,8 @@ const answersUsed = async (env, uid, month) => parseInt(await env.EB_KV.get(answ
 const countAnswer = async (env, uid, month, by) => env.EB_KV.put(answersKey(uid, month), String(Math.max(0, await answersUsed(env, uid, month) + by)), { expirationTtl: 60 * 60 * 24 * 32 });
 
 // First Home Plus isn't on sale yet: this tells the site's owner that someone wants it.
+// Where someone without an account is kept on that list. With an account it's plus:<uid>.
+const plusKey = async email => 'plus:e:' + (await sha(email)).slice(0, 32);
 async function notifyPlus(env, email, plan) {
   const to = env.NOTIFY_TO || 'hello@easybudgeting.com.au';
   if (!env.RESEND_API_KEY || !to) return;
@@ -450,6 +452,15 @@ async function api(req, env, path) {
     return json(Object.assign({ ok: true }, out), 200, { 'X-Robots-Tag': 'noindex' });
   }
 
+  // "Email me when it opens" on the First Home Plus page, signed out: just an email address. The answer is the same whether or not it's already on the list or has an account.
+  if (path === '/plus/join' && m === 'POST') {
+    const b = await body(), email = normEmail(b.email); if (!email) return json({ ok: false, error: 'Please check the email address.' }, 400);
+    if (b.web) return json({ ok: true });   // a box people can't see: only a robot fills it in
+    if (limitedHere('join', ip(req), 10, 3600) || limitedHere('join', 'all', 200, 86400)) return json({ ok: false, error: 'Too many tries. Please try again later.' }, 429);
+    const u = await getUser(env, email), k = u ? 'plus:' + u.uid : await plusKey(email);
+    if (!await env.EB_KV.get(k)) { const rec = { e: email, p: 'any', t: new Date().toISOString() }; await env.EB_KV.put(k, JSON.stringify(rec), { metadata: rec }); await notifyPlus(env, email, 'any').catch(() => { }); }
+    return json({ ok: true });
+  }
   const s = await readSession(env, req);
   if (path === '/me' && m === 'GET') { if (!s) return json({ ok: false }, 401); const bo = await budgetOwner(env, s); return json({ ok: true, email: s.email, admin: isAdmin(env, s), share: shareInfo(bo.u) }); }
   if (path === '/signout' && m === 'POST') return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
@@ -594,16 +605,17 @@ async function api(req, env, path) {
   }
   // First Home Plus, before it goes on sale: which plan this person asked to hear about, and their free answers left this month.
   if (path === '/plus' && m === 'GET') {
-    const cur = await env.EB_KV.get('plus:' + s.uid), month = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }).slice(0, 7);
+    const cur = await env.EB_KV.get('plus:' + s.uid) || await env.EB_KV.get(await plusKey(s.email)), month = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }).slice(0, 7);
     const pp = await hasPlus(env, s), paid = !!pp, most = paid ? PLUS_ANSWERS : FREE_ANSWERS;
     return json({ ok: true, email: s.email, plan: cur ? JSON.parse(cur).p : '', paid, via: paid ? pp.via : '', most, tried: gated(env) && !paid && !!await env.EB_KV.get('fhtry:' + s.uid), left: isAdmin(env, s) ? null : Math.max(0, most - await planUsed(env, s, pp, month)) });
   }
   if (path === '/plus' && m === 'POST') {
     const plan = (await body()).plan, k = 'plus:' + s.uid;
     if (limitedHere('plus', s.uid, 20, 3600)) return json({ ok: false, error: 'Too many changes. Please try again later.' }, 429);
+    const early = await plusKey(s.email), was = await env.EB_KV.get(early); if (was) await env.EB_KV.delete(early);   // left before they had an account
     if (!plan) { await env.EB_KV.delete(k); return json({ ok: true, plan: '' }); }
     if (!Object.hasOwn(PLUS, plan)) return json({ ok: false, error: 'That didn\'t work. Please try again.' }, 400);
-    const had = await env.EB_KV.get(k), rec = { e: s.email, p: plan, t: new Date().toISOString() };
+    const had = was || await env.EB_KV.get(k), rec = { e: s.email, p: plan, t: new Date().toISOString() };
     await env.EB_KV.put(k, JSON.stringify(rec), { metadata: rec });
     if (!had) await notifyPlus(env, s.email, plan).catch(() => { });
     return json({ ok: true, plan });
@@ -651,7 +663,7 @@ async function api(req, env, path) {
     const du = await getUser(env, s.email);
     if (du && du.shared) { const o = await getUser(env, du.sharedWith || ''); if (o && o.partner && o.partner.uid === s.uid) { delete o.partner; await putUser(env, o); } }
     if (du && du.partner) { if (du.partner.token) await env.EB_KV.delete('invite:' + du.partner.token); const p = du.partner.status === 'joined' && await getUser(env, du.partner.email); if (p && p.shared === du.uid) { delete p.shared; delete p.sharedWith; await putUser(env, p); } }
-    await env.EB_KV.delete('budget:' + s.uid); await env.EB_KV.delete('firsthome:' + s.uid); await env.EB_KV.delete('fhremind:' + s.uid); await env.EB_KV.delete('plus:' + s.uid); await env.EB_KV.delete('fhtry:' + s.uid); await env.EB_KV.delete('pass:' + s.email); await env.EB_KV.delete('user:' + s.email);
+    await env.EB_KV.delete('budget:' + s.uid); await env.EB_KV.delete('firsthome:' + s.uid); await env.EB_KV.delete('fhremind:' + s.uid); await env.EB_KV.delete('plus:' + s.uid); await env.EB_KV.delete(await plusKey(s.email)); await env.EB_KV.delete('fhtry:' + s.uid); await env.EB_KV.delete('pass:' + s.email); await env.EB_KV.delete('user:' + s.email);
     return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
   }
   return json({ ok: false, error: 'Not found.' }, 404);
