@@ -38,7 +38,9 @@
 .pcw{grid-column:1/-1}.pcw[hidden]{display:none}
 .ocs{color:var(--muted);font-size:15px;font-weight:600;margin-left:6px}.ocg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:end}.ocg>p.note2{grid-column:1/-1;margin:0}.ocb{margin:0}.ocb b{font-size:20px;min-height:46px;display:flex;align-items:center}.ocb small{color:var(--muted);font-size:13px}.ocg{grid-template-columns:2fr 1fr 1fr}
 @media (max-width:999px){.ocg{grid-template-columns:1fr 1fr}.ocb{grid-column:1/-1}}
-.for{background:var(--soft);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:600}
+.askrow.two{grid-template-columns:minmax(0,1fr) 150px;margin-bottom:10px}#qhint{margin:0 0 10px}
+@media (max-width:600px){.askrow.two{grid-template-columns:minmax(0,1fr) 112px;gap:8px;margin-bottom:6px}.askrow.two .fl:first-child{grid-column:auto}}
+.over{display:block;color:#9A5B00;font-weight:600}.for[hidden]{display:none}.for{background:var(--soft);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:600}
 .cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto minmax(0,1fr);gap:10px;margin:8px 0;align-items:stretch}.cmp .vs{align-self:center;font-size:26px;color:var(--ink);margin:0 -4px}.cmp .buy{background:#E6F4EC!important;border:1px solid #BFE3CD}.cmp .buy b{color:#18845A}.cmp .rnt{background:#FBE7E5!important;border:1px solid #F2C4BF}.cmp .rnt b{color:#C0392B}.cmp div{background:var(--bg);border-radius:14px;padding:12px 14px}.cmp span{font-size:14px;font-weight:700;color:var(--muted);display:block}.cmp b{font-size:24px;display:block}.cmp small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
 @media (min-width:601px){#rset>summary{display:none}}#grl[hidden]{display:none}
 @media (max-width:600px){.cmp small,#share:empty{display:none}.cmp span{min-height:2.5em;line-height:1.25}.cmp{gap:5px}.cmp .vs{font-size:20px;margin:0 -3px}.cmp div{padding:10px}.cmp b{font-size:19px}.cmp span{font-size:12px}.cmp small{font-size:11px}}
@@ -59,6 +61,8 @@
 
   <div class="cols">
   <div class="calcbox">
+    <div class="askrow two" id="ask" hidden><label class="fl"><span>If I bought</span><select id="qh"></select></label><label class="fl"><span>For</span><input id="qp" class="money" type="text" inputmode="numeric" autocomplete="off"></label></div>
+    <p class="hint" id="qhint"></p>
     <p class="for" id="for"></p>
     <div class="row2">
       <label class="fl rentf"><span>Rent now, whole place</span><span class="rr"><input id="rent" class="money" type="text" inputmode="numeric" autocomplete="off"><select id="rf" aria-label="How often"><option value="w">a week</option><option value="m">a month</option></select></span></label>
@@ -116,18 +120,38 @@
   const pmt = FHS.repay;
   document.addEventListener('input', e => { const t = e.target; if (!t.classList || !t.classList.contains('money')) return; const raw = t.value.replace(/\D/g, ''); t.value = raw ? money(raw) : ''; }, true);
   const ph0 = matchMedia('(max-width:600px)').matches;
-  const A = load('eb.firsthome.v1'), x = A.bv, S = load(KEY), cashNow = val(A.cash), saveM = +A.saveM || 0;
-  if (!x || !x.p) { g('for').innerHTML = 'Start with <a href="/first-home/">Budget</a>: it works out the price, loan and buying costs this page uses.'; return; }
-  g('rent').value = S.ra ? money(S.ra) : S.rent ? money(S.rent) : x.rent ? money(x.rent) : ''; if (S.rf) g('rf').value = S.rf; if (S.sh) g('sh').value = S.sh; if (S.gr != null) g('gr').value = S.gr; if (S.hg != null) g('hg').value = S.hg; if (S.h1 != null) g('h1').value = S.h1; if (S.ir != null) g('ir').value = S.ir; if (S.pc === false) g('pc').checked = false;
+  const A = load('eb.firsthome.v1'), B = A.bv, IK = 'eb.firsthome.inspect.v1', I = load(IK), P = load('eb.firsthome.prefs.v1'), S = load(KEY), cashNow = val(A.cash), saveM = +A.saveM || 0;
+  if (!B || !B.p) { g('for').innerHTML = 'Start with <a href="/first-home/">Budget</a>: it works out the price, loan and buying costs this page uses.'; return; }
+  g('rent').value = S.ra ? money(S.ra) : S.rent ? money(S.rent) : B.rent ? money(B.rent) : ''; if (S.rf) g('rf').value = S.rf; if (S.sh) g('sh').value = S.sh; if (S.gr != null) g('gr').value = S.gr; if (S.hg != null) g('hg').value = S.hg; if (S.h1 != null) g('h1').value = S.h1; if (S.ir != null) g('ir').value = S.ir; if (S.pc === false) g('pc').checked = false;
   // Stamp duty and grants when you'd buy later, from the shared rules (including announced changes by date).
-  const BY = FHR.buyer(A), now = new Date(), costNow = FHR.costsAt(BY, x.p, now, false).net, promise = FHR.hasPromise(BY.st);
+  const BY = FHR.buyer(A), now = new Date(), promise = FHR.hasPromise(BY.st);
   document.querySelector('.pcw').hidden = !promise;
   if (S.mt != null) g('mt').value = S.mt; if (S.sf != null) g('sf').value = money(S.sf);
   // Rates, water and insurance: one figure, set on Budget and used for lending there too.
-  const ownY = (+x.own || 0) * 12; g('ownb').textContent = $m(ownY / 12);
-  g('for').innerHTML = ph0 ? `At ${$m(x.p)}, ${x.tried ? 'the price you tried' : 'your top price'}` : `For ${x.tried ? 'the price you tried' : 'your top price'} on <a href="/first-home/">Budget</a>, ${$m(x.p)}: a ${$m(x.loan)} loan (${Math.round(x.loan / x.p * 100)}% of the price) at ${x.rate}% over ${x.term} years.`;
+  const ownY = (+B.own || 0) * 12; g('ownb').textContent = $m(ownY / 12);
+  // The home and price being weighed up, shared with When to buy (FHS.now). x is the purchase at that price: Budget's own when the price is Budget's,
+  // else worked out from the same savings, with duty, costs and any grant for the new price (and any work planned on that home).
+  let N, x, costNow;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), name = h => (h.addr || 'This home').replace(/,?\s+(VIC|NSW|QLD|WA|SA|TAS|ACT|NT)(\s+\d{4})?$/, '');
+  const homes = (I.homes || []).filter(h => h.status !== 'no' && (h.addr || h.url));
+  g('ask').hidden = false; g('qh').innerHTML = '<option value="">Any home</option>' + homes.map(h => `<option value="${esc(h.id)}">${esc(name(h))}</option>`).join('');
+  const FROM = { tried: 'The price you tried on <a href="/first-home/">Budget</a>', top: 'Your top price from <a href="/first-home/">Budget</a>', search: 'Your top price from <a href="/first-home/wants/">Homes</a>', typed: 'The price you typed' };
+  function pick(from) {
+    N = FHS.now(A, I, P); const c = FHR.costsAt(BY, N.p, now, false), d = FHS.deal(BY, B, A, N.p, N.work); costNow = c.net;
+    x = !N.h && N.p === B.p ? B : Object.assign({}, B, { p: N.p, loan: d.loan, costs: c.net + c.grant, grant: c.grant }); x.work = N.work;
+    g('qh').value = N.h ? N.h.id : ''; if (from !== 'typing') g('qp').value = N.p ? money(N.p) : '';
+    const gd = N.h && FHS.guide(N.h.price);
+    g('qhint').innerHTML = !N.h ? `${FROM[N.s]}.${homes.length ? '' : ' Add homes on <a href="/first-home/inspect/">Inspect</a> to pick one here.'}` : gd.lo ? `Price guide: ${$m(gd.lo)}${gd.hi > gd.lo ? ' to ' + $m(gd.hi) : ''}.<span class="phone-hide"> Change the price to what you'd pay.</span>` : N.p ? '' : 'No price guide for this home yet, so type the price you\'d pay.';
+    const over = !d.ok || ((A.sum || {}).maxLend && x.loan > A.sum.maxLend + 1);
+    g('for').hidden = !N.p; g('for').innerHTML = !N.p ? '' : `${ph0 ? `Loan ${$m(x.loan)}` : `A ${$m(x.loan)} loan (${Math.round(x.loan / x.p * 100)}% of the price)`} at ${x.rate}% over ${x.term} years${x.work ? `, after ${$m(x.work)} of work` : ''}.${over ? ' <span class="over"><i class="ph ph-warning"></i> More than your savings or a bank might cover.</span>' : ''}`;
+  }
+  const keep = () => { const o = load(IK), k = N.h && (o.homes || []).find(h => h.id === N.h.id); if (k && N.h.buy != null) k.buy = N.h.buy; Object.assign(o, { homes: o.homes || [], wh: N.h ? N.h.id : '', use: I.use }); try { localStorage.setItem(IK, JSON.stringify(o)); } catch (e) { } FH.touch(); };
+  g('qh').addEventListener('input', () => { I.wh = g('qh').value; pick(); keep(); });
+  g('qp').addEventListener('input', () => { const v = val(g('qp').value); if (N.h) N.h.buy = v; else I.use = v ? { s: 'typed', p: v } : { s: 'budget' }; pick('typing'); keep(); });
+  g('qp').addEventListener('blur', () => pick());   // an emptied box goes back to Budget's price
+  pick();
   // The tables over the years are part of First Home Plus; the weekly figures aren't.
-  const locked = FH.locked(); if (locked) { g('h3y').textContent = 'Each week'; FHLock(g('lbox'), 'Which leaves you ahead, buying or renting?', `See the answer for your ${$m(x.p)} home: year by year, over 5, 10 and 15 years, and what each year of waiting costs or saves.`); document.querySelectorAll('#grl,[data-more="What these figures assume"]').forEach(e => e.hidden = true); }
+  const locked = FH.locked(); if (locked) { g('h3y').textContent = 'Each week'; FHLock(g('lbox'), 'Which leaves you ahead, buying or renting?', `See the answer for the home and price you choose: year by year, over 5, 10 and 15 years, and what each year of waiting costs or saves.`); document.querySelectorAll('#grl,[data-more="What these figures assume"]').forEach(e => e.hidden = true); }
   // Phones: the yearly rises sit together behind one line.
   if (ph0) { g('rrow').prepend(g('grl')); g('rset').open = false; }
   // "growing 4% a year", or "falling 3% in the first year, then growing 4% a year".
@@ -138,13 +162,14 @@
     const gr = (+g('gr').value || 0) / 100, hg = (+g('hg').value || 0) / 100, ir = (+g('ir').value || 0) / 100, h1 = FHS.first({ h1: g('h1').value }), up = n => FHS.grow(hg, h1, n);
     // The savings that go into buying (deposit plus costs, less any grant) could stay invested if you rent instead.
     g('rkey').textContent = `A year: rent ${pct(g('gr').value)}, homes ${pct(g('hg').value)}${h1 == null ? '' : ` (${pct(g('h1').value)} first year)`}, savings ${pct(g('ir').value)}`;
-    const U = cashNow || Math.max(0, x.p - x.loan + x.costs - x.grant);
+    const U = cashNow || Math.max(0, x.p - x.loan + x.costs - x.grant + x.work);
     try { localStorage.setItem(KEY, JSON.stringify({ rent: rentW, ra, rf, sh, gr: g('gr').value, hg: g('hg').value, h1: g('h1').value, ir: g('ir').value, pc: g('pc').checked, mt: g('mt').value, sf: val(g('sf').value) })); } catch (e) { } FH.touch();
+    if (!x.p) { g('three').innerHTML = '<p class="note2">Type the price you\'d pay to compare.</p>'; g('long').innerHTML = ''; return; }
     if (!rentW) { g('three').innerHTML = g('long').innerHTML = '<p class="note2">Add the rent you pay now to compare.</p>'; return; }
     const mt = (+g('mt').value || 0) / 100, strata = val(g('sf').value);
     const yr1 = ownY + x.p * mt + strata; g('ocsum').textContent = `${$m(yr1)} in year 1`;
     const rep = pmt(x.loan, x.rate, x.term), rows = FHS.years(x, { gr, hg, h1, ir, mt, strata, rentW, U });
-    const upto = (n, k) => rows.slice(0, n).reduce((a, r) => a + r[k], 0), wk = v => $m(v / 52) + '/wk', buy = x.costs - x.grant;
+    const upto = (n, k) => rows.slice(0, n).reduce((a, r) => a + r[k], 0), wk = v => $m(v / 52) + '/wk', buy = x.costs - x.grant + x.work, plusW = x.work ? ', and the work' : '';
     // Money out is a red minus and money in a green plus everywhere; the last column or row is how buying leaves you against renting.
     const sg = (v, f = $m) => (v < 0 ? '−' : v > 0 ? '+' : '') + f(Math.abs(v)), tone = v => v < 0 ? 'c' : v > 0 ? 'g' : '';
     const cell = (v, f = $m) => `<td class="${v >= 0 ? 'g' : 'bad'}">${sg(v, f)}</td>`;
@@ -161,7 +186,7 @@
       ${ph ? `<div class="explain"><p><b>Buying, a week:</b> ${$m(cashW)} in the first year: repayments, rates, insurance and repairs${r0.rooms ? ', less room rent' : ''}.</p><p><b>Of that, a cost:</b> ${$m(costW)} is interest and running costs. The other ${$m(cashW - costW)} pays off the loan, so you keep it as part of the home.</p><p><b>Renting, a week:</b> your share of the rent now. Compare it with the cost part of buying.</p></div><button type="button" class="xbtn" data-explain="What these mean"><i class="ph ph-info"></i> What these mean</button>` : ''}
       ${locked ? '' : FHFold('three', ph ? 'Year by year' : '', `Over 3 years, ${ahead(tRent - tOwn)}`, `<div class="scroll"><table class="rt bvt"><thead><tr><th></th><th>Owning</th><th>Rent</th><th>Buying leaves you</th></tr></thead><tbody>
       ${rows.slice(0, 3).map(r => `<tr><th>Year ${r.n}</th><td class="${tone(-r.own)}">${sg(-r.own, f)}<small>${wk(r.own)}</small></td><td class="c">${sg(-r.rent, f)}<small>${wk(r.rent)}</small></td>${cell(r.rent - r.own, f)}</tr>`).join('')}
-      <tr><th>Duty and costs${x.grant ? ' less grant' : ''}</th><td class="${tone(-buy)}">${sg(-buy, f)}</td><td>–</td>${cell(-buy, f)}</tr>
+      <tr><th>Duty and costs${x.grant ? ' less grant' : ''}${plusW}</th><td class="${tone(-buy)}">${sg(-buy, f)}</td><td>–</td>${cell(-buy, f)}</tr>
       ${U && ir ? `<tr><th>Lost earnings on your savings</th><td class="c">${sg(-upto(3, 'lost'), f)}</td><td>–</td>${cell(-upto(3, 'lost'), f)}</tr>` : ''}
       <tr><th>${rise3 < 0 ? 'Fall' : 'Rise'} in the home's value</th><td class="${tone(rise3)}">${sg(rise3, f)}</td><td>–</td>${cell(rise3, f)}</tr>
       <tr class="sub res"><th>Total</th><td class="${tone(-tOwn)}">${sg(-tOwn, f)}</td><td class="c">${sg(-tRent, f)}</td>${cell(tRent - tOwn, f)}</tr></tbody></table></div>
@@ -186,7 +211,7 @@
       ${line('Repairs and upkeep', less(sumN('keep')))}
       ${strata ? line('Strata', less(sumN('other'))) : ''}
       ${x.rooms ? line('Room rent you collect', sumN('rooms')) : ''}
-      ${line(ph ? 'Duty and buying costs' : `Stamp duty and buying costs${x.grant ? ', less grant' : ''} (once)`, N.map(() => -buy))}
+      ${line(ph ? 'Duty and buying costs' + plusW : `Stamp duty and buying costs${x.grant ? ', less grant' : ''}${plusW} (once)`, N.map(() => -buy))}
       ${U && ir ? line('Lost earnings on savings', less(sumN('lost'))) : ''}
       ${line(riseN.some(v => v < 0) ? 'Change in the home\'s value' : 'Rise in the home\'s value', riseN)}
       ${line('Buying, in total', less(netN), 'sub')}
@@ -208,10 +233,11 @@
     return 'Changes counted: ' + f.map(c => `from ${d(c)}, ${c.note}${c.promised ? ' (promised, not law yet)' : ''}`).join('; ') + '. See <a href="/first-home/market/">When to buy</a>.';
   }
   function drawAsm() {
+    if (!x.p) { g('asm').innerHTML = ''; return; }
     const gr = +g('gr').value || 0, hg = +g('hg').value || 0;
     g('asm').innerHTML = [
-      `<b>The home:</b> ${$m(x.p)} from <a href="/first-home/">Budget</a>, with a ${$m(x.loan)} loan (${Math.round(x.loan / x.p * 100)}% of the price) at ${x.rate}% over ${x.term} years, principal and interest. The rate stays the same throughout.`,
-      `<b>Buying costs</b> (${$m(x.costs)}${x.grant ? `, less a ${$m(x.grant)} grant` : ''}): stamp duty, registration and other costs from Budget, paid once at the start.`,
+      `<b>The home:</b> ${$m(x.p)}${N.h ? ' for ' + esc(name(N.h)) : ''}, with a ${$m(x.loan)} loan (${Math.round(x.loan / x.p * 100)}% of the price) at ${x.rate}% over ${x.term} years, principal and interest. The rate stays the same throughout.`,
+      `<b>Buying costs</b> (${$m(x.costs)}${x.grant ? `, less a ${$m(x.grant)} grant` : ''}): stamp duty, registration and other costs, paid once at the start.${x.work ? ` The ${$m(x.work)} of work on this home is counted too; any value it adds isn't.` : ''}`,
       `<b>Rent</b> starts at the amount above and rises ${gr}% a year. Water usage, electricity, gas, internet and contents insurance are left out, because renters and owners both pay them.`,
       `<b>Only owners pay</b> council rates, water service charges and building insurance (${$m(ownY / 12)} a month, the figure on <a href="/first-home/">Budget</a>), repairs and upkeep (${g('mt').value}% of the home's value)${val(g('sf').value) ? ` and strata (${g('sf').value})` : ''}. Landlords pay these for renters; tenants usually pay only the water they use. Repairs grow with the home's value; the rest grow ${gr}% a year.`,
       x.rooms ? `<b>Room rent</b> of ${$m(x.rooms)} a year (from Budget) is taken off owning costs and rises ${gr}% a year. It's taxable income, and tax isn't taken off here.` : '',
@@ -224,7 +250,7 @@
   document.addEventListener('input', e => { if (e.target.closest('.calcbox')) { draw(); drawAsm(); } });
   drawAsm();
   matchMedia('(max-width:600px)').addEventListener('change', draw);
-  draw();
+  draw(); FH.watch();
   FHGuide.on().then(y => { g('gdlink').hidden = !y; });
 })();
 </script>

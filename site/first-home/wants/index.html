@@ -120,11 +120,11 @@
   const mx = g('max'); mx.value = P.max ? money(P.max) : '';
   mx.addEventListener('input', () => { const pos = mx.selectionStart || 0, before = mx.value.slice(0, pos).replace(/\D/g, '').length, raw = mx.value.replace(/\D/g, '');
     mx.value = raw ? money(raw) : ''; let i = 0, n = 0; while (i < mx.value.length && n < before) { if (/\d/.test(mx.value[i])) n++; i++; } try { mx.setSelectionRange(i, i); } catch (x) { }
-    P.max = val(raw); P.maxAuto = false; save(); summary(); maxNote(); });
+    P.max = val(raw); P.maxAuto = false; FH.use(P.max ? 'search' : 'budget'); save(); summary(); maxNote(); });
   function maxNote() {
     g('maxnote').innerHTML = !aff.top ? 'Work this out on the <a href="/first-home/">Budget</a> page first, or type a price.' : P.max === aff.top ? `From your Budget, you could look up to about ${money(aff.top)}.`
       : `Your Budget says about ${money(aff.top)}. <a href="#" id="usetop">Use that</a>`;
-    const u = g('usetop'); if (u) u.onclick = e => { e.preventDefault(); P.max = aff.top; P.maxAuto = true; mx.value = money(P.max); save(); summary(); maxNote(); };
+    const u = g('usetop'); if (u) u.onclick = e => { e.preventDefault(); P.max = aff.top; P.maxAuto = true; mx.value = money(P.max); FH.use('budget'); save(); summary(); maxNote(); };
   }
   maxNote();
   const rooms = +aff.rooms || 0; g('bednote').textContent = rooms ? `You plan to rent out ${rooms} room${rooms > 1 ? 's' : ''}, so you need at least ${1 + rooms} bedrooms.` : '';

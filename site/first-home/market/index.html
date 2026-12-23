@@ -158,9 +158,11 @@
   const home = () => homes.find(h => h.id === I.wh) || null, name = h => (h.addr || 'This home').replace(/,?\s+(VIC|NSW|QLD|WA|SA|TAS|ACT|NT)(\s+\d{4})?$/, '');
   const price = () => { const h = home(); return h ? (h.buy != null ? h.buy : FHS.guide(h.price).hi) : I.wp; };
   const work = () => { const h = home(); return h ? +h.work || 0 : 0; };   // spent on that home when you buy it (kept on the home too)
-  const setPrice = v => { const h = home(); if (h) h.buy = v; else I.wp = v; };
+  const setPrice = v => { const h = home(); if (h) h.buy = v; else { I.wp = v; I.use = v ? { s: 'typed', p: v } : { s: 'budget' }; } };
+  // With no home picked, start from the latest price set on any page.
+  I.wp = FHS.now(aff, Object.assign({}, I, { wh: '' }), P).p || I.wp;
   I.ir = RS.ir != null ? +RS.ir : 7; I.wg = RS.hg != null && RS.hg !== '' ? +RS.hg : 4;
-  const save = () => { const o = load(KEY), h = home(), kept = h && (o.homes || []).find(x => x.id === h.id); if (kept) { if (h.buy != null) kept.buy = h.buy; if (h.work != null) kept.work = h.work; } Object.assign(o, { wh: h ? h.id : '', wp: I.wp, wm: I.wm, wb: I.wb, wg: I.wg, ws: I.ws, wc: I.wc, wsSet: true }); const r = load(RK); r.ir = I.ir; r.hg = I.wg; r.pc = g('pc').checked;
+  const save = () => { const o = load(KEY), h = home(), kept = h && (o.homes || []).find(x => x.id === h.id); if (kept) { if (h.buy != null) kept.buy = h.buy; if (h.work != null) kept.work = h.work; } Object.assign(o, { wh: h ? h.id : '', use: I.use, wp: I.wp, wm: I.wm, wb: I.wb, wg: I.wg, ws: I.ws, wc: I.wc, wsSet: true }); const r = load(RK); r.ir = I.ir; r.hg = I.wg; r.pc = g('pc').checked;
     try { localStorage.setItem(KEY, JSON.stringify(o)); localStorage.setItem(RK, JSON.stringify(r)); } catch (e) { } FH.touch(); };
   // Waiting: price change against extra savings.
   const setM = (el, v) => el.value = v ? money(v) : '';
@@ -259,7 +261,7 @@
   const phone = matchMedia('(max-width:600px)'); g('wset').open = !phone.matches; phone.addEventListener('change', () => { g('wset').open = !phone.matches; drawWait(); });
   // The waiting sums are part of First Home Plus. The guidance above, the news and the government help aren't.
   if (FH.locked()) FHLock(g('waitbox'), 'Is it worth waiting?', `See how much better or worse off waiting would leave you${price() ? ` on a ${money(price())} home` : ''} if prices fall, stay flat or rise.`);
-  drawWait(); drawAsk(); if (asked) save(); guide.changed();
+  drawWait(); drawAsk(); if (asked) save(); guide.changed(); FH.watch();
   // Headlines: fetched by our server from Google News and kept for a few hours, so they stay current without slowing the page.
   const st = aff.state || P.st || '';
   // Announced and promised changes to first home buyer help, by state (checked 21 December 2026). Update when they become law or lapse.

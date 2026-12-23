@@ -54,6 +54,14 @@ window.FHS = (() => {
     const v = found.map((f, i) => f.v * size(f.u || (f.v < 1000 && found[i + 1] && found[i + 1].u) || '')).filter(n => n >= 5e4 && n <= 2e7);
     return v.length ? { lo: Math.min(...v), hi: Math.max(...v) } : { lo: 0, hi: 0 };
   }
+  // What the person is thinking of buying: the home they picked (at the price they'd pay for it), else the latest price they set on any page (FH.use), else Budget's.
+  // A, I and P are the saved Budget, Inspect and Homes parts. s says where the price came from; h is the home, or null.
+  function now(A, I, P) {
+    const X = A.bv || {}, u = I.use || {}, h = (I.homes || []).find(x => x.id === I.wh && x.status !== 'no' && (x.addr || x.url));
+    if (h) return { s: 'home', h, p: h.buy != null ? h.buy : guide(h.price).hi, work: +h.work || 0 };
+    const p = u.s === 'typed' ? +u.p || 0 : u.s === 'search' ? +P.max || 0 : 0;
+    return p ? { s: u.s, h: null, p, work: 0 } : { s: X.tried ? 'tried' : 'top', h: null, p: +X.p || +A.top || 0, work: 0 };
+  }
   // Just the suburb from an address ("12 New St, Kew VIC 3101" gives "Kew"), or '' when it isn't clear.
   function suburb(addr) {
     let s = String(addr || '').trim().replace(/,?\s*\b(VIC|NSW|QLD|WA|SA|TAS|ACT|NT)\b\.?,?(\s+\d{4})?$/i, '');
@@ -61,5 +69,5 @@ window.FHS = (() => {
     else if (/\d/.test(s)) { const m = s.match(/^\D*\d\S*\s+\S.*?\s(?:st|street|rd|road|ave|avenue|dr|drive|ct|court|cres|crescent|pl|place|pde|parade|gr|grove|tce|terrace|hwy|highway|ln|lane|cl|close|way|bvd|blvd|boulevard|cct|circuit|sq|square|walk|mews|rise|esplanade)\b\.?\s+(.+)$/i); s = m ? m[1] : ''; }
     s = s.trim(); return /^[A-Za-z][A-Za-z' -]{1,39}$/.test(s) && s.split(/\s+/).length <= 4 ? s : '';
   }
-  return { grow, first, guide, suburb, repay, years, deal, wait, pick };
+  return { grow, first, guide, now, suburb, repay, years, deal, wait, pick };
 })();

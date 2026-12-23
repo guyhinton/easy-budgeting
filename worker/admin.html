@@ -114,8 +114,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
   // People who asked to hear when First Home Plus opens. Nobody has been charged.
   function plusHtml() {
     const n = p => plus.filter(x => x.p === p).length;
-    return `<h2 style="margin:22px 0 8px">Wants First Home Plus</h2><p style="margin:0 0 8px">${plus.length ? `${plus.length} in total: ${n('month')} for $19.99 a month, ${n('pass')} for $39 for 3 months.` : 'Nobody has asked yet.'}</p>
-      ${plus.length ? `<div class="tbl"><table><thead><tr><th>Email</th><th>Plan</th><th>Asked</th></tr></thead><tbody>${plus.map(x => `<tr><td>${esc(x.e)}</td><td>${x.p === 'month' ? 'Monthly' : '3 months'}</td><td>${esc(syd(x.t))}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+    return `<h2 style="margin:22px 0 8px">Wants First Home Plus</h2><p style="margin:0 0 8px">${plus.length ? `${plus.length} in total.${n('month') + n('pass') ? ` Before prices were hidden, ${n('month')} chose $19.99 a month and ${n('pass')} chose $39 for 3 months.` : ''}` : 'Nobody has asked yet.'}</p>
+      ${plus.length ? `<div class="tbl"><table><thead><tr><th>Email</th><th>Plan</th><th>Asked</th></tr></thead><tbody>${plus.map(x => `<tr><td>${esc(x.e)}</td><td>${x.p === 'month' ? 'Monthly' : x.p === 'pass' ? '3 months' : '–'}</td><td>${esc(syd(x.t))}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
   }
   // People given First Home Plus free, by email. It works from their next page load once they're signed in with that address.
   function passHtml() {

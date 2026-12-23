@@ -490,7 +490,9 @@ async function syncDown() {
   if (sameBudget(B, r.budget)) { useServer(r); return; }   // identical copies: nothing to choose
   conflict(r);
 }
-async function signedIn(email) { acct.email = email; setState('saving'); await syncDown(); if (B) render(); if (getLS('eb.join')) joinSheet(); else if (connectPending()) { close(); connectSheet(); } }
+async function signedIn(email) { acct.email = email; setState('saving'); await syncDown(); if (B) render(); if (getLS('eb.join')) joinSheet(); else if (connectPending()) { close(); connectSheet(); }
+  // Signed in to hear about First Home Plus: go back there to finish.
+  else { let ask = ''; try { ask = sessionStorage.getItem('eb.plusask'); } catch (e) { } if (ask) location.href = '/first-home/plus/'; } }
 // Shared budgets: pick up the other person's changes when the app comes back into view, and every 30 seconds while open.
 const sharing = () => !!(acct.email && acct.share);   // also while an invite is waiting, to notice when the partner joins
 async function refreshShared() {
