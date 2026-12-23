@@ -57,7 +57,7 @@
     </div>
   <div class="ctas" style="margin:16px 0 30px"><button class="btn" data-fhshare type="button"><i class="ph ph-share-network"></i>Share the poster</button></div>
   <div class="posters">
-    <figure><img src="/share/first-home-poster.png" alt="First Home poster with a QR code to easybudgeting.com.au/first-home" width="1080" height="1350" loading="lazy"><figcaption><b>Social post</b><span>1080 × 1350</span><a class="btn sm ghost" href="/share/first-home-poster.png" download><i class="ph ph-download-simple"></i>Download</a></figcaption></figure>
+    <figure><img src="/share/first-home-poster.png" alt="First Home poster with a QR code to easybudgeting.com.au/buy-my-first-home" width="1080" height="1350" loading="lazy"><figcaption><b>Social post</b><span>1080 × 1350</span><a class="btn sm ghost" href="/share/first-home-poster.png" download><i class="ph ph-download-simple"></i>Download</a></figcaption></figure>
     <figure><img src="/share/first-home-story.png" alt="First Home story-size poster with a QR code" width="1080" height="1920" loading="lazy"><figcaption><b>Story</b><span>1080 × 1920</span><a class="btn sm ghost" href="/share/first-home-story.png" download><i class="ph ph-download-simple"></i>Download</a></figcaption></figure>
     <figure><img src="/share/first-home-poster.png" alt="Printable A4 First Home flyer" width="1080" height="1350" loading="lazy"><figcaption><b>Printable flyer</b><span>A4 PDF</span><a class="btn sm ghost" href="/share/first-home-poster-a4.pdf" download><i class="ph ph-download-simple"></i>Download PDF</a></figcaption></figure>
   </div>
@@ -93,7 +93,7 @@
   document.querySelectorAll('[data-sh=sms]').forEach(a => a.href = 'sms:' + (ios ? '&' : '?') + 'body=' + msg);
   document.querySelectorAll('[data-sh=mail]').forEach(a => a.href = 'mailto:?subject=' + encodeURIComponent('A free budget planner') + '&body=' + msg);
   // First Home: its own link, message and poster.
-  const fhUrl = url + 'first-home/', fhMsg = encodeURIComponent("First Home works out what you could borrow, then helps with listing alerts, inspections and buying: " + fhUrl);
+  const fhUrl = url + 'buy-my-first-home', fhMsg = encodeURIComponent("First Home works out what you could borrow, then helps with listing alerts, inspections and buying: " + fhUrl);
   let fhPoster = null; addEventListener('load', () => fetch('/share/first-home-poster.png').then(r => r.ok ? r.blob() : null).then(b => { if (b) fhPoster = new File([b], 'first-home.png', { type: 'image/png' }); }).catch(() => {}));
   const fhCopy = () => navigator.clipboard.writeText(fhUrl).then(() => toast('Link copied'), () => toast(fhUrl));
   document.querySelectorAll('[data-fh=wa]').forEach(a => a.href = 'https://wa.me/?text=' + fhMsg);

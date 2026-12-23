@@ -193,9 +193,9 @@ addEventListener('DOMContentLoaded', () => {
   // The page name sits in the header pill ("First Home: Budget"); the long question heading is kept for screen readers only.
   const cur = S.find(s => on(s[0])), sect = document.querySelector('.sect'); if (cur && sect) sect.textContent = 'First Home: ' + cur[phone ? 3 : 2];
   // Share First Home: the link itself, native share (with the poster where the device allows), WhatsApp, SMS, email. The posters to download are on /share.
-  const SURL = 'https://easybudgeting.com.au/first-home/', STXT = 'First Home: work out what you can afford, get new listings, plan Saturday inspections and compare buying with renting.';
+  const SURL = 'https://easybudgeting.com.au/buy-my-first-home', STXT = 'First Home: work out what you can afford, get new listings, plan Saturday inspections and compare buying with renting.';
   const shb = document.createElement('div'); shb.className = 'calcbox fhshare'; shb.dataset.more = 'Tell a friend'; shb.dataset.icon = 'ph-share-network';
-  shb.innerHTML = `<h3 style="margin-top:0">Tell a friend</h3><div class="shl"><input type="text" readonly value="${SURL.replace(/^https:..|.$/g, '')}" aria-label="Link to First Home"><button type="button" class="btn" data-sh="copy"><i class="ph ph-link"></i> Copy link</button></div><div class="shr"><button type="button" class="btn ghost" data-sh="native"><i class="ph ph-share-network"></i> Share</button>`
+  shb.innerHTML = `<h3 style="margin-top:0">Tell a friend</h3><div class="shl"><input type="text" readonly value="${SURL.replace('https://', '')}" aria-label="Link to First Home"><button type="button" class="btn" data-sh="copy"><i class="ph ph-link"></i> Copy link</button></div><div class="shr"><button type="button" class="btn ghost" data-sh="native"><i class="ph ph-share-network"></i> Share</button>`
     + `<a class="btn ghost" href="https://wa.me/?text=${encodeURIComponent(STXT + ' ' + SURL)}" target="_blank" rel="noopener"><i class="ph ph-whatsapp-logo"></i> WhatsApp</a>`
     + `<a class="btn ghost" href="sms:?&body=${encodeURIComponent(STXT + ' ' + SURL)}"><i class="ph ph-chat-text"></i> Text</a>`
     + `<a class="btn ghost" href="mailto:?subject=${encodeURIComponent('First Home')}&body=${encodeURIComponent(STXT + '\n\n' + SURL)}"><i class="ph ph-envelope"></i> Email</a></div>`;
