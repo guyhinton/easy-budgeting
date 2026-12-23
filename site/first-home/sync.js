@@ -158,7 +158,7 @@ document.addEventListener('click', e => {
 });
 window.FHSheet = (title, inner) => { const d = document.createElement('div'); d.className = 'fhsheet'; d.hidden = true; d.innerHTML = `<div class="fhs" role="dialog" aria-label="${title}"><div class="fhh"><b>${title}</b><button type="button" aria-label="Close"><i class="ph ph-x"></i></button></div><div class="fhb"></div></div>`; if (inner) d.querySelector('.fhb').innerHTML = inner; d.onclick = e => { if (e.target === d || e.target.closest('.fhh button')) d.hidden = true; }; document.body.appendChild(d); return d; };
 // In place of a part that needs First Home Plus. FHLock(box, …) hides what's in the box and shows the card instead.
-window.FHLockCard = (title, text) => `<div class="lock"><i class="ph ph-lock-simple"></i><b>${title}</b><p>${text}</p><div class="lkb"><a class="btn sm" href="/first-home/plus/">See First Home Plus</a>${FH.signed() ? '' : '<a href="/app/">Sign in</a>'}</div></div>`;
+window.FHLockCard = (title, text) => `<div class="lock"><i class="ph ph-lock-simple"></i><b>${title}</b><p>${text}</p><div class="lkb"><a class="btn sm" href="/first-home/plus/"><span class="dia">See First Home Plus</span></a>${FH.signed() ? '' : '<a href="/app/">Sign in</a>'}</div></div>`;
 window.FHLock = (box, title, text) => { box.classList.add('locked'); box.insertAdjacentHTML('beforeend', FHLockCard(title, text)); };
 // A section that folds on phones behind its title, with its main result (key) still in view. Computers show it in full under a heading.
 // It stays open when the page redraws it.
@@ -239,7 +239,7 @@ addEventListener('DOMContentLoaded', () => {
   const pick = f => extras.map((el, i) => f(el.dataset.more) ? btn(i) : '').join(''), pageX = pick(n => n !== SHARE && n !== PHONE), group = (name, items) => items ? `<h4 class="fhgrp">${name}</h4>` + items : '';
   // Plan-wide items, on phones in More and on computers in the header's More: guide, partner, broker summary, Plus, Easy Budgeting home, start again.
   const steps = link(['/first-home/?guide=1', 'ph-compass', '', 'Step-by-step guide']), partner = `<button type="button" data-act="partner"><i class="ph ph-users"></i><span class="fhpl">Share with your partner</span><span class="plustag fhpt">Plus</span></button>`;
-  const plus = link(['/first-home/plus/', 'ph-sparkle', '', '<span class="fhplus">First Home Plus</span>']), home = link(['/', 'ph-house', '', 'Easy Budgeting home']), erase = `<button type="button" data-act="erase"><i class="ph ph-arrow-counter-clockwise"></i>Start a new search</button>`, sign = '<span class="fhsign"></span>';
+  const plus = link(['/first-home/plus/', 'ph-star-four', '', '<span class="fhplus">First Home Plus</span>']), home = link(['/', 'ph-house', '', 'Easy Budgeting home']), erase = `<button type="button" data-act="erase"><i class="ph ph-arrow-counter-clockwise"></i>Start a new search</button>`, sign = '<span class="fhsign"></span>';
   const main = sheet('More', group('Plan', steps + top3.slice(0, 3).map(link).join('') + partner + top3.slice(3).map(link).join(''))
     + group(/\/(alerts|inspect)\/$/.test(here) ? 'Find and inspect' : 'On this page', pageX) + group('Share', link(SUM) + pick(n => n === SHARE)) + group('App', plus + home + pick(n => n === PHONE) + sign + erase));
   // Computers: page extras marked data-more-all (e.g. Add new homes each day on Inspect) go in the header's More too.
