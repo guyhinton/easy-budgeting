@@ -13,8 +13,11 @@ export { VisitCounter } from './counter.js';
 //   GET  /app/api/google/callback back from Google: signs in, then returns to /app/
 //   GET  /app/api/me              { email } when signed in
 //   POST /app/api/signout
-//   GET  /app/api/budget          { budget, savedAt } (budget is null when none is saved yet)
-//   PUT  /app/api/budget          { budget, base }   saves; 409 with the saved copy if another device saved since `base`
+//   GET  /app/api/budget?id=      { budget, savedAt } (budget is null when none is saved yet). No id (or id=main) is the account's first budget;
+//                                 an id from /budgets is one of its other budgets (gone: true if it was deleted)
+//   PUT  /app/api/budget          { budget, base, id }   saves; 409 with the saved copy if another device saved since `base`. A new id starts another budget
+//   GET  /app/api/budgets         { list: [{ id, name, savedAt, n }] }  every budget in the account, the first budget first
+//   DELETE /app/api/budget?id=    deletes one of the other budgets (never the first one, which First Home and a partner share)
 //   POST /app/api/account/delete  deletes the account and its saved budget (and unlinks any partner)
 //   GET  /app/api/rate          average new owner-occupier variable home loan rate (RBA F6 FLRHOFVA, checked daily, KV rate:oo2)
 //   GET  /app/api/market?st=     latest housing market headlines (Google News RSS, cached 6h in KV mkt:<state>) for First Home's When to buy page
@@ -53,7 +56,8 @@ export { VisitCounter } from './counter.js';
 //                         ESP_ORIGINS, ERP_ORIGINS (optional extra planner origins for testing, e.g. https://x.workers.dev)
 //                         ADMIN_EMAILS (who may see the sign-up list), NOTIFY_TO (gets an email per new sign-up; default hello@)
 //
-// KV records: user:<email> { uid, email, created, via }, budget:<uid> { budget, savedAt }, code:<email> (10 minutes), invite:<token> (14 days), xp:<code> (planner import, 10 minutes), rl:<kind>:<key> (guess limits), gd:<day> (AI answers and tokens), plus:<uid> { e, p, t } (asked to hear when First Home Plus opens; plus:e:<hash of the email> without an account), pass:<email> (First Home Plus given free), fhtry:<uid> (used their one free Renovate or rebuild)
+// KV records: user:<email> { uid, email, created, via }, budget:<uid> { budget, savedAt } (the first budget),
+//   budgetx:<uid>:<id> { budget, savedAt } (other budgets), budgets:<uid> { list: [{ id, name, s, n }] } (index of the other budgets), code:<email> (10 minutes), invite:<token> (14 days), xp:<code> (planner import, 10 minutes), rl:<kind>:<key> (guess limits), gd:<day> (AI answers and tokens), plus:<uid> { e, p, t } (asked to hear when First Home Plus opens; plus:e:<hash of the email> without an account), pass:<email> (First Home Plus given free), fhtry:<uid> (used their one free Renovate or rebuild)
 
 const COOKIE = 'eb_s', SESSION_DAYS = 30, CODE_MINUTES = 10, CODE_TRIES = 5, BUDGET_MAX = 300000;
 const json = (o, status = 200, headers = {}) => new Response(JSON.stringify(o), { status, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, headers) });
@@ -126,6 +130,10 @@ async function listAll(env, prefix) {
 async function getUser(env, email) { const raw = await env.EB_KV.get('user:' + email); return raw ? JSON.parse(raw) : null; }
 async function putUser(env, u) { await env.EB_KV.put('user:' + u.email, JSON.stringify(u), { metadata: userMeta(u) }); }
 // Which budget this session reads and writes: the owner's when the user has joined a partner's budget, otherwise their own.
+// Several budgets per account: the first stays at budget:<uid> so First Home, sharing and the stats keep working as before.
+const BUDGETS_MAX = 10, BID = /^[a-z0-9]{1,16}$/;
+const budgetKey = (uid, id) => !id || id === 'main' ? 'budget:' + uid : 'budgetx:' + uid + ':' + id;
+async function budgetIndex(env, uid) { try { const x = JSON.parse(await env.EB_KV.get('budgets:' + uid) || 'null'); if (x && Array.isArray(x.list)) return x; } catch (e) { } return { list: [] }; }
 async function budgetOwner(env, s) {
   const u = await getUser(env, s.email); if (!u || !u.shared) return { uid: s.uid, u };
   const o = await getUser(env, u.sharedWith || '');
@@ -603,19 +611,41 @@ async function api(req, env, path) {
     return json({ ok: true, sent: true });
   }
 
-  if (path === '/budget' && m === 'GET') { const bo = await budgetOwner(env, s), raw = await env.EB_KV.get('budget:' + bo.uid); return json(Object.assign({ ok: true, budget: null, savedAt: null }, raw ? JSON.parse(raw) : {}, { bk: bo.uid, share: shareInfo(bo.u) })); }
+  if (path === '/budgets' && m === 'GET') {
+    const bo = await budgetOwner(env, s), raw = await env.EB_KV.get('budget:' + bo.uid), main = raw ? JSON.parse(raw) : null, ix = await budgetIndex(env, bo.uid);
+    const list = [{ id: 'main', name: (main && main.budget && main.budget.name) || '', savedAt: main ? main.savedAt : null, n: main && main.budget ? main.budget.lines.length : 0 }].concat(ix.list.map(x => ({ id: x.id, name: x.name || '', savedAt: x.s || null, n: x.n || 0 })));
+    return json({ ok: true, list, bk: bo.uid, share: shareInfo(bo.u) });
+  }
+  if (path === '/budget' && m === 'GET') {
+    const id = new URL(req.url).searchParams.get('id') || 'main'; if (id !== 'main' && !BID.test(id)) return json({ ok: false, error: 'Bad budget.' }, 400);
+    const bo = await budgetOwner(env, s), raw = await env.EB_KV.get(budgetKey(bo.uid, id));
+    const gone = id !== 'main' && !(await budgetIndex(env, bo.uid)).list.some(x => x.id === id);
+    return json(Object.assign({ ok: true, budget: null, savedAt: null }, raw && !gone ? JSON.parse(raw) : {}, { id, bk: bo.uid, share: shareInfo(bo.u) }, gone ? { gone: true } : {}));
+  }
+  if (path === '/budget' && m === 'DELETE') {
+    const id = new URL(req.url).searchParams.get('id') || ''; if (!BID.test(id) || id === 'main') return json({ ok: false, error: 'Your first budget can\'t be deleted.' }, 400);
+    const bo = await budgetOwner(env, s), ix = await budgetIndex(env, bo.uid);
+    ix.list = ix.list.filter(x => x.id !== id); await env.EB_KV.put('budgets:' + bo.uid, JSON.stringify(ix)); await env.EB_KV.delete(budgetKey(bo.uid, id));
+    return json({ ok: true });
+  }
   if (path === '/budget' && m === 'PUT') {
     const text = await req.text(); if (text.length > BUDGET_MAX) return json({ ok: false, error: 'That budget is too large to save.' }, 413);
     let b; try { b = JSON.parse(text); } catch (e) { return json({ ok: false, error: 'Bad budget.' }, 400); }
     if (!b || !b.budget || b.budget.v !== 1 || !Array.isArray(b.budget.lines)) return json({ ok: false, error: 'Bad budget.' }, 400);
     if (limitedHere('sv', s.uid, 300, 3600)) return json({ ok: false, error: 'Saving too often. It will save again shortly.' }, 429);
-    const bo = await budgetOwner(env, s), raw = await env.EB_KV.get('budget:' + bo.uid), cur = raw ? JSON.parse(raw) : null;
+    const id = b.id || 'main'; if (id !== 'main' && !BID.test(id)) return json({ ok: false, error: 'Bad budget.' }, 400);
+    const bo = await budgetOwner(env, s), raw = await env.EB_KV.get(budgetKey(bo.uid, id)), cur = raw ? JSON.parse(raw) : null;
+    const ix = id === 'main' ? null : await budgetIndex(env, bo.uid), had = ix && ix.list.find(x => x.id === id);
     // The device was working on a different budget (it joined or left a shared budget elsewhere): send back the right one.
     if (b.bk && b.bk !== bo.uid) return json({ ok: false, moved: true, budget: cur ? cur.budget : null, savedAt: cur ? cur.savedAt : null, bk: bo.uid, share: shareInfo(bo.u) }, 409);
     if (cur && b.base !== undefined && b.base !== cur.savedAt) return json({ ok: false, conflict: true, budget: cur.budget, savedAt: cur.savedAt, bk: bo.uid, share: shareInfo(bo.u) }, 409);
+    // One of the other budgets: deleted on another device (base set), or one more than the limit.
+    if (ix && !had && b.base) return json({ ok: false, gone: true, id, bk: bo.uid }, 409);
+    if (ix && !had && ix.list.length >= BUDGETS_MAX - 1) return json({ ok: false, error: 'You can keep up to ' + BUDGETS_MAX + ' budgets. Delete one to start another.' }, 403);
     const savedAt = new Date().toISOString();
-    await env.EB_KV.put('budget:' + bo.uid, JSON.stringify({ budget: b.budget, savedAt, by: s.email }), { metadata: { s: savedAt, n: b.budget.lines.length } });
-    return json({ ok: true, savedAt, bk: bo.uid });
+    await env.EB_KV.put(budgetKey(bo.uid, id), JSON.stringify({ budget: b.budget, savedAt, by: s.email }), { metadata: { s: savedAt, n: b.budget.lines.length } });
+    if (ix) { const e = { id, name: String(b.budget.name || '').slice(0, 60), s: savedAt, n: b.budget.lines.length }; ix.list = had ? ix.list.map(x => x.id === id ? e : x) : ix.list.concat(e); await env.EB_KV.put('budgets:' + bo.uid, JSON.stringify(ix)); }
+    return json({ ok: true, savedAt, bk: bo.uid, id });
   }
   if (path === '/listing' && m === 'GET') {
     const asked = new URL(req.url).searchParams.get('url') || '';
@@ -711,6 +741,8 @@ async function api(req, env, path) {
     const du = await getUser(env, s.email);
     if (du && du.shared) { const o = await getUser(env, du.sharedWith || ''); if (o && o.partner && o.partner.uid === s.uid) { delete o.partner; await putUser(env, o); } }
     if (du && du.partner) { if (du.partner.token) await env.EB_KV.delete('invite:' + du.partner.token); const p = du.partner.status === 'joined' && await getUser(env, du.partner.email); if (p && p.shared === du.uid) { delete p.shared; delete p.sharedWith; await putUser(env, p); } }
+    for (const x of (await budgetIndex(env, s.uid)).list) await env.EB_KV.delete(budgetKey(s.uid, x.id));
+    await env.EB_KV.delete('budgets:' + s.uid);
     await env.EB_KV.delete('budget:' + s.uid); await env.EB_KV.delete('firsthome:' + s.uid); await env.EB_KV.delete('fhremind:' + s.uid); await env.EB_KV.delete('plus:' + s.uid); await env.EB_KV.delete(await plusKey(s.email)); await env.EB_KV.delete('fhtry:' + s.uid); await env.EB_KV.delete('pass:' + s.email); await env.EB_KV.delete('user:' + s.email);
     return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
   }
