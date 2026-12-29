@@ -108,7 +108,7 @@ window.FH = (() => {
   async function erase() {
     clearTimeout(timer); timer = null;
     Object.values(KEYS).forEach(k => setLS(k, null)); setLS('eb.firsthome.guide.v1', null); setLS('eb.firsthome.plan.v1', null); setLS(RES, null); setLS(AT, new Date().toISOString());
-    try { sessionStorage.removeItem('eb.fhback'); } catch (e) { }
+    try { sessionStorage.removeItem('eb.fhback'); sessionStorage.removeItem('eb.back'); } catch (e) { }
     last = JSON.stringify(mine());
     if (signed) await push(true);
   }
@@ -126,7 +126,7 @@ window.FH = (() => {
       const r = await fetch('/app/api/signout', { method: 'POST', credentials: 'same-origin', headers: { 'X-EB': '1' } }); if (!r.ok) return 'That didn\'t work. Please try again.';
       clearTimeout(timer); timer = null; signed = false;
       Object.keys(localStorage).filter(k => k.startsWith('eb.firsthome.') || ['eb.budget.v1', 'eb.base', 'eb.bk', 'eb.bid'].includes(k)).forEach(k => setLS(k, null));
-      try { sessionStorage.removeItem('eb.fhback'); } catch (e) { }
+      try { sessionStorage.removeItem('eb.fhback'); sessionStorage.removeItem('eb.back'); } catch (e) { }
       return '';
     } catch (e) { return saveFirst; }
   }
@@ -325,5 +325,5 @@ addEventListener('DOMContentLoaded', () => {
   }
   addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.fhsheet').forEach(d => d.hidden = true); });
   // Going to My budget: remember this page so My budget can show a button straight back here.
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('a[href^="/app/"]')) try { sessionStorage.setItem('eb.fhback', here); } catch (x) { } });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('a[href^="/app/"]')) try { sessionStorage.setItem('eb.fhback', here); sessionStorage.setItem('eb.back', here); } catch (x) { } });
 });
