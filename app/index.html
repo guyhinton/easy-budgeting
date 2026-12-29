@@ -315,12 +315,19 @@ body.phone .fhback:not([hidden])+.brand{display:none}
 </nav>
 <div id="dlgs"></div>
 <script>
-// Came from First Home? Show a way straight back to the page you were on (kept for this visit).
-{ const b = document.getElementById('fhback'), ok = p => typeof p === 'string' && /^\/first-home\/[a-z\/-]*$/.test(p);
-  let p = null; try { const r = document.referrer ? new URL(document.referrer) : null;
-    const rp = r && r.pathname.replace(/index\.html$/, '');
-    if (r && r.origin === location.origin && ok(rp)) { p = rp; sessionStorage.setItem('eb.fhback', p); } else p = sessionStorage.getItem('eb.fhback'); } catch (e) { }
-  if (b && ok(p)) { b.href = p; b.hidden = false; } }
+// Came from First Home or Holiday Home? Show a way straight back to the page you were on (kept for this visit).
+// The page comes from ?back=/holiday-home/… , the referrer, or what that app saved as eb.back when you clicked through. Only these apps' own pages count.
+// (Easy School Fees Planner and Easy Retirement Planner come with ?connect=…&return=…: their back button is set up with the planner import below.)
+{ const b = document.getElementById('fhback'), APPS = [[/^\/first-home\/[a-z\/-]*$/, 'First Home'], [/^\/holiday-home\/[a-z\/-]*$/, 'Holiday Home']];
+  const app = p => typeof p === 'string' ? APPS.find(([re]) => re.test(p)) : null;
+  let p = null; try {
+    const q = new URLSearchParams(location.search), qb = q.get('back'), r = document.referrer ? new URL(document.referrer) : null;
+    const rp = r && r.origin === location.origin ? r.pathname.replace(/index\.html$/, '') : null;
+    p = app(qb) ? qb : app(rp) ? rp : null;
+    if (p) sessionStorage.setItem('eb.back', p); else p = [sessionStorage.getItem('eb.back'), sessionStorage.getItem('eb.fhback')].find(app) || null;
+    if (qb !== null) { q.delete('back'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
+  } catch (e) { }
+  const a = app(p); if (b && a) { b.href = p; b.querySelector('span').textContent = a[1]; b.setAttribute('aria-label', 'Back to ' + a[1]); b.hidden = false; } }
 </script>
 <script>
 {
@@ -583,8 +590,10 @@ function connectSheet() {
     <p>The planner asked for ${B.name ? '<b>' + esc(B.name) + '</b>' : 'your budget'}: ${P.lines.length} rows, about ${dollars(inc)} a year coming in and ${dollars(out)} a year going out. ${pl.use}</p>
     ${planMapHtml(app, P)}
     <p class="note">Your budget here stays as it is. The planner gets a copy once, through a link that works for 10 minutes.</p>
+    ${acct.email ? '<p class="note">Not the right budget? <button class="lnk" type="button" id="x-pick">Choose another budget</button></p>' : ''}
     <div class="dfoot"><button class="btn ghost" type="button" id="x-no">Cancel</button><button class="btn" type="button" id="x-go">Send to the planner</button></div>`, box => {
     box.querySelector('#x-no').onclick = () => back('cancelled');
+    const pk = box.querySelector('#x-pick'); if (pk) pk.onclick = () => { close(); budgetsSheet(); };
     box.querySelector('#x-go').onclick = async e => {
       e.target.disabled = true; e.target.textContent = 'Sending…';
       const r = await call('POST', '/export/code', { payload: P, ret: ret.href, state: c.state || '', app });
@@ -696,6 +705,7 @@ async function budgetsSheet(starting) {
       const r = await call('GET', '/budget' + (id === 'main' ? '' : '?id=' + encodeURIComponent(id)));
       if (!r.ok || r.gone || !r.budget) { st.msg = r.error || 'That budget could not be opened. Please try again.'; draw(box); return; }
       setLS('eb.bid', id === 'main' ? null : id); useServer(r); toast('Opened ' + (r.budget.name || 'that budget') + '.');
+      if (connectPending()) connectSheet();   // a planner asked for a budget: offer to send this one
     });
     box.querySelectorAll('[data-bdel]').forEach(b => b.onclick = async () => {
       const id = b.dataset.bdel; if (st.del !== id) { st.del = id; draw(box); return; }
@@ -1398,6 +1408,9 @@ if (B) render(); else { emptyState(); wizard(true); }
 { const q = new URLSearchParams(location.search); if (q.has('install') || q.has('share')) { try { history.replaceState(null, '', location.pathname); } catch (e) { } setTimeout(() => q.has('install') ? installSheet() : shareSheet(), 400); } }
 if (API) {
   { const q = new URLSearchParams(location.search); const app = q.get('connect'); if (PLAN_RET(app, q.get('return') || '')) { try { sessionStorage.setItem('eb.connect', JSON.stringify({ app, ret: q.get('return'), state: (q.get('state') || '').slice(0, 100) })); } catch (e) { } try { history.replaceState(null, '', location.pathname); } catch (e) { } } }
+  // Opened by a planner: the back button reopens its send step, which sends a budget or goes back without one.
+  { let c = null; try { c = JSON.parse(sessionStorage.getItem('eb.connect') || 'null'); } catch (e) { }
+    const b = $('#fhback'), pl = c && PLANNER[c.app]; if (b && pl && PLAN_RET(c.app, c.ret)) { b.href = c.ret; b.querySelector('span').textContent = pl.name; b.setAttribute('aria-label', 'Back to ' + pl.name); b.hidden = false; b.onclick = e => { e.preventDefault(); connectSheet(); }; } }
   const jn = new URLSearchParams(location.search).get('join');
   if (jn) { setLS('eb.join', jn.replace(/[^A-Za-z0-9_-]/g, '')); try { history.replaceState(null, '', location.pathname); } catch (e) { } }
   const sp = new URLSearchParams(location.search).get('signin');
