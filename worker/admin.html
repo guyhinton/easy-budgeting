@@ -39,6 +39,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .tag.g{background:#E8F0FE;color:#1A56C9}
 .msg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;text-align:center}
 .note{font-size:13px;color:var(--muted);margin-top:12px}
+.sub{font-size:13px;color:var(--muted);margin:-4px 0 8px}
 @media(max-width:700px){.wide{display:none}th,td{padding:9px 9px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles .tile:first-child{grid-column:1/-1}}
 </style>
 </head>
@@ -61,7 +62,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const today = dayKey(now), days = [];
     for (let i = 29; i >= 0; i--) { const k = dayKey(now - i * 864e5); days.push({ k, n: rows.filter(r => dayKey(r.created) === k).length }); }
     const max = Math.max(1, ...days.map(d => d.n));
-    out.innerHTML = visHtml() + aiHtml() + plusHtml() + passHtml() + `<h2 style="margin:18px 0 8px">Sign-ups</h2><div class="tiles">
+    out.innerHTML = visHtml() + hhHtml() + aiHtml() + plusHtml() + passHtml() + `<h2 style="margin:18px 0 8px">Easy Budgeting accounts</h2><p class="sub">One sign-in covers the budget, First Home and Holiday Home, so everyone who signed up in any of them is listed here.</p><div class="tiles">
       <div class="tile"><b>${rows.length}</b><span>Accounts in total</span></div>
       <div class="tile"><b>${rows.filter(r => dayKey(r.created) === today).length}</b><span>New today</span></div>
       <div class="tile"><b>${within(7)}</b><span>Last 7 days</span></div>
@@ -82,14 +83,28 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     a.download = 'easy-budgeting-' + name + '-' + dayKey(Date.now()) + '.csv'; document.body.appendChild(a); a.click(); a.remove();
   }
   csvBtn.onclick = () => saveCsv('signups', ['email', 'signed_up', 'with', 'last_sign_in', 'budget_lines', 'last_saved'], rows.map(r => [r.email, r.created, r.via, r.last, r.lines, r.saved]));
-  let stats = null, ai = null, plus = [], passes = [];
+  let stats = null, ai = null, plus = [], passes = [], hh = null;
+  // Holiday Home keeps its own figures in its own app: people with a Holiday Home plan, and devices on its pages only.
+  // They come from Holiday Home's owner-only address, which checks the same owner sign-in as this page.
+  function hhHtml() {
+    const head = '<h2 style="margin:22px 0 8px">Holiday Home (its own figures)</h2>', link = '<p style="margin:0 0 18px"><a class="btn" href="/holiday-home/admin/">Open Holiday Home sign-ups</a></p>';
+    if (!hh) return head + `<p style="margin:0 0 8px">${hh === false ? 'Holiday Home figures did not load just now.' : 'Loading Holiday Home figures…'}</p>` + link;
+    const S = hh.signups, days = hh.days || [], td = days.find(d => d.day === hh.date) || { n: 0, r: 0 }, d7 = days.slice(0, 7).reduce((a, d) => a + d.n + d.r, 0);
+    return head + `<p class="sub">Holiday Home only: people with a Holiday Home plan, and devices on Holiday Home pages.</p><div class="tiles">
+      <div class="tile"><b>${S.total}</b><span>People with a plan</span></div>
+      <div class="tile"><b>${S.today}</b><span>New plans today</span></div>
+      <div class="tile"><b>${S.last7}</b><span>New plans, last 7 days</span></div>
+      <div class="tile"><b>${td.n + td.r}</b><span>Devices today</span></div>
+      <div class="tile"><b>${d7}</b><span>Devices, last 7 days</span></div></div>` + link;
+  }
+  fetch('/app/api/holidayhome/admin', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(j => { hh = j && j.ok ? j : false; }, () => { hh = false; }).then(() => { if (!csvBtn.hidden) draw(document.getElementById('q') ? document.getElementById('q').value : ''); });
   function visHtml() {
     if (!stats) return '';
     const by = new Map(stats.map(d => [d.day, d])), now = Date.now(), today = dayKey(now), sum = (n, f) => { let t = 0; for (let i = 0; i < n; i++) { const d = by.get(dayKey(now - i * 864e5)); if (d) t += f(d); } return t; };
     const tot = d => (d.n || 0) + (d.r || 0), t = by.get(today) || {}, days = [];
     for (let i = 29; i >= 0; i--) { const k = dayKey(now - i * 864e5), d = by.get(k) || {}; days.push({ k, n: tot(d), nw: d.n || 0 }); }
     const max = Math.max(1, ...days.map(d => d.n));
-    return `<h2 style="margin:0 0 8px">Visitors (unique devices, your own devices left out)</h2><div class="tiles">
+    return `<h2 style="margin:0 0 8px">Visitors, whole site (unique devices, your own devices left out)</h2><p class="sub">Every device on easybudgeting.com.au, First Home and Holiday Home pages included. Each app has its own figures below.</p><div class="tiles">
       <div class="tile"><b>${tot(t)}</b><span>Devices today</span></div>
       <div class="tile"><b>${t.n || 0}</b><span>First-time today</span></div>
       <div class="tile"><b>${sum(7, d => d.n || 0)}</b><span>New devices, last 7 days</span></div>
@@ -147,7 +162,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     const f = (d, k) => (d.fh && d.fh[k]) || 0, t = by.get(today) || {};
     const row = (k, name) => `<tr><td>${name}</td><td class="n">${f(t, k)}</td><td class="n">${sum(7, d => f(d, k))}</td><td class="n">${sum(30, d => f(d, k))}</td></tr>`;
     const all = n => sum(n, d => P.reduce((a, [k]) => a + f(d, k), 0));
-    return `<h2 style="margin:22px 0 8px">First Home pages (devices, your own left out)</h2>
+    return `<h2 style="margin:22px 0 8px">First Home pages (devices, your own left out)</h2><p class="sub">First Home pages only. Holiday Home pages are counted in their own section.</p>
       <div class="tbl"><table><thead><tr><th>Page</th><th style="text-align:right">Today</th><th style="text-align:right">Last 7 days</th><th style="text-align:right">Last 30 days</th></tr></thead><tbody>
       ${P.map(([k, n]) => row(k, n)).join('')}
       <tr><td><b>All pages</b></td><td class="n"><b>${P.reduce((a, [k]) => a + f(t, k), 0)}</b></td><td class="n"><b>${all(7)}</b></td><td class="n"><b>${all(30)}</b></td></tr>
