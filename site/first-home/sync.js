@@ -125,7 +125,7 @@ window.FH = (() => {
       if (there !== null && here > (there || '')) { await push(); there = await get(); if (here > (there || '')) return saveFirst; }
       const r = await fetch('/app/api/signout', { method: 'POST', credentials: 'same-origin', headers: { 'X-EB': '1' } }); if (!r.ok) return 'That didn\'t work. Please try again.';
       clearTimeout(timer); timer = null; signed = false;
-      Object.keys(localStorage).filter(k => k.startsWith('eb.firsthome.') || ['eb.budget.v1', 'eb.base', 'eb.bk'].includes(k)).forEach(k => setLS(k, null));
+      Object.keys(localStorage).filter(k => k.startsWith('eb.firsthome.') || ['eb.budget.v1', 'eb.base', 'eb.bk', 'eb.bid'].includes(k)).forEach(k => setLS(k, null));
       try { sessionStorage.removeItem('eb.fhback'); } catch (e) { }
       return '';
     } catch (e) { return saveFirst; }

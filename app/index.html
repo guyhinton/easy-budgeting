@@ -448,14 +448,17 @@ function setState(st) {
 }
 // Saves 5 seconds after the last change, so a run of changes is one save, or straight away when the app goes out of view.
 let pushT = 0;
+// Which of the account's budgets this device has open: 'main' (the first one) or an id from /budgets, kept in eb.bid.
+const bid = () => getLS('eb.bid') || 'main', bidQ = () => bid() === 'main' ? '' : '?id=' + encodeURIComponent(bid());
 function schedulePush() { clearTimeout(pushT); setState('saving'); pushT = setTimeout(push, 5000); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pushT) push(); });
 async function push(force) {
   clearTimeout(pushT); pushT = 0;
   if (!acct.email || !B) return;
-  const r = await call('PUT', '/budget', { budget: B, base: force !== undefined ? force : (getLS('eb.base') || null), bk: getLS('eb.bk') || undefined });
+  const r = await call('PUT', '/budget', { budget: B, base: force !== undefined ? force : (getLS('eb.base') || null), bk: getLS('eb.bk') || undefined, id: bid() === 'main' ? undefined : bid() });
   if (r.ok) { setLS('eb.base', r.savedAt); setLS('eb.dirty', null); if (r.bk) setLS('eb.bk', r.bk); setState('saved'); return; }
-  if (r.status === 409 && r.moved) { if ('share' in r) acct.share = r.share; if (r.budget) { useServer(r); toast(r.share && r.share.role === 'partner' ? 'You are now using the budget shared by ' + r.share.with + '.' : 'This device has switched back to your own budget.'); } else { setLS('eb.bk', r.bk); setLS('eb.base', null); push(null); } return; }
+  if (r.status === 409 && r.gone) { setLS('eb.bid', null); setLS('eb.base', null); toast('That budget was deleted on another device. This is your first budget.'); syncDown(); return; }
+  if (r.status === 409 && r.moved) { setLS('eb.bid', null); if ('share' in r) acct.share = r.share; if (r.budget) { useServer(r); toast(r.share && r.share.role === 'partner' ? 'You are now using the budget shared by ' + r.share.with + '.' : 'This device has switched back to your own budget.'); } else { setLS('eb.bk', r.bk); setLS('eb.base', null); push(null); } return; }
   if (r.status === 409) { if (r.budget && sameBudget(B, r.budget)) useServer(r); else conflict(r); return; }   // same budget: an earlier save got through but its answer didn't
   if (r.status === 401) { acct.email = null; setState('off'); toast('You have been signed out. Sign in again to keep saving.'); return; }
   setState('error'); clearTimeout(pushT); pushT = setTimeout(push, 30000);
@@ -473,9 +476,11 @@ function conflict(r) {
 const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
 const sameBudget = (a, b) => { try { return canon(a) === canon(b); } catch (e) { return false; } };
 async function syncDown() {
-  const r = await call('GET', '/budget'); if (!r.ok) { setState('error'); return; }
+  const r = await call('GET', '/budget' + bidQ()); if (!r.ok) { setState('error'); return; }
   if ('share' in r) acct.share = r.share;
+  if (r.gone) { setLS('eb.bid', null); setLS('eb.base', null); setLS('eb.dirty', null); return syncDown(); }   // deleted on another device: back to the first budget
   const oldBk = getLS('eb.bk');
+  if (oldBk && r.bk && oldBk !== r.bk && bid() !== 'main') { setLS('eb.bid', null); return syncDown(); }   // joined or left sharing: start from that account's first budget
   if (oldBk && r.bk && oldBk !== r.bk) {   // joined or left a shared budget on another device
     if (r.budget) { useServer(r); toast(r.share && r.share.role === 'partner' ? 'You are now using the budget shared by ' + r.share.with + '.' : 'This device has switched back to your own budget.'); return; }
     setLS('eb.bk', r.bk); setLS('eb.base', null); if (B) { setState('saving'); push(null); } else setState('saved'); return;
@@ -495,9 +500,10 @@ async function signedIn(email) { acct.email = email; setState('saving'); await s
 const sharing = () => !!(acct.email && acct.share);   // also while an invite is waiting, to notice when the partner joins
 async function refreshShared() {
   if (!sharing() || document.visibilityState !== 'visible' || getLS('eb.dirty') === '1' || $('#dlgs').innerHTML || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
-  const r = await call('GET', '/budget'); if (!r.ok) return;
+  const r = await call('GET', '/budget' + bidQ()); if (!r.ok) return;
   if ('share' in r) acct.share = r.share;
   if (getLS('eb.dirty') === '1' || $('#dlgs').innerHTML) return;
+  if (r.gone || (r.bk && getLS('eb.bk') && r.bk !== getLS('eb.bk') && bid() !== 'main')) { setLS('eb.bid', null); setLS('eb.base', null); syncDown(); return; }
   if (r.bk && getLS('eb.bk') && r.bk !== getLS('eb.bk')) { if (r.budget) { useServer(r); toast(r.share && r.share.role === 'partner' ? 'You are now using the budget shared by ' + r.share.with + '.' : 'Sharing has stopped. This is your own budget again.'); } else { setLS('eb.bk', r.bk); setLS('eb.base', null); toast('Sharing has stopped. This device keeps a copy of the budget as your own.'); } return; }
   if (r.budget && r.savedAt !== getLS('eb.base')) { const was = B; useServer(r); if (!sameBudget(was, r.budget)) toast('Updated with the latest changes from ' + (acct.share ? acct.share.with : 'your partner') + '.'); }
 }
@@ -647,7 +653,7 @@ async function joinSheet() {
       if (getLS('eb.dirty') === '1') await push();   // save this device's own budget first
       const r = await call('POST', '/partner/accept', { token: t }); st.busy = false;
       if (!r.ok) { st.msg = r.error || 'Could not join. Please try again.'; if (r.status === 404) setLS('eb.join', null); draw(box); return; }
-      setLS('eb.join', null); acct.share = r.share;
+      setLS('eb.join', null); setLS('eb.bid', null); acct.share = r.share;
       const b = await call('GET', '/budget'); close();
       if (b.ok && b.budget) useServer(b); else if (b.ok) { setLS('eb.bk', b.bk); setLS('eb.base', b.savedAt || null); }
       toast('You have joined the budget shared by ' + iv.from + '.');
@@ -666,8 +672,42 @@ async function signOut() {
   const r = await call('POST', '/signout'); if (!r.ok) { toast(r.error || 'Could not sign out. Please try again.'); return; }
   acct.email = null;
   // Signed-out devices keep no copy of the budget (it is safe in the account), so a shared computer shows nothing.
-  [KEY, 'eb.base', 'eb.dirty', 'eb.bk'].concat(fhSaved ? Object.keys(localStorage).filter(k => k.startsWith('eb.firsthome.')) : []).forEach(k => setLS(k, null));
+  [KEY, 'eb.base', 'eb.dirty', 'eb.bk', 'eb.bid'].concat(fhSaved ? Object.keys(localStorage).filter(k => k.startsWith('eb.firsthome.')) : []).forEach(k => setLS(k, null));
   location.href = '/?signedout=1';
+}
+// Your budgets (signed in): open another of the account's budgets, start another one and keep this one, or delete one.
+// The first budget can't be deleted: First Home and a partner use it.
+async function budgetsSheet(starting) {
+  const st = { list: null, msg: '', del: '' };
+  const label = x => x.name ? esc(x.name) : x.id === 'main' ? 'Your first budget' : 'Untitled budget';
+  const saveFirst = async () => { if (getLS('eb.dirty') === '1') { await push(); if (getLS('eb.dirty') === '1') { st.msg = 'Your latest changes have not saved yet. Check your connection and try again.'; return false; } } return true; };
+  const draw = box => {
+    const q = x => box.querySelector(x), L = st.list, full = L && L.length >= 10;
+    box.innerHTML = `<h3><i class="ph ph-files" style="color:var(--brand)"></i>${starting ? 'Start a new budget' : 'Your budgets'}</h3>
+      ${starting ? `<p class="note">Keep ${B && B.name ? '<b>' + esc(B.name) + '</b>' : 'this budget'} in your account and start another, or start again in its place.</p>` : '<p class="note">Each budget is saved in your account. Holiday Home can use any of them, and First Home uses your first one.</p>'}
+      ${st.msg ? `<p class="est" style="background:var(--warn)">${esc(st.msg)}</p>` : ''}
+      ${L ? `<div class="menu">${L.map(x => `<div style="display:flex;gap:6px"><button type="button" data-bopen="${x.id}" style="flex:1${x.id === bid() ? ';cursor:default;background:var(--soft)' : ''}"${x.id === bid() ? ' disabled' : ''}><i class="ph ph-${x.id === bid() ? 'check-circle' : 'file'}"></i>${label(x)}${x.id === bid() ? ' (open now)' : ''}</button>${x.id !== 'main' && x.id !== bid() ? `<button type="button" data-bdel="${x.id}" aria-label="Delete ${label(x)}" style="flex:0 0 auto;font-weight:500;color:var(--exp)">${st.del === x.id ? 'Delete it?' : 'Delete'}</button>` : ''}</div>`).join('')}</div>` : '<p class="note">Loading your budgets…</p>'}
+      <div class="dfoot"><button class="btn ghost" type="button" id="b-x">Close</button>${starting ? '<button class="btn ghost" type="button" id="b-over">Start again in its place</button>' : ''}<button class="btn" type="button" id="b-new"${full ? ' disabled title="You can keep up to 10 budgets"' : ''}>Keep this one and start another</button></div>`;
+    q('#b-x').onclick = close;
+    const ov = q('#b-over'); if (ov) ov.onclick = () => { close(); wizard(true); };
+    q('#b-new').onclick = async () => { if (!await saveFirst()) { draw(box); return; } close(); wizard(true, 'b' + Date.now().toString(36)); };
+    box.querySelectorAll('[data-bopen]').forEach(b => b.onclick = async () => {
+      const id = b.dataset.bopen; if (!await saveFirst()) { draw(box); return; }
+      const r = await call('GET', '/budget' + (id === 'main' ? '' : '?id=' + encodeURIComponent(id)));
+      if (!r.ok || r.gone || !r.budget) { st.msg = r.error || 'That budget could not be opened. Please try again.'; draw(box); return; }
+      setLS('eb.bid', id === 'main' ? null : id); useServer(r); toast('Opened ' + (r.budget.name || 'that budget') + '.');
+    });
+    box.querySelectorAll('[data-bdel]').forEach(b => b.onclick = async () => {
+      const id = b.dataset.bdel; if (st.del !== id) { st.del = id; draw(box); return; }
+      const r = await call('DELETE', '/budget?id=' + encodeURIComponent(id)); st.del = '';
+      if (!r.ok) st.msg = r.error || 'Could not delete it. Please try again.'; else st.list = st.list.filter(x => x.id !== id);
+      draw(box);
+    });
+  };
+  let here = null; dlg('', box => { here = box; draw(box); });
+  const r = await call('GET', '/budgets');
+  st.list = r.ok ? r.list : []; if (!r.ok) st.msg = r.error || 'Could not load your budgets. Please try again.';
+  if (here && here.isConnected) draw(here);
 }
 function accountSheet() {
   if (!API) { dlg(`<h3>Sign in to save</h3><p>Signing in keeps your budget safe and brings it back on any device. It works on the live site, easybudgeting.com.au/app.</p><p class="note">In this preview your budget is kept in this browser only.</p><div class="dfoot"><button class="btn" type="button" id="s-x">OK</button></div>`, x => x.querySelector('#s-x').onclick = close); return; }
@@ -1024,7 +1064,7 @@ function emptyState() {
   $('#e-ex').onclick = () => { B = fresh(12, now.getFullYear(), now.getMonth() + 1); example(); trayTab = 'inc'; save(); render(); };
   const si = $('#e-in'); if (si) si.onclick = accountSheet;
 }
-function wizard(isNew) {
+function wizard(isNew, another) {
   const st = { months: B ? B.months : 12, start: B && !isNew ? Math.max(-11, Math.min(12, -monthsIn())) : 0, picks: new Set(), step: 1 };
   const LENS = [[3, '3 months'], [6, '6 months'], [12, '12 months (with roll-over)'], [24, '2 years'], [36, '3 years'], [48, '4 years'], [60, '5 years'], [120, '10 years']];
   const draw = box => {
@@ -1049,7 +1089,7 @@ function wizard(isNew) {
       if (isNew) { st.step = 2; draw(box); return; }
       const [y, m] = ym(); commit(() => { B.months = st.months; B.y = y; B.m = m; B.lines.forEach(l => { l.first = Math.min(l.first, B.months - 1); if (l.last !== null) l.last = Math.min(l.last, B.months - 1); }); }); close();
     };
-    const build = ex => { const [y, m] = ym(); if (B) snap(); B = fresh(st.months, y, m); if (ex) example(); else PILLS.forEach(p => { if (st.picks.has(p.key)) addLine(p.key); }); trayTab = 'inc'; save(); close(); render(); };
+    const build = ex => { const [y, m] = ym(); if (another) { setLS('eb.bid', another); setLS('eb.base', null); hist = []; } else if (B) snap(); B = fresh(st.months, y, m); if (ex) example(); else PILLS.forEach(p => { if (st.picks.has(p.key)) addLine(p.key); }); trayTab = 'inc'; save(); close(); render(); };
     const go = box.querySelector('#w-go'); if (go) go.onclick = () => build(false);
     const ex = box.querySelector('#w-ex'); if (ex) ex.onclick = () => build(true);
   };
@@ -1125,6 +1165,7 @@ function more() {
     ${installed() ? '' : '<button data-m="install" type="button"><i class="ph ph-device-mobile"></i>Add to your phone\'s home screen</button>'}
     <button data-m="signin" type="button"><i class="ph ph-user-circle"></i>${acct.email ? 'Your account (' + esc(acct.email) + ')' : 'Sign in to save your budget'}</button>
     ${acct.email ? '<button data-m="signout" type="button"><i class="ph ph-sign-out"></i>Sign out</button>' : ''}
+    ${acct.email ? '<button data-m="budgets" type="button"><i class="ph ph-files"></i>Your budgets</button>' : ''}
     <button data-m="new" type="button"><i class="ph ph-file-plus"></i>Start a new budget</button>
     ${acct.admin ? '<button data-m="admin" type="button"><i class="ph ph-users-three"></i>Sign-ups (only you see this)</button>' : ''}
     <a class="mi" href="${getLS('eb.firsthome.v1') ? '/first-home/wants/' : '/buy-my-first-home'}"><i class="ph ph-house-line"></i>Buy my first home</a>
@@ -1135,7 +1176,8 @@ function more() {
     box.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
       const m = b.dataset.m; close();
       if (m === 'foot') openFoot();
-      if (m === 'assume') assume(); if (m === 'period') wizard(false); if (m === 'new') wizard(true);
+      if (m === 'assume') assume(); if (m === 'period') wizard(false); if (m === 'new') { if (acct.email) budgetsSheet(true); else wizard(true); }
+      if (m === 'budgets') budgetsSheet();
       if (m === 'csv') copyOut(csv(), 'Board CSV');
       if (m === 'print') doPrint();
       if (m === 'roll') rollSheet();
