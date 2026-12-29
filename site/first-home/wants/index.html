@@ -56,13 +56,13 @@
 </head>
 <body>
 <header class="wrap nav wide">
-  <a class="brand" href="/first-home/" aria-label="First Home: Budget"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="5.5" y="8" width="22" height="21" rx="4" fill="#fff"/><path d="M5.5 12.5h22" stroke="#F6C9C4" stroke-width="1.5"/><rect x="9" y="20" width="3.6" height="6" rx="1.1" fill="#18845A"/><rect x="14.7" y="17" width="3.6" height="9" rx="1.1" fill="#18845A"/><rect x="20.4" y="15" width="3.6" height="11" rx="1.1" fill="#E0605A"/><circle cx="29.5" cy="28.5" r="8.6" fill="#E0605A"/><path d="M29.5 21.6 L36 27.4 H34 V34.4 H25 V27.4 H23 Z" fill="#fff" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/><rect x="28" y="29.6" width="3" height="4.8" rx=".7" fill="#E0605A"/></svg><span class="bt">Easy Budgeting</span><span class="sect">First Home</span></a>
+  <a class="brand" href="/first-home/wants/" aria-label="First Home: Homes"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#E0605A"/><rect x="5.5" y="8" width="22" height="21" rx="4" fill="#fff"/><path d="M5.5 12.5h22" stroke="#F6C9C4" stroke-width="1.5"/><rect x="9" y="20" width="3.6" height="6" rx="1.1" fill="#18845A"/><rect x="14.7" y="17" width="3.6" height="9" rx="1.1" fill="#18845A"/><rect x="20.4" y="15" width="3.6" height="11" rx="1.1" fill="#E0605A"/><circle cx="29.5" cy="28.5" r="8.6" fill="#E0605A"/><path d="M29.5 21.6 L36 27.4 H34 V34.4 H25 V27.4 H23 Z" fill="#fff" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/><rect x="28" y="29.6" width="3" height="4.8" rx=".7" fill="#E0605A"/></svg><span class="bt">Easy Budgeting</span><span class="sect">First Home</span></a>
   <a class="btn sm" href="/app/">My budget</a>
 </header>
 <main class="article calc wide">
   <h1>Your first home: what you want</h1>
-  <ol class="stepper" aria-label="Steps"><li><a href="/first-home/">Budget</a></li><li class="on"><span>Homes</span></li><li><a href="/first-home/alerts/">Alerts</a></li><li><a href="/first-home/inspect/">Inspect</a></li><li><a href="/first-home/buy/">Buy</a></li><li><a href="/first-home/rent/">Buy vs rent</a></li><li><a href="/first-home/market/">When to buy</a></li></ol>
-  <p class="meta">Pick where you'd like to live and what the home needs. You can change this any time.</p>
+  <ol class="stepper" aria-label="Steps"><li class="on"><span>Homes</span></li><li><a href="/first-home/">Budget</a></li><li><a href="/first-home/alerts/">Alerts</a></li><li><a href="/first-home/inspect/">Inspect</a></li><li><a href="/first-home/buy/">Buy</a></li><li><a href="/first-home/rent/">Buy vs rent</a></li><li><a href="/first-home/market/">When to buy</a></li></ol>
+  <p class="meta">Pick where you'd like to live and what the home needs. Next, Budget works out what you could pay. You can change this any time.</p>
 
   <div class="cols">
   <div class="calcbox where">
@@ -95,7 +95,7 @@
   </div>
   </div>
 
-  <div class="navrow"><a class="btn ghost" href="/first-home/"><i class="ph ph-arrow-left"></i> Budget</a><a class="btn" href="/first-home/alerts/">Next: Alerts <i class="ph ph-arrow-right"></i></a></div>
+  <div class="navrow" style="justify-content:flex-end"><a class="btn" href="/first-home/">Next: Budget <i class="ph ph-arrow-right"></i></a></div>
   <p class="meta"><span id="saved"></span> General information only, not financial, credit or legal advice, and it doesn't consider your personal circumstances. Easy Budgeting isn't a lender, mortgage broker or financial adviser: talk to a licensed broker or lender and a conveyancer before you buy (see our <a href="/terms#first-home">terms</a>). Postcode areas: Australian Bureau of Statistics (CC BY 4.0). Map: © OpenStreetMap contributors.</p>
 </main>
 <script src="/first-home/lib/leaflet.js"></script>
@@ -111,7 +111,7 @@
   const aff = load(AFF);
   const CENTRE = { NSW: [-33.87, 151.0, 10], VIC: [-37.81, 144.98, 10], QLD: [-27.47, 153.02, 10], WA: [-31.95, 115.86, 10], SA: [-34.93, 138.6, 10], TAS: [-42.88, 147.32, 11], ACT: [-35.28, 149.13, 11], NT: [-12.46, 130.84, 11] };
   const P = Object.assign({ st: aff.state || 'VIC', pcs: [], max: 0, type: ['house', 'town'], beds: '', baths: '1', cars: '0', nice: [], when: '' }, load(KEY));
-  if (aff.top && (!P.max || P.maxAuto !== false)) { P.max = aff.top; P.maxAuto = true; }   // follows step 1 until typed over
+  if (aff.top && (!P.max || P.maxAuto !== false)) { P.max = aff.top; P.maxAuto = true; }   // follows Budget's answer until typed over
   if (!P.beds) P.beds = String(Math.min(5, 1 + (+aff.rooms || 0)));
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } FH.touch(); };
   g('saved').innerHTML = synced ? '' : 'Saved on this device. <a href="/app/">Sign in</a> to see it on your other devices too.';
@@ -122,7 +122,7 @@
     mx.value = raw ? money(raw) : ''; let i = 0, n = 0; while (i < mx.value.length && n < before) { if (/\d/.test(mx.value[i])) n++; i++; } try { mx.setSelectionRange(i, i); } catch (x) { }
     P.max = val(raw); P.maxAuto = false; FH.use(P.max ? 'search' : 'budget'); save(); summary(); maxNote(); });
   function maxNote() {
-    g('maxnote').innerHTML = !aff.top ? 'Work this out on the <a href="/first-home/">Budget</a> page first, or type a price.' : P.max === aff.top ? `From your Budget, you could look up to about ${money(aff.top)}.`
+    g('maxnote').innerHTML = !aff.top ? (P.max ? 'Your own price. <a href="/first-home/">Budget</a>, the next step, shows what a bank might let you pay.' : 'Type a price if you have one in mind, or leave it: <a href="/first-home/">Budget</a>, the next step, fills it in.') : P.max === aff.top ? `From your Budget, you could look up to about ${money(aff.top)}.`
       : `Your Budget says about ${money(aff.top)}. <a href="#" id="usetop">Use that</a>`;
     const u = g('usetop'); if (u) u.onclick = e => { e.preventDefault(); P.max = aff.top; P.maxAuto = true; mx.value = money(P.max); FH.use('budget'); save(); summary(); maxNote(); };
   }
@@ -140,7 +140,7 @@
   });
 
   // ── Map and postcodes
-  if (aff.state && CENTRE[aff.state]) P.st = aff.state;   // step 1 decides the state
+  if (aff.state && CENTRE[aff.state]) P.st = aff.state;   // Budget's state wins once it's set
   if (!CENTRE[P.st]) P.st = 'VIC';
   const EX = { NSW: 'Parramatta or 2150', VIC: 'Brunswick or 3056', QLD: 'Chermside or 4032', WA: 'Fremantle or 6160', SA: 'Norwood or 5067', TAS: 'Sandy Bay or 7005', ACT: 'Belconnen or 2617', NT: 'Nightcliff or 0810' };
   const hintQ = () => g('q').placeholder = 'e.g. ' + EX[P.st]; hintQ();
@@ -180,7 +180,7 @@
   });
   }
   loadState(true);
-  // Changing state starts a fresh list of areas there, and tells step 1 so its duty and grants match.
+  // Changing state starts a fresh list of areas there, and tells Budget so its duty and grants match.
   g('state').onchange = () => { P.st = g('state').value; P.pcs = []; const c = CENTRE[P.st]; map.setView(c.slice(0, 2), c[2]); hintQ(); save(); loadState(false);
     try { const a = load(AFF); a.state = P.st; localStorage.setItem(AFF, JSON.stringify(a)); } catch (e) { } FH.touch(); };
 
