@@ -187,7 +187,7 @@ addEventListener('DOMContentLoaded', () => {
     set(!phone || h.dataset.fold === 'open' || hit);
     const flip = () => set(body.hidden); h.onclick = flip; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
   });
-  const S = [['/first-home/', 'ph-calculator', 'Budget', 'Budget'], ['/first-home/wants/', 'ph-heart', 'Homes', 'Homes'], ['/first-home/alerts/', 'ph-bell-ringing', 'Alerts', 'Alerts'],
+  const S = [['/first-home/wants/', 'ph-heart', 'Homes', 'Homes'], ['/first-home/', 'ph-calculator', 'Budget', 'Budget'], ['/first-home/alerts/', 'ph-bell-ringing', 'Alerts', 'Alerts'],
     ['/first-home/inspect/', 'ph-binoculars', 'Inspect', 'Inspect'], ['/first-home/rent/', 'ph-scales', 'Buy vs rent', 'Buy vs rent'], ['/first-home/market/', 'ph-trend-up', 'When to buy', 'When to buy'], ['/first-home/buy/', 'ph-handshake', 'Buy', "Buyer's checklist"]];
   const here = location.pathname.replace(/index\.html$/, ''), on = u => here === u;
   // The page name sits in the header pill ("First Home: Budget"); the long question heading is kept for screen readers only.
@@ -306,7 +306,7 @@ addEventListener('DOMContentLoaded', () => {
     if (a.dataset.act === 'erase') {
       openTab(etab, eraseBody());
       etab.querySelector('[data-keep]').onclick = () => { etab.hidden = true; };
-      etab.querySelector('[data-erase]').onclick = async ev => { ev.currentTarget.disabled = true; ev.currentTarget.textContent = 'Erasing…'; await FH.erase(); try { sessionStorage.setItem('eb.fhmoved', 'Your First Home plan was erased. Start again here.'); } catch (x) { } location.href = '/first-home/'; };
+      etab.querySelector('[data-erase]').onclick = async ev => { ev.currentTarget.disabled = true; ev.currentTarget.textContent = 'Erasing…'; await FH.erase(); try { sessionStorage.setItem('eb.fhmoved', 'Your First Home plan was erased. Start again here.'); } catch (x) { } location.href = '/first-home/wants/'; };
     }
   });
   // Phones: the not-advice disclaimer sits at the bottom of the More sheet, not under each page.

@@ -46,8 +46,8 @@ window.FHWizard = function (ctx) {
     { t: 'Buying your first home, step by step', body: () => `<p class="lead">We'll ask a few quick questions to work out a price range the way a bank would. It takes about 3 minutes, and you can change any answer later.</p>
       <p class="fhwq">What First Home helps you do</p>
       <ul class="fhws">
-        <li><i class="ph ph-calculator"></i><span><b>Budget</b>What you could pay, with your state's stamp duty and first home help.</span></li>
         <li><i class="ph ph-heart"></i><span><b>Homes</b>The suburbs and kind of home you want.</span></li>
+        <li><i class="ph ph-calculator"></i><span><b>Budget</b>What you could pay, with your state's stamp duty and first home help.</span></li>
         <li><i class="ph ph-bell"></i><span><b>Alerts</b>Get new listings emailed to you.</span></li>
         <li><i class="ph ph-calendar-check"></i><span><b>Inspect</b>Plan your Saturday inspections.</span></li>
         <li><i class="ph ph-key"></i><span><b>Buy</b>Each step from pre-approval to getting the keys.</span></li>
