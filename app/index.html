@@ -770,7 +770,9 @@ function base(l) {
     const f = Math.pow(1 + g, Math.floor(i / 12));
     if (l.salary) { const yr = amt * (FREQ[l.freq][1] || 1) * f; out[i] = (l.gross ? takeHome(yr, fyOf(i), l.help) : yr) / 12; continue; }
     if (l.freq === 'once') { if (i === l.first) out[i] = amt; continue; }
-    if (l.freq === 'week' || l.freq === 'fortnight' || l.freq === 'month') { out[i] = amt * FREQ[l.freq][1] / 12 * f; continue; }
+    // Weekly, fortnightly and monthly amounts are averaged into months. A quarterly, half-yearly or yearly row ticked
+    // "Spread evenly" (l.spread) is too: $10,000 yearly shows $833 a month, same yearly total. Otherwise it lands in its month.
+    if (l.freq === 'week' || l.freq === 'fortnight' || l.freq === 'month' || (l.spread && STEP[l.freq])) { out[i] = amt * FREQ[l.freq][1] / 12 * f; continue; }
     if ((i - l.first) % STEP[l.freq] === 0) out[i] = amt * f;
   }
   return out;
@@ -872,7 +874,7 @@ function render() {
   const ncol = K.list.length + 2;
   const row = (l) => {
     const p = PILL[l.pill], a = C.S[l.id], f = FREQ[l.freq][0];
-    const sub = !(+l.amount) ? '<small class="need">Tap to add amount</small>' : `<small>${dollars(l.amount)} ${f.toLowerCase()}${l.salary ? (l.gross ? ', before tax' : ', take-home') : ''}</small>`;
+    const sub = !(+l.amount) ? '<small class="need">Tap to add amount</small>' : `<small>${dollars(l.amount)} ${f.toLowerCase()}${l.spread && STEP[l.freq] ? ', spread' : ''}${l.salary ? (l.gross ? ', before tax' : ', take-home') : ''}</small>`;
     return `<tr class="ln ${l.type}"><th class="rl"><div class="lab"><span class="ic"><i class="ph ph-${p.icon}"></i></span><button class="nm" data-edit="${l.id}">${esc(l.name || p.name)}${sub}</button><button class="ib" data-dup="${l.id}" aria-label="Add another ${esc(p.name)} row" title="Add another">+</button><button class="ib" data-del="${l.id}" aria-label="Remove ${esc(l.name)}" title="Remove">×</button></div></th>${K.list.map((c, ci) => `<td data-cell="${l.id}:${ci}"${hasOver(l, c.s, c.e) ? ' class="ov" title="Typed over"' : ''}>${money(sumR(a, c.s, c.e), cmp)}</td>`).join('')}<td class="tot" data-edit="${l.id}">${money(sumR(a, 0, B.months), cmp)}</td></tr>`;
   };
   const section = (type, title, tot) => {
@@ -1003,10 +1005,11 @@ function editLine(id) {
   const l = B.lines.find(x => x.id === id); if (!l) return; snap();
   const p = PILL[l.pill];
   const draw = box => {
-    const once = l.freq === 'once', step = l.salary ? 0 : STEP[l.freq];
+    const once = l.freq === 'once', step = l.salary ? 0 : STEP[l.freq], spr = !!(step && l.spread);
     const freqs = l.salary ? ['week', 'fortnight', 'month', 'year'] : Object.keys(FREQ);
-    const startLab = once ? 'Month' : step ? 'First payment' : 'Starts';
+    const startLab = once ? 'Month' : step && !spr ? 'First payment' : 'Starts';
     const estF = () => { let est = '';
+    if (spr && +l.amount) { const yr = +l.amount * FREQ[l.freq][1]; est = `<p class="est">Shows <b>${dollars(yr / 12)}</b> a month on the board, ${dollars(yr)} a year.</p>`; }
     if (l.salary && +l.amount) {
       const yr = +l.amount * FREQ[l.freq][1], fy = fyOf(Math.max(0, l.first)), th = l.gross ? takeHome(yr, fy, l.help) : yr;
       est = `<p class="est">${l.gross ? `About <b>${dollars(th / 12)}</b> take-home a month (${dollars(th)} a year) from ${dollars(yr)} before tax, after income tax, the Medicare levy and the low income tax offset${l.help ? ' and HELP repayments' : ''}, at ${fy - 1}-${String(fy).slice(2)} rates.` : `<b>${dollars(yr / 12)}</b> a month take-home.`}</p>`;
@@ -1018,11 +1021,12 @@ function editLine(id) {
     <label class="fld"><span>Amount</span><span class="amt"><b>$</b><input id="f-amt" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${+l.amount || ''}" placeholder="0"></span></label>
     <div class="fld"><span>${l.salary ? 'Pay period' : 'How often'}</span><div class="chips fq" role="radiogroup">${freqs.map(k => `<button type="button" class="chip${l.freq === k ? ' on' : ''}" data-fq="${k}" role="radio" aria-checked="${l.freq === k}">${l.salary && k === 'year' ? 'Per year' : FREQ[k][0]}</button>`).join('')}</div></div>
     ${l.salary ? `<label class="fld"><span>This amount is</span><select id="f-gross"><option value="1"${l.gross ? ' selected' : ''}>Before tax (gross)</option><option value="0"${!l.gross ? ' selected' : ''}>Take-home pay</option></select></label>${l.gross ? `<label class="chk"><input type="checkbox" id="f-help"${l.help ? ' checked' : ''}>Has a HELP (HECS) debt</label>` : ''}` : ''}
+    ${step ? `<label class="chk"><input type="checkbox" id="f-spread"${spr ? ' checked' : ''}>Spread evenly across the months</label>` : ''}
     <div id="f-est">${estF()}</div>
     ${l.over ? `<p class="est" style="background:var(--warn)">Some periods have figures typed over on the board, and those stay as typed. <button class="chip" id="f-clr" type="button">Clear typed figures</button></p>` : ''}
     <div class="row2"><label class="fld"><span>${startLab}</span><select id="f-first">${monthOpts(l.first)}</select></label>
     ${once ? '' : `<label class="fld"><span>Ends</span><select id="f-last"><option value="">No end</option>${monthOpts(l.last === null ? -1 : l.last, l.first)}</select></label>`}</div>
-    ${step ? `<p class="note">Then every ${step === 12 ? '12 months' : step + ' months'}, in the same month${step === 12 ? '' : 's'}.</p>` : ''}
+    ${step && !spr ? `<p class="note">Then every ${step === 12 ? '12 months' : step + ' months'}, in the same month${step === 12 ? '' : 's'}.</p>` : ''}
     ${once ? '' : `<label class="fld"><span>Each year</span><select id="f-grow"><option value="flat"${l.growth === 'flat' ? ' selected' : ''}>Stays the same</option><option value="cpi"${l.growth === 'cpi' ? ' selected' : ''}>Rises with CPI (${Math.round(B.a.cpi * 1000) / 10}%)</option>${l.salary ? `<option value="pay"${l.growth === 'pay' ? ' selected' : ''}>Rises with pay rises (${Math.round(B.a.pay * 1000) / 10}%)</option>` : ''}</select></label>`}
     ${l.pill === 'school' ? '<p class="note">Planning several years of school fees? <a href="https://www.easyschoolfeesplanner.com.au/" target="_blank" rel="noopener">Easy School Fees Planner</a> works them out child by child.</p>' : ''}
     <div class="dfoot"><button class="btn del" id="f-del" type="button"><i class="ph ph-trash"></i> Remove</button><button class="btn ghost" id="f-dup" type="button">+ Another</button><button class="btn" id="f-done" type="button">Done</button></div>`;
@@ -1033,6 +1037,7 @@ function editLine(id) {
     box.querySelectorAll('[data-fq]').forEach(b => b.onclick = () => upd(() => l.freq = b.dataset.fq, 1));
     box.querySelector('#f-amt').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
     const gr = box.querySelector('#f-gross'); if (gr) gr.onchange = e => upd(() => l.gross = e.target.value === '1', 1);
+    const sp = box.querySelector('#f-spread'); if (sp) sp.onchange = e => upd(() => { if (e.target.checked) l.spread = true; else delete l.spread; }, 1);
     const hp = box.querySelector('#f-help'); if (hp) hp.onchange = e => upd(() => l.help = e.target.checked, 1);
     box.querySelector('#f-first').onchange = e => upd(() => { l.first = +e.target.value; if (l.last !== null && l.last < l.first) l.last = l.first; }, 1);
     const la = box.querySelector('#f-last'); if (la) la.onchange = e => upd(() => l.last = e.target.value === '' ? null : +e.target.value);
@@ -1278,7 +1283,7 @@ function rollOver(carry) {
       delete l.over;
       const g = l.growth === 'cpi' ? B.a.cpi : l.growth === 'pay' ? B.a.pay : 0;
       if (g) { const a = (+l.amount || 0) * (1 + g); l.amount = Number.isInteger(+l.amount) ? Math.round(a) : Math.round(a * 100) / 100; }
-      const p = STEP[l.freq] || 1; l.first = l.first % p;   // started during the year: runs all of next year, in the same months
+      const p = l.spread ? 1 : STEP[l.freq] || 1; l.first = l.first % p;   // started during the year: runs all of next year, in the same months
       return l;
     });
     if (carry) B.opening = Math.round(P.closing);
