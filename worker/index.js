@@ -805,7 +805,8 @@ function mimeText(raw) {
     const bd = head.match(/boundary="?([^";\r\n]+)"?/i);
     if (/content-type:\s*multipart\//i.test(head) && bd) { body.split('--' + bd[1]).slice(1).forEach(x => { if (!x.startsWith('--')) part(x.replace(/^\r?\n/, ''), depth + 1); }); return; }
     if (/content-type:\s*(image|application|audio|video)\//i.test(head)) return;
-    const enc = (head.match(/content-transfer-encoding:\s*([\w-]+)/i) || [])[1] || '';
+    // Header names start a line: an ARC or DKIM signature lists names like content-transfer-encoding:dkim-signature inside its own line.
+    const enc = (head.match(/(?:^|\n)content-transfer-encoding:\s*([\w-]+)/i) || [])[1] || '';
     out.push(/base64/i.test(enc) ? b64(body) : /quoted/i.test(enc) ? qp(body) : body);
   })(raw, 0);
   return out.join('\n').replace(/&amp;/g, '&');
@@ -853,8 +854,8 @@ async function follow(href, budget) {
 }
 async function listingsIn(text, dbg) {
   dbg = dbg || {};
-  const found = new Map(), pos = [];   // pos: [index in the email, listing url]
-  for (const m of text.matchAll(/https:\/\/[^\s"'<>)]+/g)) { const u = cleanListing(m[0]); if (!u) continue; if (!found.has(u)) found.set(u, ''); pos.push([m.index, u]); }
+  const found = new Map(), pos = [], bare = [];   // pos: [index in the email, listing url]; bare: [end of a link written out as text, listing url]
+  for (const m of text.matchAll(/https:\/\/[^\s"'<>)]+/g)) { const u = cleanListing(m[0]); if (!u) continue; if (!found.has(u)) found.set(u, ''); pos.push([m.index, u]); if (!/href\s*=\s*["']?$/i.test(text.slice(Math.max(0, m.index - 8), m.index))) bare.push([m.index + m[0].length, u]); }
   // Anchors: the text tells us the address, and lets us follow tracking links that point at a home.
   const tracked = [];
   dbg.links = 0;
@@ -891,8 +892,22 @@ async function listingsIn(text, dbg) {
   const near = i => { let best = null, d = 1e9; for (const [j, u] of pos) { const e = Math.abs(j - i); if (e < d) { d = e; best = u; } } return d < 4000 ? best : null; };
   const pick = {};
   const claim = (kind, re, val) => { for (const m of flat.matchAll(re)) { const u = near(m.index); if (!u) continue; const k = u + kind, d = Math.min(...pos.filter(p => p[1] === u).map(p => Math.abs(p[0] - m.index))), v = val(m); if (v && (!pick[k] || d < pick[k].d)) pick[k] = { v, d }; } };
-  claim('p', new RegExp('(?:(?:reserve price|price guide|auction guide|offers (?:over|above|from)|buyers? (?:range|guide)|guide|price|from)\\s*:?\\s*)?' + PRICE_RE + '|\\b(?:auction(?: [a-z]{3}[a-z]* \\d{1,2} [a-z]{3}[a-z]*)?|contact agent|price on application|expressions of interest|by negotiation|offers invited)\\b', 'gi'), m => m[0].replace(/\s+/g, ' ').trim().replace(/^./, c => c.toUpperCase()).slice(0, 90));
-  claim('t', /\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[^\d<]{0,40}?\d{1,2}[:.]\d{2}\s*(?:am|pm)(?:\s*(?:-|–|to)\s*\d{1,2}[:.]\d{2}\s*(?:am|pm))?/gi, m => { const t = timeIn(m[0]); return t.at ? t : null; });
+  const priceRe = () => new RegExp('(?:(?:reserve price|price guide|auction guide|offers (?:over|above|from)|buyers? (?:range|guide)|guide|price|from)\\s*:?\\s*)?' + PRICE_RE + '|\\b(?:auction(?: [a-z]{3}[a-z]* \\d{1,2} [a-z]{3}[a-z]*)?|contact agent|price on application|expressions of interest|by negotiation|offers invited)\\b', 'gi');
+  const priceText = m => m[0].replace(/\s+/g, ' ').trim().replace(/^./, c => c.toUpperCase()).slice(0, 90);
+  const timeRe = () => /\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[^\d<]{0,40}?\d{1,2}[:.]\d{2}\s*(?:am|pm)(?:\s*(?:-|–|to)\s*\d{1,2}[:.]\d{2}\s*(?:am|pm))?/gi;
+  claim('p', priceRe(), priceText);
+  claim('t', timeRe(), m => { const t = timeIn(m[0]); return t.at ? t : null; });
+  // A listing link written out as text, with the home's details under it (as in a "New homes" email: link, address, price, inspection,
+  // then a blank line). The lines up to the blank line or the next link belong to that link, wherever the next link starts.
+  for (const [end, u] of bare) {
+    const rest = flat.slice(end, end + 600), stop = rest.search(/\n[ \t]*\n|https?:\/\//), block = stop < 0 ? rest : rest.slice(0, stop);
+    if (!/^\s/.test(rest)) continue;   // the details start after the link, not in the same word
+    const ps = [...block.matchAll(priceRe())], p = ps.find(m => m[0].includes('$')) || ps[0], t = [...block.matchAll(timeRe())].map(m => timeIn(m[0])).find(x => x.at);
+    const a = block.match(/\d+[a-z]?(?:\s*[\/,&-]\s*\d+[a-z]?)*\s+[A-Za-z' .-]+?,\s*[A-Za-z' .-]+?\s+(?:VIC|NSW|QLD|WA|SA|TAS|ACT|NT)\b(?:\s+\d{4})?/);
+    if (p && !(pick[u + 'p'] || {}).own) pick[u + 'p'] = { v: priceText(p), d: 0, own: true };
+    if (t && !(pick[u + 't'] || {}).own) pick[u + 't'] = { v: t, d: 0, own: true };
+    if (a && !found.get(u)) found.set(u, a[0].replace(/\s+/g, ' ').trim().slice(0, 120));
+  }
   const order = [...new Set(pos.map(p => p[1]))];
   return order.concat([...found.keys()].filter(u => !order.includes(u))).slice(0, 25).map(url => ({ url, addr: found.get(url) || '', price: (pick[url + 'p'] || {}).v || '', at: ((pick[url + 't'] || {}).v || {}).at || '', mins: ((pick[url + 't'] || {}).v || {}).mins || 15 }));
 }
